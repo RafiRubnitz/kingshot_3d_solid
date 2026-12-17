@@ -5,7 +5,17 @@ class WorldMap {
   constructor(scene, lib) {
     this.scene = scene;
     this.lib = lib;
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
     this.obstacles = []; // {x, z, r}
+    this.rebuild();
+  }
+
+  rebuild() {
+    while (this.group.children.length > 0) {
+      this.group.remove(this.group.children[0]);
+    }
+    this.obstacles = [];
     const pts = WorldLayout.roadWaypointsBase.map(
       ([bx, bz]) => new THREE.Vector3(bx * SCALE, 0.12, bz * SCALE)
     );
@@ -113,15 +123,27 @@ class WorldMap {
   buildEnvironment() {
     const w = WorldLayout.halfW * 2 + 28;
     const d = WorldLayout.halfD * 2 + 28;
+    const theme = WorldLayout.theme;
+    const useCustomTheme = !!(theme && !theme.isClassic);
+
+    const valleyTex = useCustomTheme && theme.valleyColor
+      ? TextureLibrary.makeNoiseTex(theme.valleyColor, '#ffffff', '#000000', 24, 24)
+      : this.lib.valleyTex;
+    const plateauTex = useCustomTheme && theme.plateauColor
+      ? TextureLibrary.makeNoiseTex(theme.plateauColor, '#ffffff', '#000000', 16, 16)
+      : this.lib.grassTex;
+    const roadTex = useCustomTheme && theme.roadColor
+      ? TextureLibrary.makeNoiseTex(theme.roadColor, '#ffffff', '#000000', 22, 3)
+      : this.lib.dirtTex;
 
     // Huge 3x valley ground plane
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
-      new THREE.MeshStandardMaterial({ map: this.lib.valleyTex, roughness: 0.92 })
+      new THREE.MeshStandardMaterial({ map: valleyTex, roughness: 0.92 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
-    this.scene.add(ground);
+    this.group.add(ground);
 
     // Central Castle Plateau
     const p = WorldLayout.plateau;
@@ -134,29 +156,34 @@ class WorldMap {
     const cliff = new THREE.Mesh(new THREE.BoxGeometry(pw + 1.2, p.y, pd + 1.2), cliffMat);
     cliff.position.set(cx, p.y * 0.5, cz);
     cliff.castShadow = true; cliff.receiveShadow = true;
-    this.scene.add(cliff);
+    this.group.add(cliff);
 
     const plateauTop = new THREE.Mesh(
       new THREE.BoxGeometry(pw + 0.6, 0.35, pd + 0.6),
-      new THREE.MeshStandardMaterial({ map: this.lib.grassTex, roughness: 0.88 })
+      new THREE.MeshStandardMaterial({ map: plateauTex, roughness: 0.88 })
     );
     plateauTop.position.set(cx, p.y - 0.12, cz);
     plateauTop.receiveShadow = true;
-    this.scene.add(plateauTop);
+    this.group.add(plateauTop);
 
     // Ramp linking plateau & valley
     const r = WorldLayout.ramp;
     const rampLen = r.zBottom - r.zTop;
     const rampGeo = new THREE.BoxGeometry(r.halfWidth * 2, 0.55, Math.hypot(rampLen, p.y));
-    const rampMesh = new THREE.Mesh(rampGeo, new THREE.MeshStandardMaterial({ map: this.lib.dirtTex, roughness: 0.9 }));
+    const rampMesh = new THREE.Mesh(rampGeo, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9 }));
     rampMesh.position.set(r.xCenter, p.y * 0.48, (r.zTop + r.zBottom) * 0.5);
     rampMesh.rotation.x = Math.atan2(p.y, rampLen);
     rampMesh.receiveShadow = true;
-    this.scene.add(rampMesh);
+    this.group.add(rampMesh);
 
     // Winding road ribbon
-    this.scene.add(this.createRoadRibbon(9.4, -0.02, '#b9a67c'));
-    this.scene.add(this.createRoadRibbon(7.6, 0.04, '#f3ead2', this.lib.dirtTex));
+    if (useCustomTheme && theme.roadColor) {
+      this.group.add(this.createRoadRibbon(9.4, -0.02, '#475569'));
+      this.group.add(this.createRoadRibbon(7.6, 0.04, '#ffffff', roadTex));
+    } else {
+      this.group.add(this.createRoadRibbon(9.4, -0.02, '#b9a67c'));
+      this.group.add(this.createRoadRibbon(7.6, 0.04, '#f3ead2', roadTex));
+    }
 
     // Enemy Siege Camp Portal at spawn start
     const sp = this.sampleCurve(0, 0);
@@ -174,10 +201,24 @@ class WorldMap {
     const arch = new THREE.Mesh(new THREE.BoxGeometry(11.2, 1.1, 1.5), this.lib.mat.enemyDark);
     arch.position.set(0, 4.9, 0);
     gateGroup.add(arch);
-    this.scene.add(gateGroup);
+    this.group.add(gateGroup);
+
+    const isClearForTree = (x, z) => {
+      if (x >= p.minX - 2.4 && x <= p.maxX + 2.4 && z >= p.minZ - 2.4 && z <= p.maxZ + 2.4) return false;
+      if (Math.hypot(x - sp.x, z - sp.z) < 9) return false;
+      for (let i = 0; i < this.roadSamples.length; i += 2) {
+        const rs = this.roadSamples[i];
+        if (Math.hypot(x - rs.x, z - rs.z) < 7.2) return false;
+      }
+      for (const pad of WorldLayout.initialPads) {
+        if (Math.hypot(x - pad.bx * SCALE, z - pad.bz * SCALE) < 4.5) return false;
+      }
+      return true;
+    };
 
     // Perimeter deciduous forest across the 3x world
     const addTree = (x, z, s = 1) => {
+      if (!isClearForTree(x, z)) return;
       const y = this.getHeightAt(x, z);
       const t = new THREE.Group();
       t.position.set(x, y, z);
@@ -245,7 +286,7 @@ class WorldMap {
         t.add(puff);
       }
 
-      this.scene.add(t);
+      this.group.add(t);
     };
 
     // Scatter outer trees safely outside road and castle
@@ -255,10 +296,9 @@ class WorldMap {
       const rz = WorldLayout.halfD * (0.76 + Math.random() * 0.22);
       const x = Math.cos(angle) * rx;
       const z = Math.sin(angle) * rz;
-      if (Math.hypot(x - sp.x, z - sp.z) < 9) continue;
       addTree(x, z, 0.9 + Math.random() * 0.65);
     }
-    // A few inner valley pine clusters
+    // A few inner valley tree clusters
     const clusters = [
       [-14 * SCALE, -9 * SCALE], [-15 * SCALE, 1 * SCALE],
       [7 * SCALE, 2 * SCALE], [11 * SCALE, -10 * SCALE],
@@ -276,25 +316,30 @@ class WorldMap {
       [-WorldLayout.halfD + 1.2, WorldLayout.halfD - 1.2].forEach(z => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
         post.position.set(x, 1.1, z);
-        this.scene.add(post);
+        this.group.add(post);
       });
     }
     for (let z = -WorldLayout.halfD + 4; z <= WorldLayout.halfD - 4; z += 9) {
       [-WorldLayout.halfW + 1.2, WorldLayout.halfW - 1.2].forEach(x => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
         post.position.set(x, 1.1, z);
-        this.scene.add(post);
+        this.group.add(post);
       });
     }
 
-    // Blue pond landmark in southwest outer valley
-    const pond = new THREE.Mesh(
-      new THREE.CircleGeometry(9.5, 24),
-      new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.15, metalness: 0.35 })
-    );
-    pond.rotation.x = -Math.PI / 2;
-    pond.position.set(-14 * SCALE, 0.05, 11 * SCALE);
-    this.scene.add(pond);
+    // Blue pond landmark in southwest outer valley (skip if road passes through it)
+    const pondX = -14 * SCALE;
+    const pondZ = 11 * SCALE;
+    const minRoadToPond = this.roadSamples.reduce((minD, rs) => Math.min(minD, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity);
+    if (minRoadToPond >= 11.5) {
+      const pond = new THREE.Mesh(
+        new THREE.CircleGeometry(9.5, 24),
+        new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.15, metalness: 0.35 })
+      );
+      pond.rotation.x = -Math.PI / 2;
+      pond.position.set(pondX, 0.05, pondZ);
+      this.group.add(pond);
+    }
   }
 
   buildCastle() {
@@ -326,7 +371,7 @@ class WorldMap {
     gate.position.set(0, 1.3, 3.15);
 
     group.add(mainKeep, roof, crown, gate);
-    this.scene.add(group);
+    this.group.add(group);
     this.obstacles.push({ x: c.x, z: c.z, r: c.collisionRadius });
     return { group, mainKeep, roof };
   }

@@ -2,8 +2,7 @@ class SceneManager {
   constructor(host) {
     this.host = host;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#8ec5e8');
-    this.scene.fog = new THREE.Fog('#9cd0f0', 95, 220);
+    this.applyTheme(typeof WorldLayout !== 'undefined' ? WorldLayout.theme : null);
 
     this.camera = new THREE.PerspectiveCamera(46, host.clientWidth / host.clientHeight, 0.5, 420);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -38,6 +37,13 @@ class SceneManager {
     this.camLook = new THREE.Vector3();
     this.camPos = new THREE.Vector3(0, 42, 38);
     this.camera.position.copy(this.camPos);
+  }
+
+  applyTheme(theme) {
+    const fogHex = (theme && theme.fogColor) || '#9cd0f0';
+    const skyHex = (theme && theme.skyColor) || fogHex;
+    this.scene.background = new THREE.Color(skyHex);
+    this.scene.fog = new THREE.Fog(fogHex, 95, 220);
   }
 
   cycleCamera() {

@@ -22,18 +22,19 @@ class MinimapRenderer {
   }
   render(king, enemies, pads) {
     const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
-    ctx.fillStyle = '#14532d';
+    const theme = WorldLayout.theme;
+    ctx.fillStyle = (theme && !theme.isClassic && theme.valleyColor) || '#14532d';
     ctx.fillRect(0, 0, w, h);
 
     // Plateau
     const p = WorldLayout.plateau;
     const p1 = this.toMap(p.minX, p.minZ);
     const p2 = this.toMap(p.maxX, p.maxZ);
-    ctx.fillStyle = '#22c55e';
+    ctx.fillStyle = (theme && !theme.isClassic && theme.plateauColor) || '#22c55e';
     ctx.fillRect(p1.mx, p1.my, p2.mx - p1.mx, p2.my - p1.my);
 
     // Road
-    ctx.strokeStyle = '#e7d9b6';
+    ctx.strokeStyle = (theme && !theme.isClassic && theme.roadColor) || '#e7d9b6';
     ctx.lineWidth = 10;
     ctx.lineCap = 'round';
     ctx.beginPath();

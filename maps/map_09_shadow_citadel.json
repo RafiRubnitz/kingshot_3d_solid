@@ -1,0 +1,201 @@
+{
+  "id": "map_09_shadow_citadel",
+  "name": "מצודת הצללים",
+  "description": "שדה קרב אפי ולילי עם רצף גלים מהיר — אתגר הקצה של Kingshot 3D.",
+  "difficulty": "אפי",
+  "theme": {
+    "valleyColor": "#1e1b2e",
+    "plateauColor": "#2d2847",
+    "roadColor": "#453e66",
+    "fogColor": "#161324",
+    "accentColor": "#8b5cf6"
+  },
+  "halfW": 20,
+  "halfD": 18,
+  "plateau": {
+    "minX": -9.8,
+    "maxX": 5.6,
+    "minZ": -8.4,
+    "maxZ": 5.6,
+    "y": 3.8
+  },
+  "ramp": {
+    "xCenter": -11.0,
+    "halfWidth": 1.8,
+    "zTop": -1.5,
+    "zBottom": 4.5
+  },
+  "castle": {
+    "x": -6.0,
+    "z": -4.4,
+    "collisionRadius": 4.8
+  },
+  "roadWaypointsBase": [
+    [
+      16.0,
+      -14.5
+    ],
+    [
+      15.0,
+      -5.5
+    ],
+    [
+      11.0,
+      0.5
+    ],
+    [
+      15.5,
+      6.5
+    ],
+    [
+      11.0,
+      12.5
+    ],
+    [
+      3.5,
+      14.0
+    ],
+    [
+      -4.5,
+      13.0
+    ],
+    [
+      -11.5,
+      10.2
+    ],
+    [
+      -13.8,
+      4.8
+    ],
+    [
+      -11.0,
+      1.5
+    ],
+    [
+      -10.6,
+      -2.5
+    ],
+    [
+      -7.8,
+      -4.0
+    ]
+  ],
+  "initialPads": [
+    {
+      "id": "sc_mag_1",
+      "bx": 2.4,
+      "bz": 3.6,
+      "zone": "plateau",
+      "type": "magic",
+      "level": 1,
+      "costs": [
+        55,
+        90,
+        135
+      ]
+    },
+    {
+      "id": "sc_cat_1",
+      "bx": 4.4,
+      "bz": -2.4,
+      "zone": "plateau",
+      "type": "catapult",
+      "level": 1,
+      "costs": [
+        65,
+        100,
+        145
+      ]
+    },
+    {
+      "id": "sc_can_1",
+      "bx": -0.6,
+      "bz": -4.6,
+      "zone": "plateau",
+      "type": "cannon",
+      "level": 1,
+      "costs": [
+        50,
+        80,
+        120
+      ]
+    },
+    {
+      "id": "sc_ice_1",
+      "bx": 3.2,
+      "bz": 0.6,
+      "zone": "plateau",
+      "type": "frost",
+      "level": 1,
+      "costs": [
+        40,
+        65,
+        105
+      ]
+    },
+    {
+      "id": "sc_bar_1",
+      "bx": -3.8,
+      "bz": 1.6,
+      "zone": "plateau",
+      "type": "barracks",
+      "level": 0,
+      "costs": [
+        40,
+        70,
+        110
+      ]
+    },
+    {
+      "id": "sc_brc_1",
+      "bx": -10.6,
+      "bz": -0.5,
+      "zone": "plateau",
+      "type": "barricade",
+      "level": 1,
+      "costs": [
+        30,
+        60
+      ]
+    },
+    {
+      "id": "sc_cas_1",
+      "bx": -4.2,
+      "bz": -6.6,
+      "zone": "plateau",
+      "type": "castle_upgrade",
+      "level": 0,
+      "costs": [
+        45,
+        85,
+        130
+      ]
+    },
+    {
+      "id": "sc_mor_1",
+      "bx": 9.8,
+      "bz": 7.6,
+      "zone": "valley",
+      "type": "mortar",
+      "level": 1,
+      "costs": [
+        55,
+        85,
+        125
+      ]
+    },
+    {
+      "id": "sc_bal_1",
+      "bx": 10.6,
+      "bz": -2.8,
+      "zone": "valley",
+      "type": "ballista",
+      "level": 1,
+      "costs": [
+        25,
+        45,
+        80
+      ]
+    }
+  ]
+}

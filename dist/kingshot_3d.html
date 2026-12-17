@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kingshot 3D — מהדורת SOLID ×3</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <style>
+  <style>
     * {
       box-sizing: border-box;
       margin: 0;
@@ -495,6 +495,117 @@
       max-width: 680px;
     }
 
+    .card.start-card {
+      max-width: 560px;
+      padding: 18px 20px 18px;
+    }
+
+    /* Map Picker */
+    .map-picker-section {
+      background: rgba(124, 82, 44, 0.08);
+      border: 2px solid rgba(124, 82, 44, 0.22);
+      border-radius: 16px;
+      padding: 10px 11px;
+      margin-bottom: 14px;
+      text-align: right;
+    }
+
+    .map-picker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #463322;
+      margin-bottom: 8px;
+    }
+
+    .map-diff-pill {
+      background: #1e3a8a;
+      color: #fef08a;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      max-height: 178px;
+      overflow-y: auto;
+      padding-left: 3px;
+    }
+
+    .map-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #fff9eb;
+      border: 2px solid #d4bf96;
+      border-radius: 11px;
+      padding: 6px 8px;
+      cursor: pointer;
+      color: #2b2118;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: right;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .map-card:hover {
+      border-color: #b45309;
+      background: #fef3c7;
+    }
+
+    .map-card.active {
+      background: linear-gradient(180deg, #eff6ff, #dbeafe);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+    }
+
+    .map-card-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .map-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .map-card-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .map-card-diff {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(120, 76, 39, 0.14);
+      color: #5b4632;
+      flex-shrink: 0;
+    }
+
+    .map-desc {
+      margin-top: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #5b4632;
+      line-height: 1.35;
+    }
+
     .avatar-badge {
       width: 86px;
       height: 86px;
@@ -733,6 +844,7 @@
       #minimap-wrap { width: 106px; height: 94px; }
       #wave-banner { font-size: 16px; padding: 6px 16px; top: 68px; }
     }
+
   </style>
 </head>
 <body>
@@ -783,7 +895,7 @@
             </div>
           </div>
           <div class="pill" style="font-size:11px;padding:3px 10px;">
-            <span>מפה ×<span id="map-scale-badge">3</span> • אויבים: <span id="enemy-count">0</span></span>
+            <span><span id="map-name-badge">הממלכה הקלאסית</span> (×<span id="map-scale-badge">3</span>) • אויבים: <span id="enemy-count">0</span></span>
           </div>
         </div>
       </div>
@@ -806,20 +918,23 @@
 
     <!-- Start Overlay -->
     <div id="start-overlay" class="overlay">
-      <div class="card">
+      <div class="card start-card">
         <div class="avatar-badge">
           <img src="data:image/jpeg;base64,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" alt="מגן הממלכה" />
         </div>
         <div class="tag-3d">SOLID ARCHITECTURE • מפה ×3</div>
         <h1>מגן הממלכה 3D</h1>
         <p class="subtitle">
-          העולם גדל פי 3 והמלך יכול לשוטט בחופשיות מלאה — על צוק הטירה, במורד הרמפה, על כביש הקרב ובעמק! בנה בליסטראות, מרגמות, מגדלי קרח ואבירים כדי לעצור את 5 סוגי האויבים החדשים.
+          בחר שדה קרב, הובל את המלך בחופשיות על פני המפה ×3 ובנה מגדלי הגנה כדי לעצור את צבא האויבים!
         </p>
         <div class="enemy-showcase" id="title-enemies"></div>
-        <div class="mini-features">
-          <div class="mini-feat"><span>🗺️</span>מפה ×3 פתוחה לגמרי</div>
-          <div class="mini-feat"><span>🧱</span>ארכיטקטורת SOLID להרחבה</div>
-          <div class="mini-feat"><span>🛡️</span>5 אויבים משודרגים בתלת־ממד</div>
+        <div class="map-picker-section">
+          <div class="map-picker-header">
+            <span>🗺️ בחר מפה (<span id="map-count-badge">10</span> מפות)</span>
+            <span id="selected-map-diff" class="map-diff-pill">רגיל</span>
+          </div>
+          <div id="map-grid" class="map-grid"></div>
+          <div id="selected-map-desc" class="map-desc"></div>
         </div>
         <button id="start-btn" class="primary-btn">התחל קרב! ⚔️</button>
       </div>
@@ -846,6 +961,7 @@
         <p class="subtitle">הממלכה ממתינה לפקודות שלך.</p>
         <button id="resume-btn" class="primary-btn">המשך לשחק</button>
         <button id="restart-pause-btn" class="secondary-btn">התחל מחדש</button>
+        <button id="change-map-pause-btn" class="secondary-btn">החלף מפה 🗺️</button>
       </div>
     </div>
 
@@ -871,6 +987,7 @@
         </div>
         <button id="endless-btn" class="secondary-btn" style="display:none;">המשך למצב אינסופי 🔥</button>
         <button id="restart-btn" class="primary-btn">שחק שוב 🔄</button>
+        <button id="change-map-end-btn" class="secondary-btn">החלף מפה 🗺️</button>
       </div>
     </div>
 
@@ -881,8 +998,7 @@
       </div>
     </div>
   </div>
-
-    <script>
+  <script>
     (() => {
       'use strict';
 
@@ -988,6 +1104,7 @@
         { label: 'גל 9 — המתקפה האחרונה!', groups: [{ type: 'sapper', count: 16, interval: 0.42 }, { type: 'runner', count: 38, interval: 0.11 }, { type: 'shield', count: 56, interval: 0.11 }, { type: 'boss', count: 3, interval: 1.8 }] }
       ];
 
+
       // --- FILE: src/js/02_registry.js ---
       // =========================================================================
       // 2. SOLID REGISTRY PATTERN (Open/Closed Principle)
@@ -1016,6 +1133,1897 @@
           return Array.from(this.items.values());
         }
       }
+
+
+      // --- FILE: src/js/01b_maps.js ---
+      // =========================================================================
+      // 1B. ADDITIONAL MAPS REGISTRY (Classic + 9 New Maps — SOLID Open/Closed Extension)
+      // Depends on: 01_config.js (SCALE, WorldLayout), 02_registry.js (Registry)
+      // =========================================================================
+      const MapRegistry = new Registry('maps');
+
+      function applyWorldMap(mapId) {
+        const def = MapRegistry.get(mapId);
+        WorldLayout.activeMapId = def.id;
+        WorldLayout.activeMapName = def.name;
+        WorldLayout.theme = def.theme ? { ...def.theme } : null;
+        WorldLayout.halfW = def.halfW * SCALE;
+        WorldLayout.halfD = def.halfD * SCALE;
+        WorldLayout.plateau = {
+          minX: def.plateau.minX * SCALE,
+          maxX: def.plateau.maxX * SCALE,
+          minZ: def.plateau.minZ * SCALE,
+          maxZ: def.plateau.maxZ * SCALE,
+          y: def.plateau.y
+        };
+        WorldLayout.ramp = {
+          xCenter: def.ramp.xCenter * SCALE,
+          halfWidth: def.ramp.halfWidth * SCALE * 0.55,
+          zTop: def.ramp.zTop * SCALE,
+          zBottom: def.ramp.zBottom * SCALE
+        };
+        WorldLayout.castle = {
+          x: def.castle.x * SCALE,
+          z: def.castle.z * SCALE,
+          collisionRadius: def.castle.collisionRadius
+        };
+        WorldLayout.roadWaypointsBase = def.roadWaypointsBase.map(([x, z]) => [x, z]);
+        WorldLayout.initialPads = def.initialPads.map(p => ({ ...p, costs: [...p.costs] }));
+        return def;
+      }
+
+      MapRegistry.register('classic_kingdom', {
+        id: 'classic_kingdom',
+        name: 'הממלכה הקלאסית',
+        description: 'מפת הבסיס הקלאסית — עמק ירוק, רמת טירה מרכזית וכביש מתפתל.',
+        difficulty: 'רגיל',
+        theme: {
+          valleyColor: '#1f8641',
+          plateauColor: '#26a84f',
+          roadColor: '#dfd2b2',
+          fogColor: '#9cd0f0',
+          skyColor: '#8ec5e8',
+          accentColor: '#22c55e',
+          isClassic: true
+        },
+        halfW: WorldLayout.halfW / SCALE,
+        halfD: WorldLayout.halfD / SCALE,
+        plateau: {
+          minX: WorldLayout.plateau.minX / SCALE,
+          maxX: WorldLayout.plateau.maxX / SCALE,
+          minZ: WorldLayout.plateau.minZ / SCALE,
+          maxZ: WorldLayout.plateau.maxZ / SCALE,
+          y: WorldLayout.plateau.y
+        },
+        ramp: {
+          xCenter: WorldLayout.ramp.xCenter / SCALE,
+          halfWidth: WorldLayout.ramp.halfWidth / (SCALE * 0.55),
+          zTop: WorldLayout.ramp.zTop / SCALE,
+          zBottom: WorldLayout.ramp.zBottom / SCALE
+        },
+        castle: {
+          x: WorldLayout.castle.x / SCALE,
+          z: WorldLayout.castle.z / SCALE,
+          collisionRadius: WorldLayout.castle.collisionRadius
+        },
+        roadWaypointsBase: WorldLayout.roadWaypointsBase.map(([x, z]) => [x, z]),
+        initialPads: WorldLayout.initialPads.map(p => ({ ...p, costs: [...p.costs] }))
+      });
+
+      WorldLayout.activeMapId = 'classic_kingdom';
+      WorldLayout.activeMapName = 'הממלכה הקלאסית';
+      WorldLayout.theme = MapRegistry.get('classic_kingdom').theme;
+
+      MapRegistry.register('map_01_frost_peaks', {
+        "id": "map_01_frost_peaks",
+        "name": "פסגות הכפור",
+        "description": "מעבר הרים מושלג עם פיתול כפול רחב ועמדות ארטילריה גבוהות.",
+        "difficulty": "בינוני",
+        "theme": {
+          "valleyColor": "#c9dce8",
+          "plateauColor": "#e6f2f8",
+          "roadColor": "#7f94a3",
+          "fogColor": "#d7e8f2",
+          "accentColor": "#38bdf8"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.0,
+          "minZ": -8.5,
+          "maxZ": 4.5,
+          "y": 3.4
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -6.0,
+          "z": -4.5,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            15.0,
+            -13.5
+          ],
+          [
+            14.0,
+            -6.0
+          ],
+          [
+            9.0,
+            -3.5
+          ],
+          [
+            13.5,
+            2.5
+          ],
+          [
+            12.0,
+            9.5
+          ],
+          [
+            5.5,
+            13.0
+          ],
+          [
+            -2.0,
+            12.5
+          ],
+          [
+            -9.0,
+            10.5
+          ],
+          [
+            -13.0,
+            6.5
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -4.0
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "fp_bal_1",
+            "bx": 2.4,
+            "bz": 2.5,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 1,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "fp_ice_1",
+            "bx": 3.2,
+            "bz": -2.0,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 1,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "fp_mor_1",
+            "bx": -1.2,
+            "bz": -5.2,
+            "zone": "plateau",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              45,
+              75,
+              115
+            ]
+          },
+          {
+            "id": "fp_bar_1",
+            "bx": -4.0,
+            "bz": 1.2,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "fp_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "fp_cas_1",
+            "bx": -4.2,
+            "bz": -6.8,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "fp_can_1",
+            "bx": 9.8,
+            "bz": 6.8,
+            "zone": "valley",
+            "type": "cannon",
+            "level": 0,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "fp_cat_1",
+            "bx": 10.2,
+            "bz": -8.2,
+            "zone": "valley",
+            "type": "catapult",
+            "level": 0,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "fp_mag_1",
+            "bx": 0.4,
+            "bz": 0.0,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 0,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_02_desert_dunes', {
+        "id": "map_02_desert_dunes",
+        "name": "דיונות המדבר",
+        "description": "מסלול נחש ארוך במדבר פתוח המותאם לירי טווח רחוק ותותחים.",
+        "difficulty": "בינוני",
+        "theme": {
+          "valleyColor": "#d9b378",
+          "plateauColor": "#c99754",
+          "roadColor": "#8c6538",
+          "fogColor": "#e6cca1",
+          "accentColor": "#f59e0b"
+        },
+        "halfW": 20,
+        "halfD": 17,
+        "plateau": {
+          "minX": -10.0,
+          "maxX": 4.5,
+          "minZ": -8.0,
+          "maxZ": 5.0,
+          "y": 3.0
+        },
+        "ramp": {
+          "xCenter": -11.2,
+          "halfWidth": 1.9,
+          "zTop": -1.5,
+          "zBottom": 4.8
+        },
+        "castle": {
+          "x": -6.2,
+          "z": -4.0,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            16.0,
+            -13.0
+          ],
+          [
+            16.0,
+            -2.0
+          ],
+          [
+            11.5,
+            -2.0
+          ],
+          [
+            11.5,
+            -10.0
+          ],
+          [
+            6.5,
+            -10.0
+          ],
+          [
+            6.5,
+            9.5
+          ],
+          [
+            14.0,
+            9.5
+          ],
+          [
+            13.5,
+            13.5
+          ],
+          [
+            -4.0,
+            13.5
+          ],
+          [
+            -12.8,
+            9.5
+          ],
+          [
+            -11.2,
+            1.5
+          ],
+          [
+            -10.6,
+            -2.5
+          ],
+          [
+            -7.8,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "dd_bal_1",
+            "bx": 2.8,
+            "bz": 3.0,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 0,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "dd_can_1",
+            "bx": 2.6,
+            "bz": -3.2,
+            "zone": "plateau",
+            "type": "cannon",
+            "level": 1,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "dd_cat_1",
+            "bx": -1.0,
+            "bz": -5.0,
+            "zone": "plateau",
+            "type": "catapult",
+            "level": 0,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "dd_bar_1",
+            "bx": -4.2,
+            "bz": 1.4,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "dd_brc_1",
+            "bx": -10.8,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "dd_cas_1",
+            "bx": -4.5,
+            "bz": -6.6,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "dd_mor_1",
+            "bx": 9.2,
+            "bz": 6.0,
+            "zone": "valley",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "dd_mag_1",
+            "bx": 9.0,
+            "bz": -6.0,
+            "zone": "valley",
+            "type": "magic",
+            "level": 0,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          },
+          {
+            "id": "dd_ice_1",
+            "bx": -2.2,
+            "bz": 9.8,
+            "zone": "valley",
+            "type": "frost",
+            "level": 0,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_03_volcano_ridge', {
+        "id": "map_03_volcano_ridge",
+        "name": "רכס הלבה",
+        "description": "ערוץ בזלת מסוכן עם סיבובים חדים ודרישה לשילוב קסם וארטילריה.",
+        "difficulty": "קשה",
+        "theme": {
+          "valleyColor": "#3b2c2a",
+          "plateauColor": "#543b37",
+          "roadColor": "#261c1a",
+          "fogColor": "#4f2f28",
+          "accentColor": "#ef4444"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.2,
+          "minZ": -8.2,
+          "maxZ": 5.0,
+          "y": 3.6
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -5.8,
+          "z": -4.2,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            15.2,
+            -12.5
+          ],
+          [
+            13.0,
+            -4.0
+          ],
+          [
+            15.0,
+            4.5
+          ],
+          [
+            9.0,
+            11.5
+          ],
+          [
+            2.0,
+            9.0
+          ],
+          [
+            -4.0,
+            13.0
+          ],
+          [
+            -11.5,
+            10.0
+          ],
+          [
+            -13.6,
+            5.2
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "vr_mag_1",
+            "bx": 2.6,
+            "bz": 2.8,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 1,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          },
+          {
+            "id": "vr_cat_1",
+            "bx": 3.8,
+            "bz": -2.6,
+            "zone": "plateau",
+            "type": "catapult",
+            "level": 1,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "vr_ice_1",
+            "bx": -0.8,
+            "bz": -4.4,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 0,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "vr_bar_1",
+            "bx": -3.6,
+            "bz": 1.8,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "vr_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "vr_cas_1",
+            "bx": -4.2,
+            "bz": -6.4,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "vr_can_1",
+            "bx": 8.6,
+            "bz": 7.6,
+            "zone": "valley",
+            "type": "cannon",
+            "level": 0,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "vr_mor_1",
+            "bx": 10.4,
+            "bz": -2.0,
+            "zone": "valley",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              55,
+              85,
+              125
+            ]
+          },
+          {
+            "id": "vr_bal_1",
+            "bx": -1.6,
+            "bz": 9.2,
+            "zone": "valley",
+            "type": "ballista",
+            "level": 0,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_04_emerald_valley', {
+        "id": "map_04_emerald_valley",
+        "name": "עמק הברקת",
+        "description": "יער עתיק וירוק עם דרך ארוכה ומפותלת המאפשרת שליטה היקפית.",
+        "difficulty": "קל",
+        "theme": {
+          "valleyColor": "#3e7045",
+          "plateauColor": "#538c5a",
+          "roadColor": "#9c8260",
+          "fogColor": "#b8dbc0",
+          "accentColor": "#22c55e"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.5,
+          "minZ": -8.0,
+          "maxZ": 5.5,
+          "y": 3.0
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.9,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -5.8,
+          "z": -4.2,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            14.0,
+            -14.2
+          ],
+          [
+            8.0,
+            -12.0
+          ],
+          [
+            14.5,
+            -5.0
+          ],
+          [
+            14.5,
+            4.0
+          ],
+          [
+            10.0,
+            11.2
+          ],
+          [
+            3.0,
+            13.4
+          ],
+          [
+            -5.0,
+            12.6
+          ],
+          [
+            -11.5,
+            9.2
+          ],
+          [
+            -13.5,
+            4.8
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "ev_bal_1",
+            "bx": 2.4,
+            "bz": 3.6,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 1,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "ev_bal_2",
+            "bx": 4.0,
+            "bz": -2.0,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 0,
+            "costs": [
+              25,
+              40,
+              75
+            ]
+          },
+          {
+            "id": "ev_mor_1",
+            "bx": -0.6,
+            "bz": -4.5,
+            "zone": "plateau",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              45,
+              75,
+              115
+            ]
+          },
+          {
+            "id": "ev_ice_1",
+            "bx": 3.0,
+            "bz": 0.6,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 0,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "ev_bar_1",
+            "bx": -3.8,
+            "bz": 1.6,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 1,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "ev_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "ev_cas_1",
+            "bx": -4.2,
+            "bz": -6.4,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "ev_can_1",
+            "bx": 9.8,
+            "bz": 7.2,
+            "zone": "valley",
+            "type": "cannon",
+            "level": 0,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "ev_mag_1",
+            "bx": 0.4,
+            "bz": -0.6,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 0,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_05_crystal_canyon', {
+        "id": "map_05_crystal_canyon",
+        "name": "קניון הגבישים",
+        "description": "מעבר צר זרוע גבישים זוהרים — אידיאלי למגדלי קסם וכפור.",
+        "difficulty": "בינוני",
+        "theme": {
+          "valleyColor": "#36456b",
+          "plateauColor": "#4f6294",
+          "roadColor": "#7f92bd",
+          "fogColor": "#6273a8",
+          "accentColor": "#a855f7"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.5,
+          "minZ": -8.0,
+          "maxZ": 5.5,
+          "y": 3.2
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -5.8,
+          "z": -4.2,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            15.0,
+            -13.0
+          ],
+          [
+            10.0,
+            -8.5
+          ],
+          [
+            14.5,
+            -2.5
+          ],
+          [
+            9.5,
+            3.5
+          ],
+          [
+            14.0,
+            9.0
+          ],
+          [
+            6.5,
+            13.0
+          ],
+          [
+            -1.5,
+            12.0
+          ],
+          [
+            -8.5,
+            11.2
+          ],
+          [
+            -13.0,
+            6.2
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "cc_mag_1",
+            "bx": 2.2,
+            "bz": 3.2,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 1,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          },
+          {
+            "id": "cc_ice_1",
+            "bx": 4.0,
+            "bz": -2.2,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 1,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "cc_bal_1",
+            "bx": -0.6,
+            "bz": -4.5,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 0,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "cc_mor_1",
+            "bx": 3.0,
+            "bz": 0.6,
+            "zone": "plateau",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              45,
+              75,
+              115
+            ]
+          },
+          {
+            "id": "cc_bar_1",
+            "bx": -3.8,
+            "bz": 1.6,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "cc_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "cc_cas_1",
+            "bx": -4.2,
+            "bz": -6.4,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "cc_can_1",
+            "bx": 9.8,
+            "bz": 7.4,
+            "zone": "valley",
+            "type": "cannon",
+            "level": 0,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "cc_cat_1",
+            "bx": 9.2,
+            "bz": -8.6,
+            "zone": "valley",
+            "type": "catapult",
+            "level": 0,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_06_iron_harbor', {
+        "id": "map_06_iron_harbor",
+        "name": "נמל הברזל",
+        "description": "מזח אבן תעשייתי עם קו ירי ישר ומהיר במיוחד בחזית הדרומית.",
+        "difficulty": "קשה",
+        "theme": {
+          "valleyColor": "#455a64",
+          "plateauColor": "#607d8b",
+          "roadColor": "#90a4ae",
+          "fogColor": "#b0bec5",
+          "accentColor": "#0ea5e9"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.5,
+          "minZ": -8.0,
+          "maxZ": 5.5,
+          "y": 3.2
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -5.8,
+          "z": -4.2,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            15.2,
+            -11.0
+          ],
+          [
+            15.2,
+            2.0
+          ],
+          [
+            14.0,
+            11.8
+          ],
+          [
+            4.0,
+            12.2
+          ],
+          [
+            -6.0,
+            12.2
+          ],
+          [
+            -12.8,
+            9.2
+          ],
+          [
+            -13.4,
+            4.4
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "ih_can_1",
+            "bx": 2.2,
+            "bz": 3.5,
+            "zone": "plateau",
+            "type": "cannon",
+            "level": 1,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "ih_cat_1",
+            "bx": 4.2,
+            "bz": -2.2,
+            "zone": "plateau",
+            "type": "catapult",
+            "level": 1,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "ih_bal_1",
+            "bx": -0.6,
+            "bz": -4.5,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 0,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "ih_ice_1",
+            "bx": 3.0,
+            "bz": 0.6,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 0,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "ih_bar_1",
+            "bx": -3.8,
+            "bz": 1.6,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "ih_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "ih_cas_1",
+            "bx": -4.2,
+            "bz": -6.4,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "ih_mor_1",
+            "bx": 9.8,
+            "bz": 8.0,
+            "zone": "valley",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              55,
+              85,
+              125
+            ]
+          },
+          {
+            "id": "ih_mag_1",
+            "bx": 0.4,
+            "bz": -0.6,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 0,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_07_autumn_highlands', {
+        "id": "map_07_autumn_highlands",
+        "name": "רמות השלכת",
+        "description": "גבעות זהב וארגמן עם מסלול ארוך המקיף את המבצר משלושה כיוונים.",
+        "difficulty": "קל",
+        "theme": {
+          "valleyColor": "#a66335",
+          "plateauColor": "#bf7a41",
+          "roadColor": "#6e4c36",
+          "fogColor": "#e3ba91",
+          "accentColor": "#f97316"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.5,
+          "minZ": -8.0,
+          "maxZ": 5.5,
+          "y": 3.2
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -5.8,
+          "z": -4.2,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            14.2,
+            -14.0
+          ],
+          [
+            14.6,
+            -6.0
+          ],
+          [
+            12.0,
+            2.0
+          ],
+          [
+            14.2,
+            8.8
+          ],
+          [
+            7.5,
+            13.0
+          ],
+          [
+            -0.5,
+            13.2
+          ],
+          [
+            -7.5,
+            11.8
+          ],
+          [
+            -12.6,
+            8.4
+          ],
+          [
+            -13.4,
+            4.4
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "ah_bal_1",
+            "bx": 2.2,
+            "bz": 3.5,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 1,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "ah_mor_1",
+            "bx": 4.2,
+            "bz": -2.2,
+            "zone": "plateau",
+            "type": "mortar",
+            "level": 0,
+            "costs": [
+              45,
+              75,
+              115
+            ]
+          },
+          {
+            "id": "ah_cat_1",
+            "bx": -0.6,
+            "bz": -4.5,
+            "zone": "plateau",
+            "type": "catapult",
+            "level": 0,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "ah_ice_1",
+            "bx": 3.0,
+            "bz": 0.6,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 0,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "ah_bar_1",
+            "bx": -3.8,
+            "bz": 1.6,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "ah_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "ah_cas_1",
+            "bx": -4.2,
+            "bz": -6.4,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "ah_can_1",
+            "bx": 9.8,
+            "bz": 7.4,
+            "zone": "valley",
+            "type": "cannon",
+            "level": 1,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "ah_mag_1",
+            "bx": 0.4,
+            "bz": -0.6,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 0,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_08_twin_bridges', {
+        "id": "map_08_twin_bridges",
+        "name": "הגשרים התאומים",
+        "description": "מעבר מעל נהר כפול עם פיצול דרמטי במרכז העמק.",
+        "difficulty": "קשה",
+        "theme": {
+          "valleyColor": "#3e6b73",
+          "plateauColor": "#598991",
+          "roadColor": "#b8b2a6",
+          "fogColor": "#9cc0c7",
+          "accentColor": "#14b8a6"
+        },
+        "halfW": 19,
+        "halfD": 17,
+        "plateau": {
+          "minX": -9.5,
+          "maxX": 5.5,
+          "minZ": -8.0,
+          "maxZ": 5.5,
+          "y": 3.2
+        },
+        "ramp": {
+          "xCenter": -10.8,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -5.8,
+          "z": -4.2,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            15.0,
+            -13.5
+          ],
+          [
+            12.0,
+            -6.5
+          ],
+          [
+            14.5,
+            0.5
+          ],
+          [
+            8.5,
+            6.0
+          ],
+          [
+            12.5,
+            11.5
+          ],
+          [
+            5.0,
+            13.5
+          ],
+          [
+            -2.5,
+            11.0
+          ],
+          [
+            -8.5,
+            11.8
+          ],
+          [
+            -13.0,
+            6.5
+          ],
+          [
+            -10.8,
+            1.5
+          ],
+          [
+            -10.4,
+            -2.5
+          ],
+          [
+            -7.6,
+            -3.8
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "tb_bal_1",
+            "bx": 2.2,
+            "bz": 3.5,
+            "zone": "plateau",
+            "type": "ballista",
+            "level": 0,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          },
+          {
+            "id": "tb_can_1",
+            "bx": 4.2,
+            "bz": -2.2,
+            "zone": "plateau",
+            "type": "cannon",
+            "level": 1,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "tb_mor_1",
+            "bx": -0.6,
+            "bz": -4.5,
+            "zone": "plateau",
+            "type": "mortar",
+            "level": 1,
+            "costs": [
+              45,
+              75,
+              115
+            ]
+          },
+          {
+            "id": "tb_ice_1",
+            "bx": 3.0,
+            "bz": 0.6,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 0,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "tb_bar_1",
+            "bx": -3.8,
+            "bz": 1.6,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "tb_brc_1",
+            "bx": -10.4,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 0,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "tb_cas_1",
+            "bx": -4.2,
+            "bz": -6.4,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "tb_cat_1",
+            "bx": 9.2,
+            "bz": -8.6,
+            "zone": "valley",
+            "type": "catapult",
+            "level": 0,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "tb_mag_1",
+            "bx": 0.4,
+            "bz": -0.6,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 1,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          }
+        ]
+      });
+
+      MapRegistry.register('map_09_shadow_citadel', {
+        "id": "map_09_shadow_citadel",
+        "name": "מצודת הצללים",
+        "description": "שדה קרב אפי ולילי עם רצף גלים מהיר — אתגר הקצה של Kingshot 3D.",
+        "difficulty": "אפי",
+        "theme": {
+          "valleyColor": "#1e1b2e",
+          "plateauColor": "#2d2847",
+          "roadColor": "#453e66",
+          "fogColor": "#161324",
+          "accentColor": "#8b5cf6"
+        },
+        "halfW": 20,
+        "halfD": 18,
+        "plateau": {
+          "minX": -9.8,
+          "maxX": 5.6,
+          "minZ": -8.4,
+          "maxZ": 5.6,
+          "y": 3.8
+        },
+        "ramp": {
+          "xCenter": -11.0,
+          "halfWidth": 1.8,
+          "zTop": -1.5,
+          "zBottom": 4.5
+        },
+        "castle": {
+          "x": -6.0,
+          "z": -4.4,
+          "collisionRadius": 4.8
+        },
+        "roadWaypointsBase": [
+          [
+            16.0,
+            -14.5
+          ],
+          [
+            15.0,
+            -5.5
+          ],
+          [
+            11.0,
+            0.5
+          ],
+          [
+            15.5,
+            6.5
+          ],
+          [
+            11.0,
+            12.5
+          ],
+          [
+            3.5,
+            14.0
+          ],
+          [
+            -4.5,
+            13.0
+          ],
+          [
+            -11.5,
+            10.2
+          ],
+          [
+            -13.8,
+            4.8
+          ],
+          [
+            -11.0,
+            1.5
+          ],
+          [
+            -10.6,
+            -2.5
+          ],
+          [
+            -7.8,
+            -4.0
+          ]
+        ],
+        "initialPads": [
+          {
+            "id": "sc_mag_1",
+            "bx": 2.4,
+            "bz": 3.6,
+            "zone": "plateau",
+            "type": "magic",
+            "level": 1,
+            "costs": [
+              55,
+              90,
+              135
+            ]
+          },
+          {
+            "id": "sc_cat_1",
+            "bx": 4.4,
+            "bz": -2.4,
+            "zone": "plateau",
+            "type": "catapult",
+            "level": 1,
+            "costs": [
+              65,
+              100,
+              145
+            ]
+          },
+          {
+            "id": "sc_can_1",
+            "bx": -0.6,
+            "bz": -4.6,
+            "zone": "plateau",
+            "type": "cannon",
+            "level": 1,
+            "costs": [
+              50,
+              80,
+              120
+            ]
+          },
+          {
+            "id": "sc_ice_1",
+            "bx": 3.2,
+            "bz": 0.6,
+            "zone": "plateau",
+            "type": "frost",
+            "level": 1,
+            "costs": [
+              40,
+              65,
+              105
+            ]
+          },
+          {
+            "id": "sc_bar_1",
+            "bx": -3.8,
+            "bz": 1.6,
+            "zone": "plateau",
+            "type": "barracks",
+            "level": 0,
+            "costs": [
+              40,
+              70,
+              110
+            ]
+          },
+          {
+            "id": "sc_brc_1",
+            "bx": -10.6,
+            "bz": -0.5,
+            "zone": "plateau",
+            "type": "barricade",
+            "level": 1,
+            "costs": [
+              30,
+              60
+            ]
+          },
+          {
+            "id": "sc_cas_1",
+            "bx": -4.2,
+            "bz": -6.6,
+            "zone": "plateau",
+            "type": "castle_upgrade",
+            "level": 0,
+            "costs": [
+              45,
+              85,
+              130
+            ]
+          },
+          {
+            "id": "sc_mor_1",
+            "bx": 9.8,
+            "bz": 7.6,
+            "zone": "valley",
+            "type": "mortar",
+            "level": 1,
+            "costs": [
+              55,
+              85,
+              125
+            ]
+          },
+          {
+            "id": "sc_bal_1",
+            "bx": 10.6,
+            "bz": -2.8,
+            "zone": "valley",
+            "type": "ballista",
+            "level": 1,
+            "costs": [
+              25,
+              45,
+              80
+            ]
+          }
+        ]
+      });
+
 
       // --- FILE: src/js/03_materials.js ---
       // =========================================================================
@@ -1247,6 +3255,7 @@
         }
       }
 
+
       // --- FILE: src/js/04_audio.js ---
       // =========================================================================
       // 4. AUDIO SYSTEM (Single Responsibility)
@@ -1310,6 +3319,7 @@
           this.playTone(261, 261, 0.38, 'sawtooth', 0.075, 0.18);
         }
       }
+
 
       // --- FILE: src/js/05_enemies.js ---
       // =========================================================================
@@ -1562,6 +3572,7 @@
           return b;
         }
       });
+
 
       // --- FILE: src/js/06_towers.js ---
       // =========================================================================
@@ -2323,6 +4334,7 @@
         }
       });
 
+
       // --- FILE: src/js/07_world.js ---
       // =========================================================================
       // 7. WORLD MAP (3x Expanded Free-Roam Terrain & Path Provider)
@@ -2331,7 +4343,17 @@
         constructor(scene, lib) {
           this.scene = scene;
           this.lib = lib;
+          this.group = new THREE.Group();
+          this.scene.add(this.group);
           this.obstacles = []; // {x, z, r}
+          this.rebuild();
+        }
+
+        rebuild() {
+          while (this.group.children.length > 0) {
+            this.group.remove(this.group.children[0]);
+          }
+          this.obstacles = [];
           const pts = WorldLayout.roadWaypointsBase.map(
             ([bx, bz]) => new THREE.Vector3(bx * SCALE, 0.12, bz * SCALE)
           );
@@ -2439,15 +4461,27 @@
         buildEnvironment() {
           const w = WorldLayout.halfW * 2 + 28;
           const d = WorldLayout.halfD * 2 + 28;
+          const theme = WorldLayout.theme;
+          const useCustomTheme = !!(theme && !theme.isClassic);
+
+          const valleyTex = useCustomTheme && theme.valleyColor
+            ? TextureLibrary.makeNoiseTex(theme.valleyColor, '#ffffff', '#000000', 24, 24)
+            : this.lib.valleyTex;
+          const plateauTex = useCustomTheme && theme.plateauColor
+            ? TextureLibrary.makeNoiseTex(theme.plateauColor, '#ffffff', '#000000', 16, 16)
+            : this.lib.grassTex;
+          const roadTex = useCustomTheme && theme.roadColor
+            ? TextureLibrary.makeNoiseTex(theme.roadColor, '#ffffff', '#000000', 22, 3)
+            : this.lib.dirtTex;
 
           // Huge 3x valley ground plane
           const ground = new THREE.Mesh(
             new THREE.PlaneGeometry(w, d),
-            new THREE.MeshStandardMaterial({ map: this.lib.valleyTex, roughness: 0.92 })
+            new THREE.MeshStandardMaterial({ map: valleyTex, roughness: 0.92 })
           );
           ground.rotation.x = -Math.PI / 2;
           ground.receiveShadow = true;
-          this.scene.add(ground);
+          this.group.add(ground);
 
           // Central Castle Plateau
           const p = WorldLayout.plateau;
@@ -2460,29 +4494,34 @@
           const cliff = new THREE.Mesh(new THREE.BoxGeometry(pw + 1.2, p.y, pd + 1.2), cliffMat);
           cliff.position.set(cx, p.y * 0.5, cz);
           cliff.castShadow = true; cliff.receiveShadow = true;
-          this.scene.add(cliff);
+          this.group.add(cliff);
 
           const plateauTop = new THREE.Mesh(
             new THREE.BoxGeometry(pw + 0.6, 0.35, pd + 0.6),
-            new THREE.MeshStandardMaterial({ map: this.lib.grassTex, roughness: 0.88 })
+            new THREE.MeshStandardMaterial({ map: plateauTex, roughness: 0.88 })
           );
           plateauTop.position.set(cx, p.y - 0.12, cz);
           plateauTop.receiveShadow = true;
-          this.scene.add(plateauTop);
+          this.group.add(plateauTop);
 
           // Ramp linking plateau & valley
           const r = WorldLayout.ramp;
           const rampLen = r.zBottom - r.zTop;
           const rampGeo = new THREE.BoxGeometry(r.halfWidth * 2, 0.55, Math.hypot(rampLen, p.y));
-          const rampMesh = new THREE.Mesh(rampGeo, new THREE.MeshStandardMaterial({ map: this.lib.dirtTex, roughness: 0.9 }));
+          const rampMesh = new THREE.Mesh(rampGeo, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9 }));
           rampMesh.position.set(r.xCenter, p.y * 0.48, (r.zTop + r.zBottom) * 0.5);
           rampMesh.rotation.x = Math.atan2(p.y, rampLen);
           rampMesh.receiveShadow = true;
-          this.scene.add(rampMesh);
+          this.group.add(rampMesh);
 
           // Winding road ribbon
-          this.scene.add(this.createRoadRibbon(9.4, -0.02, '#b9a67c'));
-          this.scene.add(this.createRoadRibbon(7.6, 0.04, '#f3ead2', this.lib.dirtTex));
+          if (useCustomTheme && theme.roadColor) {
+            this.group.add(this.createRoadRibbon(9.4, -0.02, '#475569'));
+            this.group.add(this.createRoadRibbon(7.6, 0.04, '#ffffff', roadTex));
+          } else {
+            this.group.add(this.createRoadRibbon(9.4, -0.02, '#b9a67c'));
+            this.group.add(this.createRoadRibbon(7.6, 0.04, '#f3ead2', roadTex));
+          }
 
           // Enemy Siege Camp Portal at spawn start
           const sp = this.sampleCurve(0, 0);
@@ -2500,10 +4539,24 @@
           const arch = new THREE.Mesh(new THREE.BoxGeometry(11.2, 1.1, 1.5), this.lib.mat.enemyDark);
           arch.position.set(0, 4.9, 0);
           gateGroup.add(arch);
-          this.scene.add(gateGroup);
+          this.group.add(gateGroup);
+
+          const isClearForTree = (x, z) => {
+            if (x >= p.minX - 2.4 && x <= p.maxX + 2.4 && z >= p.minZ - 2.4 && z <= p.maxZ + 2.4) return false;
+            if (Math.hypot(x - sp.x, z - sp.z) < 9) return false;
+            for (let i = 0; i < this.roadSamples.length; i += 2) {
+              const rs = this.roadSamples[i];
+              if (Math.hypot(x - rs.x, z - rs.z) < 7.2) return false;
+            }
+            for (const pad of WorldLayout.initialPads) {
+              if (Math.hypot(x - pad.bx * SCALE, z - pad.bz * SCALE) < 4.5) return false;
+            }
+            return true;
+          };
 
           // Perimeter deciduous forest across the 3x world
           const addTree = (x, z, s = 1) => {
+            if (!isClearForTree(x, z)) return;
             const y = this.getHeightAt(x, z);
             const t = new THREE.Group();
             t.position.set(x, y, z);
@@ -2571,7 +4624,7 @@
               t.add(puff);
             }
 
-            this.scene.add(t);
+            this.group.add(t);
           };
 
           // Scatter outer trees safely outside road and castle
@@ -2581,10 +4634,9 @@
             const rz = WorldLayout.halfD * (0.76 + Math.random() * 0.22);
             const x = Math.cos(angle) * rx;
             const z = Math.sin(angle) * rz;
-            if (Math.hypot(x - sp.x, z - sp.z) < 9) continue;
             addTree(x, z, 0.9 + Math.random() * 0.65);
           }
-          // A few inner valley pine clusters
+          // A few inner valley tree clusters
           const clusters = [
             [-14 * SCALE, -9 * SCALE], [-15 * SCALE, 1 * SCALE],
             [7 * SCALE, 2 * SCALE], [11 * SCALE, -10 * SCALE],
@@ -2602,25 +4654,30 @@
             [-WorldLayout.halfD + 1.2, WorldLayout.halfD - 1.2].forEach(z => {
               const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
               post.position.set(x, 1.1, z);
-              this.scene.add(post);
+              this.group.add(post);
             });
           }
           for (let z = -WorldLayout.halfD + 4; z <= WorldLayout.halfD - 4; z += 9) {
             [-WorldLayout.halfW + 1.2, WorldLayout.halfW - 1.2].forEach(x => {
               const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
               post.position.set(x, 1.1, z);
-              this.scene.add(post);
+              this.group.add(post);
             });
           }
 
-          // Blue pond landmark in southwest outer valley
-          const pond = new THREE.Mesh(
-            new THREE.CircleGeometry(9.5, 24),
-            new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.15, metalness: 0.35 })
-          );
-          pond.rotation.x = -Math.PI / 2;
-          pond.position.set(-14 * SCALE, 0.05, 11 * SCALE);
-          this.scene.add(pond);
+          // Blue pond landmark in southwest outer valley (skip if road passes through it)
+          const pondX = -14 * SCALE;
+          const pondZ = 11 * SCALE;
+          const minRoadToPond = this.roadSamples.reduce((minD, rs) => Math.min(minD, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity);
+          if (minRoadToPond >= 11.5) {
+            const pond = new THREE.Mesh(
+              new THREE.CircleGeometry(9.5, 24),
+              new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.15, metalness: 0.35 })
+            );
+            pond.rotation.x = -Math.PI / 2;
+            pond.position.set(pondX, 0.05, pondZ);
+            this.group.add(pond);
+          }
         }
 
         buildCastle() {
@@ -2652,11 +4709,12 @@
           gate.position.set(0, 1.3, 3.15);
 
           group.add(mainKeep, roof, crown, gate);
-          this.scene.add(group);
+          this.group.add(group);
           this.obstacles.push({ x: c.x, z: c.z, r: c.collisionRadius });
           return { group, mainKeep, roof };
         }
       }
+
 
       // --- FILE: src/js/08_king.js ---
       // =========================================================================
@@ -2713,13 +4771,13 @@
         }
       }
 
+
       // --- FILE: src/js/09_scene.js ---
       class SceneManager {
         constructor(host) {
           this.host = host;
           this.scene = new THREE.Scene();
-          this.scene.background = new THREE.Color('#8ec5e8');
-          this.scene.fog = new THREE.Fog('#9cd0f0', 95, 220);
+          this.applyTheme(typeof WorldLayout !== 'undefined' ? WorldLayout.theme : null);
 
           this.camera = new THREE.PerspectiveCamera(46, host.clientWidth / host.clientHeight, 0.5, 420);
           this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -2754,6 +4812,13 @@
           this.camLook = new THREE.Vector3();
           this.camPos = new THREE.Vector3(0, 42, 38);
           this.camera.position.copy(this.camPos);
+        }
+
+        applyTheme(theme) {
+          const fogHex = (theme && theme.fogColor) || '#9cd0f0';
+          const skyHex = (theme && theme.skyColor) || fogHex;
+          this.scene.background = new THREE.Color(skyHex);
+          this.scene.fog = new THREE.Fog(fogHex, 95, 220);
         }
 
         cycleCamera() {
@@ -2797,6 +4862,7 @@
           this.renderer.setSize(w, h);
         }
       }
+
 
       // --- FILE: src/js/10_input.js ---
       class InputController {
@@ -2891,6 +4957,7 @@
         }
       }
 
+
       // --- FILE: src/js/11_minimap.js ---
       class MinimapRenderer {
         constructor(canvas, worldMap) {
@@ -2916,18 +4983,19 @@
         }
         render(king, enemies, pads) {
           const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
-          ctx.fillStyle = '#14532d';
+          const theme = WorldLayout.theme;
+          ctx.fillStyle = (theme && !theme.isClassic && theme.valleyColor) || '#14532d';
           ctx.fillRect(0, 0, w, h);
 
           // Plateau
           const p = WorldLayout.plateau;
           const p1 = this.toMap(p.minX, p.minZ);
           const p2 = this.toMap(p.maxX, p.maxZ);
-          ctx.fillStyle = '#22c55e';
+          ctx.fillStyle = (theme && !theme.isClassic && theme.plateauColor) || '#22c55e';
           ctx.fillRect(p1.mx, p1.my, p2.mx - p1.mx, p2.my - p1.my);
 
           // Road
-          ctx.strokeStyle = '#e7d9b6';
+          ctx.strokeStyle = (theme && !theme.isClassic && theme.roadColor) || '#e7d9b6';
           ctx.lineWidth = 10;
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -2967,6 +5035,7 @@
         }
       }
 
+
       // --- FILE: src/js/12_engine.js ---
       // =========================================================================
       // 10. MAIN GAME ENGINE (Dependency Injection Orchestrator)
@@ -2975,6 +5044,7 @@
         constructor() {
           this.wrap = document.getElementById('game-wrap');
           this.labelsLayer = document.getElementById('world-labels');
+          this.selectedMapId = this.resolveInitialMapId();
           this.sceneMgr = new SceneManager(document.getElementById('canvas-host'));
           this.lib = new MaterialLibrary();
           this.audio = new AudioSystem();
@@ -3015,9 +5085,94 @@
 
           this.bindUI();
           this.populateStaticGalleries();
+          this.populateMapPicker();
           this.resetGame(false, true);
           this.seedTitleHorde();
+          this.minimap.render(this.king, this.enemies, this.pads);
           requestAnimationFrame(ts => this.loop(ts));
+        }
+
+        resolveInitialMapId() {
+          let candidate = 'classic_kingdom';
+          try {
+            const param = new URLSearchParams(window.location.search).get('map');
+            if (param && typeof MapRegistry !== 'undefined' && MapRegistry.has(param)) {
+              candidate = param;
+            }
+          } catch (_) {}
+          if (typeof applyWorldMap === 'function' && typeof MapRegistry !== 'undefined' && MapRegistry.has(candidate)) {
+            applyWorldMap(candidate);
+          }
+          return candidate;
+        }
+
+        populateMapPicker() {
+          const grid = document.getElementById('map-grid');
+          if (!grid || typeof MapRegistry === 'undefined') return;
+          const maps = MapRegistry.all();
+          const countEl = document.getElementById('map-count-badge');
+          if (countEl) countEl.textContent = String(maps.length);
+
+          grid.innerHTML = maps.map(m => {
+            const swatch = (m.theme && (m.theme.valleyColor || m.theme.accentColor)) || '#22c55e';
+            const activeClass = m.id === this.selectedMapId ? ' active' : '';
+            return `
+              <button type="button" class="map-card${activeClass}" data-map-id="${m.id}" title="${m.description || m.name}">
+                <span class="map-card-main">
+                  <span class="map-swatch" style="background:${swatch}"></span>
+                  <span class="map-card-name">${m.name}</span>
+                </span>
+                <span class="map-card-diff">${m.difficulty || 'רגיל'}</span>
+              </button>
+            `;
+          }).join('');
+
+          grid.querySelectorAll('.map-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-map-id');
+              if (id) this.selectMap(id);
+            });
+          });
+          this.updateMapMetaUI();
+        }
+
+        updateMapMetaUI() {
+          if (typeof MapRegistry === 'undefined' || !MapRegistry.has(this.selectedMapId)) return;
+          const def = MapRegistry.get(this.selectedMapId);
+          const badge = document.getElementById('map-name-badge');
+          if (badge) badge.textContent = def.name;
+          const descEl = document.getElementById('selected-map-desc');
+          if (descEl) descEl.textContent = def.description || '';
+          const diffEl = document.getElementById('selected-map-diff');
+          if (diffEl) diffEl.textContent = def.difficulty || 'רגיל';
+          document.querySelectorAll('#map-grid .map-card').forEach(el => {
+            el.classList.toggle('active', el.getAttribute('data-map-id') === this.selectedMapId);
+          });
+        }
+
+        selectMap(mapId) {
+          if (typeof MapRegistry === 'undefined' || !MapRegistry.has(mapId)) return;
+          this.selectedMapId = mapId;
+          applyWorldMap(mapId);
+          this.sceneMgr.applyTheme(WorldLayout.theme);
+          this.worldMap.rebuild();
+          this.resetGame(false, this.state === 'title');
+          if (this.state === 'title') {
+            this.seedTitleHorde();
+          }
+          this.minimap.render(this.king, this.enemies, this.pads);
+          this.updateMapMetaUI();
+        }
+
+        openMapSelect() {
+          document.getElementById('pause-overlay').classList.add('hidden');
+          document.getElementById('end-overlay').classList.add('hidden');
+          this.state = 'title';
+          this.resetGame(false, true);
+          this.seedTitleHorde();
+          this.minimap.render(this.king, this.enemies, this.pads);
+          this.updateMapMetaUI();
+          document.getElementById('start-overlay').classList.remove('hidden');
         }
 
         populateStaticGalleries() {
@@ -3081,6 +5236,10 @@
           document.getElementById('pause-btn').addEventListener('click', () => this.togglePause());
           document.getElementById('restart-pause-btn').addEventListener('click', () => this.restartActive());
           document.getElementById('restart-btn').addEventListener('click', () => this.restartActive());
+          const changePause = document.getElementById('change-map-pause-btn');
+          if (changePause) changePause.addEventListener('click', () => this.openMapSelect());
+          const changeEnd = document.getElementById('change-map-end-btn');
+          if (changeEnd) changeEnd.addEventListener('click', () => this.openMapSelect());
           document.getElementById('endless-btn').addEventListener('click', () => {
             document.getElementById('end-overlay').classList.add('hidden');
             this.endlessMode = true;
@@ -3197,6 +5356,8 @@
           document.getElementById('hint-pill').classList.remove('hidden');
 
           this.king.reset();
+          this.king.y = this.worldMap.getHeightAt(this.king.x, this.king.z);
+          this.king.mesh.position.set(this.king.x, this.king.y, this.king.z);
           this.createInitialPads();
           if (!keepTitle) this.updateHud();
         }
@@ -3419,6 +5580,8 @@
           document.getElementById('wave-num').textContent = String(this.waveIndex + 1);
           document.getElementById('hp-text').textContent = `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`;
           document.getElementById('enemy-count').textContent = String(this.enemies.filter(e => !e.dead).length);
+          const mapBadge = document.getElementById('map-name-badge');
+          if (mapBadge && WorldLayout.activeMapName) mapBadge.textContent = WorldLayout.activeMapName;
           const pct = Math.max(0, Math.min(100, (this.castleHp / this.castleMaxHp) * 100));
           const fill = document.getElementById('hp-fill');
           fill.style.width = `${pct}%`;
@@ -3488,6 +5651,7 @@
               }
             }
             this.sceneMgr.updateCamera(dt, this.king.x, this.king.y, this.king.z, this.state === 'title');
+            if (this.state === 'title') this.minimap.render(this.king, this.enemies, this.pads);
             return;
           }
 
@@ -3841,6 +6005,7 @@
         console.error(err);
         document.getElementById('webgl-fallback').style.display = 'flex';
       }
+
     })();
   </script>
 </body>

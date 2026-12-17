@@ -5,6 +5,7 @@ class GameEngine {
   constructor() {
     this.wrap = document.getElementById('game-wrap');
     this.labelsLayer = document.getElementById('world-labels');
+    this.selectedMapId = this.resolveInitialMapId();
     this.sceneMgr = new SceneManager(document.getElementById('canvas-host'));
     this.lib = new MaterialLibrary();
     this.audio = new AudioSystem();
@@ -45,9 +46,94 @@ class GameEngine {
 
     this.bindUI();
     this.populateStaticGalleries();
+    this.populateMapPicker();
     this.resetGame(false, true);
     this.seedTitleHorde();
+    this.minimap.render(this.king, this.enemies, this.pads);
     requestAnimationFrame(ts => this.loop(ts));
+  }
+
+  resolveInitialMapId() {
+    let candidate = 'classic_kingdom';
+    try {
+      const param = new URLSearchParams(window.location.search).get('map');
+      if (param && typeof MapRegistry !== 'undefined' && MapRegistry.has(param)) {
+        candidate = param;
+      }
+    } catch (_) {}
+    if (typeof applyWorldMap === 'function' && typeof MapRegistry !== 'undefined' && MapRegistry.has(candidate)) {
+      applyWorldMap(candidate);
+    }
+    return candidate;
+  }
+
+  populateMapPicker() {
+    const grid = document.getElementById('map-grid');
+    if (!grid || typeof MapRegistry === 'undefined') return;
+    const maps = MapRegistry.all();
+    const countEl = document.getElementById('map-count-badge');
+    if (countEl) countEl.textContent = String(maps.length);
+
+    grid.innerHTML = maps.map(m => {
+      const swatch = (m.theme && (m.theme.valleyColor || m.theme.accentColor)) || '#22c55e';
+      const activeClass = m.id === this.selectedMapId ? ' active' : '';
+      return `
+        <button type="button" class="map-card${activeClass}" data-map-id="${m.id}" title="${m.description || m.name}">
+          <span class="map-card-main">
+            <span class="map-swatch" style="background:${swatch}"></span>
+            <span class="map-card-name">${m.name}</span>
+          </span>
+          <span class="map-card-diff">${m.difficulty || 'רגיל'}</span>
+        </button>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.map-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-map-id');
+        if (id) this.selectMap(id);
+      });
+    });
+    this.updateMapMetaUI();
+  }
+
+  updateMapMetaUI() {
+    if (typeof MapRegistry === 'undefined' || !MapRegistry.has(this.selectedMapId)) return;
+    const def = MapRegistry.get(this.selectedMapId);
+    const badge = document.getElementById('map-name-badge');
+    if (badge) badge.textContent = def.name;
+    const descEl = document.getElementById('selected-map-desc');
+    if (descEl) descEl.textContent = def.description || '';
+    const diffEl = document.getElementById('selected-map-diff');
+    if (diffEl) diffEl.textContent = def.difficulty || 'רגיל';
+    document.querySelectorAll('#map-grid .map-card').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-map-id') === this.selectedMapId);
+    });
+  }
+
+  selectMap(mapId) {
+    if (typeof MapRegistry === 'undefined' || !MapRegistry.has(mapId)) return;
+    this.selectedMapId = mapId;
+    applyWorldMap(mapId);
+    this.sceneMgr.applyTheme(WorldLayout.theme);
+    this.worldMap.rebuild();
+    this.resetGame(false, this.state === 'title');
+    if (this.state === 'title') {
+      this.seedTitleHorde();
+    }
+    this.minimap.render(this.king, this.enemies, this.pads);
+    this.updateMapMetaUI();
+  }
+
+  openMapSelect() {
+    document.getElementById('pause-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.add('hidden');
+    this.state = 'title';
+    this.resetGame(false, true);
+    this.seedTitleHorde();
+    this.minimap.render(this.king, this.enemies, this.pads);
+    this.updateMapMetaUI();
+    document.getElementById('start-overlay').classList.remove('hidden');
   }
 
   populateStaticGalleries() {
@@ -111,6 +197,10 @@ class GameEngine {
     document.getElementById('pause-btn').addEventListener('click', () => this.togglePause());
     document.getElementById('restart-pause-btn').addEventListener('click', () => this.restartActive());
     document.getElementById('restart-btn').addEventListener('click', () => this.restartActive());
+    const changePause = document.getElementById('change-map-pause-btn');
+    if (changePause) changePause.addEventListener('click', () => this.openMapSelect());
+    const changeEnd = document.getElementById('change-map-end-btn');
+    if (changeEnd) changeEnd.addEventListener('click', () => this.openMapSelect());
     document.getElementById('endless-btn').addEventListener('click', () => {
       document.getElementById('end-overlay').classList.add('hidden');
       this.endlessMode = true;
@@ -227,6 +317,8 @@ class GameEngine {
     document.getElementById('hint-pill').classList.remove('hidden');
 
     this.king.reset();
+    this.king.y = this.worldMap.getHeightAt(this.king.x, this.king.z);
+    this.king.mesh.position.set(this.king.x, this.king.y, this.king.z);
     this.createInitialPads();
     if (!keepTitle) this.updateHud();
   }
@@ -449,6 +541,8 @@ class GameEngine {
     document.getElementById('wave-num').textContent = String(this.waveIndex + 1);
     document.getElementById('hp-text').textContent = `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`;
     document.getElementById('enemy-count').textContent = String(this.enemies.filter(e => !e.dead).length);
+    const mapBadge = document.getElementById('map-name-badge');
+    if (mapBadge && WorldLayout.activeMapName) mapBadge.textContent = WorldLayout.activeMapName;
     const pct = Math.max(0, Math.min(100, (this.castleHp / this.castleMaxHp) * 100));
     const fill = document.getElementById('hp-fill');
     fill.style.width = `${pct}%`;
@@ -518,6 +612,7 @@ class GameEngine {
         }
       }
       this.sceneMgr.updateCamera(dt, this.king.x, this.king.y, this.king.z, this.state === 'title');
+      if (this.state === 'title') this.minimap.render(this.king, this.enemies, this.pads);
       return;
     }
 

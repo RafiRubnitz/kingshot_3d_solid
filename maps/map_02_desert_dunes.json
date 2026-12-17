@@ -1,0 +1,205 @@
+{
+  "id": "map_02_desert_dunes",
+  "name": "דיונות המדבר",
+  "description": "מסלול נחש ארוך במדבר פתוח המותאם לירי טווח רחוק ותותחים.",
+  "difficulty": "בינוני",
+  "theme": {
+    "valleyColor": "#d9b378",
+    "plateauColor": "#c99754",
+    "roadColor": "#8c6538",
+    "fogColor": "#e6cca1",
+    "accentColor": "#f59e0b"
+  },
+  "halfW": 20,
+  "halfD": 17,
+  "plateau": {
+    "minX": -10.0,
+    "maxX": 4.5,
+    "minZ": -8.0,
+    "maxZ": 5.0,
+    "y": 3.0
+  },
+  "ramp": {
+    "xCenter": -11.2,
+    "halfWidth": 1.9,
+    "zTop": -1.5,
+    "zBottom": 4.8
+  },
+  "castle": {
+    "x": -6.2,
+    "z": -4.0,
+    "collisionRadius": 4.8
+  },
+  "roadWaypointsBase": [
+    [
+      16.0,
+      -13.0
+    ],
+    [
+      16.0,
+      -2.0
+    ],
+    [
+      11.5,
+      -2.0
+    ],
+    [
+      11.5,
+      -10.0
+    ],
+    [
+      6.5,
+      -10.0
+    ],
+    [
+      6.5,
+      9.5
+    ],
+    [
+      14.0,
+      9.5
+    ],
+    [
+      13.5,
+      13.5
+    ],
+    [
+      -4.0,
+      13.5
+    ],
+    [
+      -12.8,
+      9.5
+    ],
+    [
+      -11.2,
+      1.5
+    ],
+    [
+      -10.6,
+      -2.5
+    ],
+    [
+      -7.8,
+      -3.8
+    ]
+  ],
+  "initialPads": [
+    {
+      "id": "dd_bal_1",
+      "bx": 2.8,
+      "bz": 3.0,
+      "zone": "plateau",
+      "type": "ballista",
+      "level": 0,
+      "costs": [
+        25,
+        45,
+        80
+      ]
+    },
+    {
+      "id": "dd_can_1",
+      "bx": 2.6,
+      "bz": -3.2,
+      "zone": "plateau",
+      "type": "cannon",
+      "level": 1,
+      "costs": [
+        50,
+        80,
+        120
+      ]
+    },
+    {
+      "id": "dd_cat_1",
+      "bx": -1.0,
+      "bz": -5.0,
+      "zone": "plateau",
+      "type": "catapult",
+      "level": 0,
+      "costs": [
+        65,
+        100,
+        145
+      ]
+    },
+    {
+      "id": "dd_bar_1",
+      "bx": -4.2,
+      "bz": 1.4,
+      "zone": "plateau",
+      "type": "barracks",
+      "level": 0,
+      "costs": [
+        40,
+        70,
+        110
+      ]
+    },
+    {
+      "id": "dd_brc_1",
+      "bx": -10.8,
+      "bz": -0.5,
+      "zone": "plateau",
+      "type": "barricade",
+      "level": 0,
+      "costs": [
+        30,
+        60
+      ]
+    },
+    {
+      "id": "dd_cas_1",
+      "bx": -4.5,
+      "bz": -6.6,
+      "zone": "plateau",
+      "type": "castle_upgrade",
+      "level": 0,
+      "costs": [
+        45,
+        85,
+        130
+      ]
+    },
+    {
+      "id": "dd_mor_1",
+      "bx": 9.2,
+      "bz": 6.0,
+      "zone": "valley",
+      "type": "mortar",
+      "level": 0,
+      "costs": [
+        50,
+        80,
+        120
+      ]
+    },
+    {
+      "id": "dd_mag_1",
+      "bx": 9.0,
+      "bz": -6.0,
+      "zone": "valley",
+      "type": "magic",
+      "level": 0,
+      "costs": [
+        55,
+        90,
+        135
+      ]
+    },
+    {
+      "id": "dd_ice_1",
+      "bx": -2.2,
+      "bz": 9.8,
+      "zone": "valley",
+      "type": "frost",
+      "level": 0,
+      "costs": [
+        40,
+        65,
+        105
+      ]
+    }
+  ]
+}

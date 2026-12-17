@@ -1,0 +1,201 @@
+{
+  "id": "map_05_crystal_canyon",
+  "name": "קניון הגבישים",
+  "description": "מעבר צר זרוע גבישים זוהרים — אידיאלי למגדלי קסם וכפור.",
+  "difficulty": "בינוני",
+  "theme": {
+    "valleyColor": "#36456b",
+    "plateauColor": "#4f6294",
+    "roadColor": "#7f92bd",
+    "fogColor": "#6273a8",
+    "accentColor": "#a855f7"
+  },
+  "halfW": 19,
+  "halfD": 17,
+  "plateau": {
+    "minX": -9.5,
+    "maxX": 5.5,
+    "minZ": -8.0,
+    "maxZ": 5.5,
+    "y": 3.2
+  },
+  "ramp": {
+    "xCenter": -10.8,
+    "halfWidth": 1.8,
+    "zTop": -1.5,
+    "zBottom": 4.5
+  },
+  "castle": {
+    "x": -5.8,
+    "z": -4.2,
+    "collisionRadius": 4.8
+  },
+  "roadWaypointsBase": [
+    [
+      15.0,
+      -13.0
+    ],
+    [
+      10.0,
+      -8.5
+    ],
+    [
+      14.5,
+      -2.5
+    ],
+    [
+      9.5,
+      3.5
+    ],
+    [
+      14.0,
+      9.0
+    ],
+    [
+      6.5,
+      13.0
+    ],
+    [
+      -1.5,
+      12.0
+    ],
+    [
+      -8.5,
+      11.2
+    ],
+    [
+      -13.0,
+      6.2
+    ],
+    [
+      -10.8,
+      1.5
+    ],
+    [
+      -10.4,
+      -2.5
+    ],
+    [
+      -7.6,
+      -3.8
+    ]
+  ],
+  "initialPads": [
+    {
+      "id": "cc_mag_1",
+      "bx": 2.2,
+      "bz": 3.2,
+      "zone": "plateau",
+      "type": "magic",
+      "level": 1,
+      "costs": [
+        55,
+        90,
+        135
+      ]
+    },
+    {
+      "id": "cc_ice_1",
+      "bx": 4.0,
+      "bz": -2.2,
+      "zone": "plateau",
+      "type": "frost",
+      "level": 1,
+      "costs": [
+        40,
+        65,
+        105
+      ]
+    },
+    {
+      "id": "cc_bal_1",
+      "bx": -0.6,
+      "bz": -4.5,
+      "zone": "plateau",
+      "type": "ballista",
+      "level": 0,
+      "costs": [
+        25,
+        45,
+        80
+      ]
+    },
+    {
+      "id": "cc_mor_1",
+      "bx": 3.0,
+      "bz": 0.6,
+      "zone": "plateau",
+      "type": "mortar",
+      "level": 0,
+      "costs": [
+        45,
+        75,
+        115
+      ]
+    },
+    {
+      "id": "cc_bar_1",
+      "bx": -3.8,
+      "bz": 1.6,
+      "zone": "plateau",
+      "type": "barracks",
+      "level": 0,
+      "costs": [
+        40,
+        70,
+        110
+      ]
+    },
+    {
+      "id": "cc_brc_1",
+      "bx": -10.4,
+      "bz": -0.5,
+      "zone": "plateau",
+      "type": "barricade",
+      "level": 0,
+      "costs": [
+        30,
+        60
+      ]
+    },
+    {
+      "id": "cc_cas_1",
+      "bx": -4.2,
+      "bz": -6.4,
+      "zone": "plateau",
+      "type": "castle_upgrade",
+      "level": 0,
+      "costs": [
+        45,
+        85,
+        130
+      ]
+    },
+    {
+      "id": "cc_can_1",
+      "bx": 9.8,
+      "bz": 7.4,
+      "zone": "valley",
+      "type": "cannon",
+      "level": 0,
+      "costs": [
+        50,
+        80,
+        120
+      ]
+    },
+    {
+      "id": "cc_cat_1",
+      "bx": 9.2,
+      "bz": -8.6,
+      "zone": "valley",
+      "type": "catapult",
+      "level": 0,
+      "costs": [
+        65,
+        100,
+        145
+      ]
+    }
+  ]
+}

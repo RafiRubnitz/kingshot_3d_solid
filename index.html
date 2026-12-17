@@ -55,7 +55,7 @@
             </div>
           </div>
           <div class="pill" style="font-size:11px;padding:3px 10px;">
-            <span>מפה ×<span id="map-scale-badge">3</span> • אויבים: <span id="enemy-count">0</span></span>
+            <span><span id="map-name-badge">הממלכה הקלאסית</span> (×<span id="map-scale-badge">3</span>) • אויבים: <span id="enemy-count">0</span></span>
           </div>
         </div>
       </div>
@@ -78,20 +78,23 @@
 
     <!-- Start Overlay -->
     <div id="start-overlay" class="overlay">
-      <div class="card">
+      <div class="card start-card">
         <div class="avatar-badge">
           <img src="assets/hero_avatar.jpg" alt="מגן הממלכה" />
         </div>
         <div class="tag-3d">SOLID ARCHITECTURE • מפה ×3</div>
         <h1>מגן הממלכה 3D</h1>
         <p class="subtitle">
-          העולם גדל פי 3 והמלך יכול לשוטט בחופשיות מלאה — על צוק הטירה, במורד הרמפה, על כביש הקרב ובעמק! בנה בליסטראות, מרגמות, מגדלי קרח ואבירים כדי לעצור את 5 סוגי האויבים החדשים.
+          בחר שדה קרב, הובל את המלך בחופשיות על פני המפה ×3 ובנה מגדלי הגנה כדי לעצור את צבא האויבים!
         </p>
         <div class="enemy-showcase" id="title-enemies"></div>
-        <div class="mini-features">
-          <div class="mini-feat"><span>🗺️</span>מפה ×3 פתוחה לגמרי</div>
-          <div class="mini-feat"><span>🧱</span>ארכיטקטורת SOLID להרחבה</div>
-          <div class="mini-feat"><span>🛡️</span>5 אויבים משודרגים בתלת־ממד</div>
+        <div class="map-picker-section">
+          <div class="map-picker-header">
+            <span>🗺️ בחר מפה (<span id="map-count-badge">10</span> מפות)</span>
+            <span id="selected-map-diff" class="map-diff-pill">רגיל</span>
+          </div>
+          <div id="map-grid" class="map-grid"></div>
+          <div id="selected-map-desc" class="map-desc"></div>
         </div>
         <button id="start-btn" class="primary-btn">התחל קרב! ⚔️</button>
       </div>
@@ -118,6 +121,7 @@
         <p class="subtitle">הממלכה ממתינה לפקודות שלך.</p>
         <button id="resume-btn" class="primary-btn">המשך לשחק</button>
         <button id="restart-pause-btn" class="secondary-btn">התחל מחדש</button>
+        <button id="change-map-pause-btn" class="secondary-btn">החלף מפה 🗺️</button>
       </div>
     </div>
 
@@ -143,6 +147,7 @@
         </div>
         <button id="endless-btn" class="secondary-btn" style="display:none;">המשך למצב אינסופי 🔥</button>
         <button id="restart-btn" class="primary-btn">שחק שוב 🔄</button>
+        <button id="change-map-end-btn" class="secondary-btn">החלף מפה 🗺️</button>
       </div>
     </div>
 
@@ -156,6 +161,7 @@
 
     <script src="js/01_config.js"></script>
   <script src="js/02_registry.js"></script>
+  <script src="js/01b_maps.js"></script>
   <script src="js/03_materials.js"></script>
   <script src="js/04_audio.js"></script>
   <script src="js/05_enemies.js"></script>

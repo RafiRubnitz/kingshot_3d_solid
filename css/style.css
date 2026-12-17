@@ -487,6 +487,117 @@ canvas#joystick-canvas {
   max-width: 680px;
 }
 
+.card.start-card {
+  max-width: 560px;
+  padding: 18px 20px 18px;
+}
+
+/* Map Picker */
+.map-picker-section {
+  background: rgba(124, 82, 44, 0.08);
+  border: 2px solid rgba(124, 82, 44, 0.22);
+  border-radius: 16px;
+  padding: 10px 11px;
+  margin-bottom: 14px;
+  text-align: right;
+}
+
+.map-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #463322;
+  margin-bottom: 8px;
+}
+
+.map-diff-pill {
+  background: #1e3a8a;
+  color: #fef08a;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  max-height: 178px;
+  overflow-y: auto;
+  padding-left: 3px;
+}
+
+.map-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #fff9eb;
+  border: 2px solid #d4bf96;
+  border-radius: 11px;
+  padding: 6px 8px;
+  cursor: pointer;
+  color: #2b2118;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: right;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.map-card:hover {
+  border-color: #b45309;
+  background: #fef3c7;
+}
+
+.map-card.active {
+  background: linear-gradient(180deg, #eff6ff, #dbeafe);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22);
+}
+
+.map-card-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.map-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.map-card-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-card-diff {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(120, 76, 39, 0.14);
+  color: #5b4632;
+  flex-shrink: 0;
+}
+
+.map-desc {
+  margin-top: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5b4632;
+  line-height: 1.35;
+}
+
 .avatar-badge {
   width: 86px;
   height: 86px;
