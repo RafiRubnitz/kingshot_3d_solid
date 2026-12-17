@@ -1,0 +1,172 @@
+// =========================================================================
+// 3. PROCEDURAL TEXTURES & SHARED MATERIAL LIBRARY (Single Responsibility)
+// =========================================================================
+class TextureLibrary {
+  static makeNoiseTex(baseHex, speckLight, speckDark, repeatX = 8, repeatY = 8) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 950; i++) {
+      const x = Math.random() * 128, y = Math.random() * 128, r = 1 + Math.random() * 3.2;
+      ctx.fillStyle = Math.random() > 0.48 ? speckLight : speckDark;
+      ctx.globalAlpha = 0.08 + Math.random() * 0.12;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatX, repeatY);
+    return t;
+  }
+
+  static makeStoneTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, 128, 128);
+    for (let r = 0; r < 6; r++) {
+      const y = r * 22, off = (r % 2) * 18;
+      for (let col = -1; col < 5; col++) {
+        const x = col * 36 + off;
+        ctx.fillStyle = ['#7c8a9b', '#6b7a8c', '#8896a6', '#5e6d7f'][(r + col + 8) % 4];
+        ctx.fillRect(x + 2, y + 2, 32, 18);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3, 3);
+    return t;
+  }
+
+  static makeWoodRoofTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#8b5732'; ctx.fillRect(0, 0, 128, 128);
+    for (let r = 0; r < 8; r++) {
+      const y = r * 16;
+      ctx.fillStyle = r % 2 === 0 ? '#9c663e' : '#7d4d2b';
+      ctx.fillRect(0, y, 128, 15);
+      for (let i = 0; i < 6; i++) {
+        ctx.strokeStyle = 'rgba(40,20,8,0.35)';
+        ctx.strokeRect(i * 22 + (r % 2) * 10, y, 22, 15);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+
+  static createPadCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    return { canvas, ctx, tex };
+  }
+
+  static drawPadTexture(pad, remain, affordable, progRatio) {
+    const { ctx, tex } = pad.padTex;
+    ctx.clearRect(0, 0, 256, 256);
+
+    ctx.fillStyle = affordable ? 'rgba(22, 163, 74, 0.88)' : 'rgba(18, 72, 40, 0.72)';
+    ctx.fillRect(20, 20, 216, 216);
+
+    ctx.strokeStyle = affordable ? '#fef08a' : '#ffffff';
+    ctx.lineWidth = 12;
+    ctx.setLineDash([28, 16]);
+    ctx.strokeRect(24, 24, 208, 208);
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    const b = 34;
+    [[24,24,1,1],[232,24,-1,1],[24,232,1,-1],[232,232,-1,-1]].forEach(([x,y,dx,dy]) => {
+      ctx.beginPath(); ctx.moveTo(x, y + dy * b); ctx.lineTo(x, y); ctx.lineTo(x + dx * b, y); ctx.stroke();
+    });
+
+    ctx.font = '900 84px Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillText(String(remain), 128, 108);
+    ctx.fillStyle = affordable ? '#fef9c3' : '#ffffff';
+    ctx.fillText(String(remain), 128, 102);
+
+    ctx.font = '800 26px Arial, sans-serif';
+    ctx.fillStyle = '#e2f9ea';
+    ctx.fillText(pad.label, 128, 162);
+
+    ctx.beginPath(); ctx.arc(128, 200, 19, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#fef3c7'; ctx.stroke();
+
+    if (progRatio > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(36, 226, 184, 14);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(36, 226, 184 * progRatio, 14);
+    }
+    tex.needsUpdate = true;
+  }
+}
+
+class MaterialLibrary {
+  constructor() {
+    this.grassTex = TextureLibrary.makeNoiseTex('#26a84f', '#58dc6e', '#177535', 16, 16);
+    this.valleyTex = TextureLibrary.makeNoiseTex('#1f8641', '#4bc163', '#145e2d', 24, 24);
+    this.dirtTex = TextureLibrary.makeNoiseTex('#dfd2b2', '#f5ecd4', '#baa87c', 22, 3);
+    this.stoneTex = TextureLibrary.makeStoneTex();
+    this.roofTex = TextureLibrary.makeWoodRoofTex();
+
+    this.mat = {
+      enemyCrimson: new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.48, metalness: 0.12 }),
+      enemyDark: new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.55, metalness: 0.18 }),
+      enemyLeather: new THREE.MeshStandardMaterial({ color: '#5c2020', roughness: 0.72 }),
+      enemyIron: new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.65, roughness: 0.34 }),
+      enemyDarkIron: new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.32 }),
+      enemySkin: new THREE.MeshStandardMaterial({ color: '#f1c29b', roughness: 0.65 }),
+      shieldOrange: new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.4, metalness: 0.22 }),
+      shieldRim: new THREE.MeshStandardMaterial({ color: '#fed7aa', roughness: 0.35, metalness: 0.4 }),
+      gold: new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.78, roughness: 0.2, emissive: '#78350f', emissiveIntensity: 0.2 }),
+      glowAmber: new THREE.MeshBasicMaterial({ color: '#fbbf24' }),
+      glowFuse: new THREE.MeshBasicMaterial({ color: '#fb923c' }),
+      iceBlue: new THREE.MeshStandardMaterial({ color: '#38bdf8', metalness: 0.25, roughness: 0.2, emissive: '#0284c7', emissiveIntensity: 0.25 }),
+      iceGlow: new THREE.MeshBasicMaterial({ color: '#bae6fd' }),
+      wood: new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 }),
+      bombBlack: new THREE.MeshStandardMaterial({ color: '#1f2937', metalness: 0.6, roughness: 0.38 }),
+      sapperHood: new THREE.MeshStandardMaterial({ color: '#6b2135', roughness: 0.72 }),
+      goggleGlass: new THREE.MeshStandardMaterial({ color: '#4ade80', metalness: 0.4, roughness: 0.15, emissive: '#16a34a', emissiveIntensity: 0.35 }),
+      allyBlue: new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.45 }),
+      allyShield: new THREE.MeshStandardMaterial({ color: '#60a5fa', metalness: 0.35, roughness: 0.35 }),
+      flashWhite: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+      boltYellow: new THREE.MeshBasicMaterial({ color: '#fef08a' }),
+      boltFire: new THREE.MeshBasicMaterial({ color: '#fb923c' }),
+      arrowWhite: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+      boulder: new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.9, flatShading: true })
+    };
+
+    this.geo = {
+      torso: new THREE.CylinderGeometry(0.32, 0.38, 0.66, 8),
+      head: new THREE.SphereGeometry(0.26, 9, 8),
+      limb: new THREE.BoxGeometry(0.16, 0.42, 0.16),
+      arm: new THREE.BoxGeometry(0.15, 0.42, 0.15),
+      helmet: new THREE.SphereGeometry(0.29, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      pauldron: new THREE.SphereGeometry(0.18, 7, 6),
+      blade: new THREE.BoxGeometry(0.08, 0.68, 0.16),
+      crossguard: new THREE.BoxGeometry(0.24, 0.08, 0.1),
+      shieldBody: new THREE.BoxGeometry(0.76, 0.96, 0.12),
+      shieldRim: new THREE.BoxGeometry(0.86, 1.06, 0.08),
+      shieldCrest: new THREE.OctahedronGeometry(0.16, 0),
+      eye: new THREE.BoxGeometry(0.08, 0.05, 0.06),
+      coin: new THREE.CylinderGeometry(0.4, 0.4, 0.13, 12),
+      arrow: new THREE.CylinderGeometry(0.06, 0.06, 1.15, 5),
+      boulder: new THREE.DodecahedronGeometry(0.5, 0),
+      particle: new THREE.BoxGeometry(0.28, 0.28, 0.28),
+      iceShard: new THREE.OctahedronGeometry(0.36, 0),
+      bomb: new THREE.SphereGeometry(0.32, 10, 8)
+    };
+    this.geo.arrow.rotateX(Math.PI / 2);
+    this.geo.coin.rotateX(Math.PI / 2);
+  }
+}

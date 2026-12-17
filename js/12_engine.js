@@ -1,0 +1,873 @@
+// =========================================================================
+// 10. MAIN GAME ENGINE (Dependency Injection Orchestrator)
+// =========================================================================
+class GameEngine {
+  constructor() {
+    this.wrap = document.getElementById('game-wrap');
+    this.labelsLayer = document.getElementById('world-labels');
+    this.sceneMgr = new SceneManager(document.getElementById('canvas-host'));
+    this.lib = new MaterialLibrary();
+    this.audio = new AudioSystem();
+    this.worldMap = new WorldMap(this.sceneMgr.scene, this.lib);
+    this.king = new KingActor(this.sceneMgr.scene, this.lib);
+    this.input = new InputController(document.getElementById('joystick-canvas'), this.wrap);
+    this.minimap = new MinimapRenderer(document.getElementById('minimap-canvas'), this.worldMap);
+
+    this.entityLayer = new THREE.Group();
+    this.sceneMgr.scene.add(this.entityLayer);
+
+    this.state = 'title';
+    this.coins = GameConfig.INITIAL_COINS;
+    this.totalGold = GameConfig.INITIAL_COINS;
+    this.totalKills = 0;
+    this.castleHp = GameConfig.CASTLE_BASE_HP;
+    this.castleMaxHp = GameConfig.CASTLE_BASE_HP;
+    this.castleLevel = 1;
+    this.waveIndex = 0;
+    this.endlessMode = false;
+    this.waveState = 'prep';
+    this.prepTimer = 5.0;
+    this.spawnQueue = [];
+    this.spawnTimer = 0;
+    this.globalTime = 0;
+    this.lastFrame = 0;
+    this.payTickTimer = 0;
+    this.bannerTimer = 0;
+    this.hintTimer = 14;
+
+    this.pads = [];
+    this.enemies = [];
+    this.allies = [];
+    this.projectiles = [];
+    this.coinDrops = [];
+    this.particles = [];
+    this.floats = [];
+
+    this.bindUI();
+    this.populateStaticGalleries();
+    this.resetGame(false, true);
+    this.seedTitleHorde();
+    requestAnimationFrame(ts => this.loop(ts));
+  }
+
+  populateStaticGalleries() {
+    document.getElementById('map-scale-badge').textContent = String(GameConfig.MAP_SCALE);
+    document.getElementById('wave-total').textContent = String(WAVES.length);
+
+    // Title enemy portraits row
+    const titleRow = document.getElementById('title-enemies');
+    titleRow.innerHTML = EnemyRegistry.all().map(def => `
+      <div class="enemy-chip">
+        <img src="${def.portrait}" alt="${def.name}" />
+        <span>${def.name}</span>
+      </div>
+    `).join('');
+
+    // Bestiary modal generated directly from EnemyRegistry (SOLID!)
+    const bGrid = document.getElementById('bestiary-grid');
+    bGrid.innerHTML = EnemyRegistry.all().map(def => `
+      <div class="b-card">
+        <img src="${def.portrait}" alt="${def.name}" />
+        <div>
+          <h3>${def.name}</h3>
+          <p>${def.role}</p>
+          <div class="b-stats">
+            <span class="b-stat">❤️ ${def.hp}</span>
+            <span class="b-stat">⚡ ${def.speed.toFixed(1)}</span>
+            <span class="b-stat">⚔️ ${def.dmg}</span>
+            <span class="b-stat">💰 +${def.reward}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    const tGrid = document.getElementById('towers-grid');
+    if (tGrid) {
+      tGrid.innerHTML = TowerRegistry.all().filter(t => t.icon).map(def => `
+        <div class="b-card">
+          <img src="${def.icon}" alt="${def.label}" />
+          <div>
+            <h3>${def.label}</h3>
+            <p>${def.role || 'מגדל הגנה משודרג'}</p>
+            <div class="b-stats">
+              <span class="b-stat">רמות: ${def.maxLevel}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  bindUI() {
+    window.addEventListener('resize', () => this.sceneMgr.resize());
+    document.getElementById('start-btn').addEventListener('click', () => {
+      this.audio.unlock();
+      document.getElementById('start-overlay').classList.add('hidden');
+      this.resetGame(false, false);
+      this.state = 'playing';
+      this.showBanner('הגן על הממלכה ×3!');
+    });
+    document.getElementById('resume-btn').addEventListener('click', () => this.togglePause());
+    document.getElementById('pause-btn').addEventListener('click', () => this.togglePause());
+    document.getElementById('restart-pause-btn').addEventListener('click', () => this.restartActive());
+    document.getElementById('restart-btn').addEventListener('click', () => this.restartActive());
+    document.getElementById('endless-btn').addEventListener('click', () => {
+      document.getElementById('end-overlay').classList.add('hidden');
+      this.endlessMode = true;
+      this.waveIndex += 1;
+      this.state = 'playing';
+      this.startNextWave(false);
+    });
+    document.getElementById('cam-btn').addEventListener('click', () => {
+      const name = this.sceneMgr.cycleCamera();
+      this.showBanner(`מצלמה: ${name}`, 1.2);
+    });
+    document.getElementById('mute-btn').addEventListener('click', e => {
+      this.audio.unlock();
+      const m = this.audio.toggleMute();
+      e.currentTarget.textContent = m ? '🔇' : '🔊';
+    });
+    document.getElementById('next-wave-btn').addEventListener('click', () => {
+      this.audio.unlock();
+      if (this.state === 'playing' && this.waveState === 'prep') this.startNextWave(true);
+    });
+
+    const openBestiary = () => {
+      document.getElementById('bestiary-overlay').classList.remove('hidden');
+      if (this.state === 'playing') this.state = 'paused';
+    };
+    const closeBestiary = () => {
+      document.getElementById('bestiary-overlay').classList.add('hidden');
+      if (this.state === 'paused' && document.getElementById('pause-overlay').classList.contains('hidden')) {
+        this.state = 'playing';
+      }
+    };
+    document.getElementById('bestiary-btn').addEventListener('click', openBestiary);
+    document.getElementById('wave-preview').addEventListener('click', openBestiary);
+    document.getElementById('close-bestiary-btn').addEventListener('click', closeBestiary);
+
+    // Sprint button (touch friendly)
+    const sprintBtn = document.getElementById('sprint-btn');
+    sprintBtn.addEventListener('pointerdown', e => { e.stopPropagation(); this.king.sprinting = true; sprintBtn.classList.add('active'); });
+    const stopSprint = () => { this.king.sprinting = false; sprintBtn.classList.remove('active'); };
+    window.addEventListener('pointerup', stopSprint);
+    window.addEventListener('pointercancel', stopSprint);
+
+    // Minimap click-to-walk anywhere on 3x map
+    document.getElementById('minimap-canvas').addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      if (this.state !== 'playing') return;
+      const target = this.minimap.toWorld(e.clientX, e.clientY);
+      this.input.moveTarget = this.worldMap.clampWalkable(target.x, target.z);
+    });
+
+    // Mouse wheel zoom
+    this.wrap.addEventListener('wheel', e => {
+      e.preventDefault();
+      this.sceneMgr.addZoom(e.deltaY > 0 ? 0.08 : -0.08);
+    }, { passive: false });
+
+    // Shortcuts
+    window.addEventListener('keydown', e => {
+      if (e.code === 'KeyC') {
+        const name = this.sceneMgr.cycleCamera();
+        this.showBanner(`מצלמה: ${name}`, 1.2);
+      } else if (e.code === 'KeyB') {
+        if (document.getElementById('bestiary-overlay').classList.contains('hidden')) openBestiary();
+        else closeBestiary();
+      } else if (e.code === 'Space' && this.state === 'playing' && this.waveState === 'prep') {
+        this.startNextWave(true);
+      } else if (e.code === 'Escape') {
+        if (!document.getElementById('bestiary-overlay').classList.contains('hidden')) closeBestiary();
+        else this.togglePause();
+      }
+    });
+  }
+
+  togglePause() {
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      document.getElementById('pause-overlay').classList.remove('hidden');
+    } else if (this.state === 'paused') {
+      this.state = 'playing';
+      document.getElementById('pause-overlay').classList.add('hidden');
+    }
+  }
+
+  restartActive() {
+    document.getElementById('pause-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.add('hidden');
+    this.resetGame(false, false);
+    this.state = 'playing';
+    this.showBanner('קרב חדש מתחיל!');
+  }
+
+  clearDynamic() {
+    while (this.entityLayer.children.length > 0) this.entityLayer.remove(this.entityLayer.children[0]);
+    this.labelsLayer.innerHTML = '';
+    this.pads = []; this.enemies = []; this.allies = [];
+    this.projectiles = []; this.coinDrops = []; this.particles = []; this.floats = [];
+  }
+
+  resetGame(keepEndless, keepTitle) {
+    this.clearDynamic();
+    this.coins = GameConfig.INITIAL_COINS;
+    this.totalGold = GameConfig.INITIAL_COINS;
+    this.totalKills = 0;
+    this.castleMaxHp = GameConfig.CASTLE_BASE_HP;
+    this.castleHp = GameConfig.CASTLE_BASE_HP;
+    this.castleLevel = 1;
+    this.waveIndex = 0;
+    this.endlessMode = keepEndless;
+    this.waveState = 'prep';
+    this.prepTimer = 5.0;
+    this.spawnQueue = [];
+    this.spawnTimer = 0;
+    this.hintTimer = 14;
+    document.getElementById('hint-pill').classList.remove('hidden');
+
+    this.king.reset();
+    this.createInitialPads();
+    if (!keepTitle) this.updateHud();
+  }
+
+  createInitialPads() {
+    this.pads = WorldLayout.initialPads.map(spec => {
+      const def = TowerRegistry.get(spec.type);
+      const x = spec.bx * SCALE;
+      const z = spec.bz * SCALE;
+      const y = spec.zone === 'plateau' ? WorldLayout.plateau.y : this.worldMap.getHeightAt(x, z);
+      const pad = {
+        id: spec.id, x, y, z, type: spec.type, level: spec.level, maxLevel: def.maxLevel,
+        costs: spec.costs, label: def.label, paid: 0, cooldown: 0, angle: 0, recoil: 0,
+        group: new THREE.Group(), structMesh: null, padPlane: null,
+        padTex: TextureLibrary.createPadCanvas(), lastKey: '', badgeEl: null
+      };
+      pad.group.position.set(x, y, z);
+
+      const pMat = new THREE.MeshBasicMaterial({ map: pad.padTex.tex, transparent: true, depthWrite: false });
+      pad.padPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), pMat);
+      pad.padPlane.rotation.x = -Math.PI / 2;
+      pad.padPlane.position.y = 0.06;
+      pad.group.add(pad.padPlane);
+
+      const el = document.createElement('div');
+      el.className = 'pad-badge';
+      el.style.display = 'none';
+      this.labelsLayer.appendChild(el);
+      pad.badgeEl = el;
+
+      this.rebuildPadMesh(pad);
+      this.entityLayer.add(pad.group);
+      return pad;
+    });
+  }
+
+  rebuildPadMesh(pad) {
+    if (pad.structMesh) { pad.group.remove(pad.structMesh); pad.structMesh = null; }
+    pad.padPlane.visible = pad.level === 0;
+    if (pad.level > 0) {
+      const def = TowerRegistry.get(pad.type);
+      pad.structMesh = def.buildModel(pad.level, this.lib);
+      if (pad.structMesh) pad.group.add(pad.structMesh);
+    }
+    pad.lastKey = '';
+  }
+
+  spawnEnemy(type, dist = 0, lane = null) {
+    const def = EnemyRegistry.get(type);
+    const waveScale = 1 + Math.max(0, this.waveIndex) * 0.16;
+    const laneOffset = lane !== null ? lane : (Math.random() - 0.5) * 5.2;
+    const built = def.buildModel(this.lib);
+    const p = this.worldMap.sampleCurve(dist, laneOffset);
+    built.group.position.set(p.x, p.y, p.z);
+    this.entityLayer.add(built.group);
+
+    const origMats = [];
+    built.group.traverse(o => { if (o.isMesh) origMats.push({ mesh: o, mat: o.material }); });
+
+    const bar = document.createElement('div');
+    bar.className = def.isBoss ? 'enemy-bar boss' : 'enemy-bar';
+    bar.innerHTML = '<i style="width:100%"></i>';
+    bar.style.display = def.isBoss ? 'block' : 'none';
+    this.labelsLayer.appendChild(bar);
+
+    const hp = Math.round(def.hp * waveScale);
+    const e = {
+      type, def, dist, lane: laneOffset, x: p.x, y: p.y, z: p.z,
+      hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12),
+      dmg: def.dmg, reward: def.reward, radius: def.radius,
+      hitFlash: 0, slowTimer: 0, wobble: Math.random() * Math.PI * 2,
+      mesh: built.group, parts: built.parts, origMats, bar, dead: false
+    };
+    this.enemies.push(e);
+    return e;
+  }
+
+  seedTitleHorde() {
+    for (let i = 0; i < 14; i++) this.spawnEnemy('shield', 4 + i * 2.2, ((i % 3) - 1) * 1.9);
+    for (let i = 0; i < 12; i++) this.spawnEnemy('soldier', 10 + i * 2.6, ((i % 4) - 1.5) * 1.5);
+    for (let i = 0; i < 4; i++) this.spawnEnemy('sapper', 14 + i * 7, (Math.random() - 0.5) * 4);
+    this.spawnEnemy('boss', 6, 0);
+  }
+
+  spawnAlly(pad) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.85, 7), this.lib.mat.allyBlue);
+    b.position.y = 0.45;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 7), this.lib.mat.enemySkin);
+    h.position.y = 1.05;
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.12), this.lib.mat.allyShield);
+    sh.position.set(0, 0.65, 0.36);
+    g.add(b, h, sh);
+    g.position.set(pad.x, pad.y, pad.z + 2.5);
+    this.entityLayer.add(g);
+    this.allies.push({
+      padId: pad.id, x: pad.x, y: pad.y, z: pad.z + 2.5,
+      hp: 70 + pad.level * 25, atkCd: 0, mesh: g
+    });
+  }
+
+  spawnProjectile(spec) {
+    let mesh;
+    if (spec.kind === 'bomb' || spec.kind === 'boulder') {
+      mesh = new THREE.Mesh(this.lib.geo.boulder, spec.kind === 'boulder' ? this.lib.mat.boulder : this.lib.mat.bombBlack);
+      if (spec.kind === 'boulder') mesh.scale.setScalar(1.35);
+    } else if (spec.kind === 'cannonball') {
+      mesh = new THREE.Mesh(this.lib.geo.bomb, this.lib.mat.bombBlack);
+    } else if (spec.kind === 'frost' || spec.kind === 'arcane') {
+      mesh = new THREE.Mesh(this.lib.geo.iceShard, spec.colorMat);
+    } else {
+      mesh = new THREE.Mesh(this.lib.geo.arrow, spec.colorMat);
+    }
+    mesh.position.set(spec.x ?? spec.startX, spec.y ?? spec.startY, spec.z ?? spec.startZ);
+    this.entityLayer.add(mesh);
+    this.projectiles.push({ ...spec, mesh });
+  }
+
+  dropCoins(x, y, z, amount) {
+    const pieces = Math.min(3, Math.max(1, Math.ceil(amount / 4)));
+    const per = Math.ceil(amount / pieces);
+    for (let i = 0; i < pieces; i++) {
+      const m = new THREE.Mesh(this.lib.geo.coin, this.lib.mat.gold);
+      m.position.set(x, y + 0.6, z);
+      this.entityLayer.add(m);
+      this.coinDrops.push({
+        mesh: m, x, y: y + 0.6, z,
+        vx: (Math.random() - 0.5) * 6, vy: 5 + Math.random() * 3, vz: (Math.random() - 0.5) * 6,
+        val: per, age: 0
+      });
+    }
+  }
+
+  spawnParticles(x, y, z, hex, count = 7, speed = 6) {
+    const mat = new THREE.MeshBasicMaterial({ color: hex });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(this.lib.geo.particle, mat);
+      m.position.set(x, y, z);
+      this.entityLayer.add(m);
+      this.particles.push({
+        mesh: m, vx: (Math.random() - 0.5) * speed, vy: 2 + Math.random() * speed * 0.7,
+        vz: (Math.random() - 0.5) * speed, life: 0.45 + Math.random() * 0.25
+      });
+    }
+  }
+
+  spawnFloat(x, y, z, text, color = '#fde047', size = 15) {
+    const el = document.createElement('div');
+    el.className = 'float-pop';
+    el.textContent = text;
+    el.style.color = color;
+    el.style.fontSize = `${size}px`;
+    this.labelsLayer.appendChild(el);
+    this.floats.push({ el, x, y, z, life: 0.85, maxLife: 0.85 });
+  }
+
+  findNearestEnemy(x, z, range, preferProgress = true) {
+    let best = null, bestScore = -Infinity;
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - x, e.z - z);
+      if (d > range) continue;
+      const score = preferProgress ? e.dist - d * 0.15 : -d;
+      if (score > bestScore) { bestScore = score; best = e; }
+    }
+    return best;
+  }
+
+  damageEnemy(e, dmg, slowDur = 0) {
+    if (e.dead) return;
+    e.hp -= dmg;
+    e.hitFlash = 0.12;
+    if (slowDur > 0) e.slowTimer = Math.max(e.slowTimer, slowDur);
+    if (e.hp <= 0) {
+      e.dead = true;
+      this.totalKills += 1;
+      this.spawnParticles(e.x, e.y + 0.8, e.z, '#ef4444', e.def.isBoss ? 18 : 6);
+      this.dropCoins(e.x, e.y, e.z, e.reward);
+      this.entityLayer.remove(e.mesh);
+      if (e.bar) e.bar.remove();
+      this.audio.hitEnemy();
+    }
+  }
+
+  buildWaveQueue(idx) {
+    const w = WAVES[idx] || WAVES[WAVES.length - 1];
+    const mult = idx >= WAVES.length ? 1 + (idx - WAVES.length + 1) * 0.25 : 1;
+    const q = [];
+    for (const g of w.groups) {
+      const cnt = Math.round(g.count * mult);
+      for (let i = 0; i < cnt; i++) q.push({ type: g.type, interval: g.interval });
+    }
+    return q;
+  }
+
+  startNextWave(bonus = false) {
+    if (bonus) {
+      const b = 15 + this.waveIndex * 5;
+      this.coins += b; this.totalGold += b;
+      this.spawnFloat(this.king.x, this.king.y + 3, this.king.z, `+${b} בונוס!`, '#fde047', 18);
+    }
+    this.waveState = 'active';
+    this.spawnQueue = this.buildWaveQueue(this.waveIndex);
+    this.spawnTimer = 0.1;
+    const label = (WAVES[this.waveIndex] && WAVES[this.waveIndex].label) || `גל אינסופי ${this.waveIndex + 1}`;
+    this.showBanner(label);
+    this.audio.waveHorn();
+    this.updateHud();
+  }
+
+  showBanner(text, dur = 2.0) {
+    const el = document.getElementById('wave-banner');
+    el.textContent = text;
+    el.classList.add('show');
+    this.bannerTimer = dur;
+  }
+
+  updateHud() {
+    document.getElementById('coin-count').textContent = String(this.coins);
+    document.getElementById('wave-num').textContent = String(this.waveIndex + 1);
+    document.getElementById('hp-text').textContent = `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`;
+    document.getElementById('enemy-count').textContent = String(this.enemies.filter(e => !e.dead).length);
+    const pct = Math.max(0, Math.min(100, (this.castleHp / this.castleMaxHp) * 100));
+    const fill = document.getElementById('hp-fill');
+    fill.style.width = `${pct}%`;
+    fill.style.background = pct < 30 ? 'linear-gradient(90deg,#ef4444,#b91c1c)' : 'linear-gradient(90deg,#4ade80,#16a34a)';
+
+    document.getElementById('next-wave-btn').classList.toggle('visible', this.state === 'playing' && this.waveState === 'prep');
+
+    // Update wave enemy portrait preview strip
+    const wDef = WAVES[this.waveIndex] || WAVES[WAVES.length - 1];
+    const counts = {};
+    for (const g of wDef.groups) counts[g.type] = (counts[g.type] || 0) + g.count;
+    document.getElementById('wave-preview').innerHTML = Object.entries(counts).map(([type, cnt]) => {
+      const def = EnemyRegistry.get(type);
+      return `<span class="wp-item" title="${def.name}"><img src="${def.portrait}" alt="${def.name}" />×${cnt}</span>`;
+    }).join('');
+  }
+
+  projectToScreen(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(this.sceneMgr.camera);
+    return {
+      x: (v.x * 0.5 + 0.5) * this.wrap.clientWidth,
+      y: (-v.y * 0.5 + 0.5) * this.wrap.clientHeight,
+      inFront: v.z < 1
+    };
+  }
+
+  showEndOverlay(win) {
+    this.state = win ? 'victory' : 'defeat';
+    document.getElementById('end-title').textContent = win ? 'ניצחון מוחץ!' : 'הטירה נפלה';
+    document.getElementById('end-badge').textContent = win ? '🏆' : '💥';
+    document.getElementById('end-subtitle').textContent = win ? 'בלמת את כל הגלים על המפה ×3!' : 'נסה לבנות מגדלי קרח ומרגמות גם בעמק.';
+    document.getElementById('stat-wave').textContent = String(this.waveIndex + 1);
+    document.getElementById('stat-kills').textContent = String(this.totalKills);
+    document.getElementById('stat-gold').textContent = String(this.totalGold);
+    document.getElementById('endless-btn').style.display = win ? 'block' : 'none';
+    document.getElementById('end-overlay').classList.remove('hidden');
+    try {
+      const prev = Number(localStorage.getItem(GameConfig.BEST_KEY) || 0);
+      if (this.waveIndex + 1 > prev) localStorage.setItem(GameConfig.BEST_KEY, String(this.waveIndex + 1));
+    } catch (_) {}
+  }
+
+  update(dt) {
+    this.globalTime += dt;
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0) document.getElementById('wave-banner').classList.remove('show');
+    }
+    if (this.hintTimer > 0 && this.state === 'playing') {
+      this.hintTimer -= dt;
+      if (this.hintTimer <= 0) document.getElementById('hint-pill').classList.add('hidden');
+    }
+
+    if (this.state !== 'playing') {
+      // Animate title parade nicely
+      if (this.state === 'title') {
+        for (const e of this.enemies) {
+          e.wobble += dt * 7;
+          e.dist = (e.dist + e.speed * dt * 0.5) % (this.worldMap.totalLen * 0.85);
+          const p = this.worldMap.sampleCurve(e.dist, e.lane);
+          e.mesh.position.set(p.x, p.y + Math.abs(Math.sin(e.wobble)) * 0.14, p.z);
+          e.mesh.rotation.y = p.yaw;
+          if (e.parts.legL) {
+            e.parts.legL.rotation.x = Math.sin(e.wobble) * 0.55;
+            e.parts.legR.rotation.x = -Math.sin(e.wobble) * 0.55;
+          }
+        }
+      }
+      this.sceneMgr.updateCamera(dt, this.king.x, this.king.y, this.king.z, this.state === 'title');
+      return;
+    }
+
+    // --- 1. FREE-ROAM KING MOVEMENT ACROSS ENTIRE 3x MAP ---
+    const mv = this.input.getMoveVector(this.king);
+    const sprinting = this.king.sprinting || this.input.keys['ShiftLeft'] || this.input.keys['ShiftRight'];
+    const speed = GameConfig.KING_BASE_SPEED * (sprinting ? GameConfig.KING_SPRINT_MULT : 1);
+    const clamped = this.worldMap.clampWalkable(this.king.x + mv.x * speed * dt, this.king.z + mv.z * speed * dt);
+    this.king.x = clamped.x;
+    this.king.z = clamped.z;
+    this.king.y = this.worldMap.getHeightAt(this.king.x, this.king.z);
+
+    const moving = Math.hypot(mv.x, mv.z) > 0.08;
+    if (moving) {
+      this.king.facing = Math.atan2(mv.x, mv.z);
+      this.king.walkPhase += dt * (sprinting ? 18 : 12);
+    }
+    this.king.mesh.position.set(this.king.x, this.king.y + (moving ? Math.abs(Math.sin(this.king.walkPhase)) * 0.2 : 0), this.king.z);
+    this.king.mesh.rotation.y = this.king.facing;
+    this.king.cape.rotation.x = moving ? 0.45 + Math.sin(this.king.walkPhase) * 0.16 : 0.22;
+
+    // King auto-fire crossbow
+    this.king.shootCd -= dt;
+    this.king.recoil = Math.max(0, this.king.recoil - dt * 5);
+    const kTarget = this.findNearestEnemy(this.king.x, this.king.z, GameConfig.KING_BASE_RANGE + this.castleLevel * 2, false);
+    if (kTarget && this.king.shootCd <= 0) {
+      this.king.shootCd = 0.42;
+      this.king.recoil = 0.25;
+      this.spawnProjectile({
+        kind: 'bolt', x: this.king.x, y: this.king.y + 1.35, z: this.king.z,
+        target: kTarget, speed: 42, dmg: 22 + this.castleLevel * 8,
+        colorMat: this.lib.mat.arrowWhite
+      });
+      this.audio.shoot(false);
+    }
+    this.king.xbow.position.z = 0.4 - this.king.recoil * 0.4;
+
+    // --- 2. BUILD PADS (Walk on pad to auto-pay & build/upgrade!) ---
+    this.payTickTimer -= dt;
+    for (const pad of this.pads) {
+      pad.cooldown = Math.max(0, pad.cooldown - dt);
+      pad.recoil = Math.max(0, pad.recoil - dt * 3);
+
+      if (pad.level < pad.maxLevel) {
+        const cost = pad.costs[pad.level];
+        const remain = cost - pad.paid;
+        const dKing = Math.hypot(this.king.x - pad.x, this.king.z - pad.z);
+        if (dKing < 3.4 && this.coins > 0 && remain > 0 && this.payTickTimer <= 0) {
+          const pay = Math.min(this.coins, remain, Math.max(2, Math.ceil(cost * 0.16)));
+          this.coins -= pay;
+          pad.paid += pay;
+          this.payTickTimer = 0.08;
+          this.audio.payTick();
+          if (pad.paid >= cost) {
+            pad.paid = 0;
+            pad.level += 1;
+            if (pad.type === 'castle_upgrade') {
+              this.castleLevel += 1;
+              this.castleMaxHp += 80;
+              this.castleHp = Math.min(this.castleMaxHp, this.castleHp + 80);
+              this.showBanner(`הטירה שודרגה לרמה ${this.castleLevel}!`);
+            }
+            this.rebuildPadMesh(pad);
+            this.spawnParticles(pad.x, pad.y + 1.2, pad.z, '#fde047', 14, 8);
+            this.audio.build();
+          }
+        }
+
+        const affordable = this.coins >= (cost - pad.paid);
+        const prog = pad.paid / cost;
+        if (pad.level === 0) {
+          const key = `${cost - pad.paid}-${affordable}-${Math.round(prog * 20)}`;
+          if (key !== pad.lastKey) {
+            pad.lastKey = key;
+            TextureLibrary.drawPadTexture(pad, cost - pad.paid, affordable, prog);
+          }
+          pad.badgeEl.style.display = 'none';
+        } else {
+          const sc = this.projectToScreen(pad.x, pad.y + 5.4, pad.z);
+          if (sc.inFront) {
+            pad.badgeEl.style.display = 'inline-flex';
+            pad.badgeEl.style.left = `${sc.x}px`;
+            pad.badgeEl.style.top = `${sc.y}px`;
+            pad.badgeEl.classList.toggle('affordable', affordable);
+            pad.badgeEl.innerHTML = `<span class="mini-coin"></span>${cost - pad.paid} ▲${pad.level + 1}${prog > 0 ? `<span class="pad-prog"><i style="width:${prog * 100}%"></i></span>` : ''}`;
+          } else {
+            pad.badgeEl.style.display = 'none';
+          }
+        }
+      } else {
+        pad.badgeEl.style.display = 'none';
+      }
+
+      if (pad.level > 0) {
+        TowerRegistry.get(pad.type).updateBehavior(pad, dt, {
+          lib: this.lib, audio: this.audio, globalTime: this.globalTime,
+          allies: this.allies,
+          findNearestEnemy: (x, z, r, p) => this.findNearestEnemy(x, z, r, p),
+          spawnProjectile: sp => this.spawnProjectile(sp),
+          spawnAlly: pd => this.spawnAlly(pd)
+        });
+      }
+    }
+
+    // --- 3. WAVES & SPAWNING ---
+    if (this.waveState === 'prep') {
+      this.prepTimer -= dt;
+      if (this.prepTimer <= 0) this.startNextWave(false);
+    } else if (this.waveState === 'active') {
+      if (this.spawnQueue.length > 0) {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          const next = this.spawnQueue.shift();
+          this.spawnEnemy(next.type);
+          this.spawnTimer = next.interval;
+        }
+      } else if (this.enemies.every(e => e.dead)) {
+        if (!this.endlessMode && this.waveIndex + 1 >= WAVES.length) {
+          this.showEndOverlay(true);
+          return;
+        }
+        this.waveIndex += 1;
+        this.waveState = 'prep';
+        this.prepTimer = 6.5;
+        const clearBonus = 25 + this.waveIndex * 8;
+        this.coins += clearBonus; this.totalGold += clearBonus;
+        this.showBanner(`גל הושלם! +${clearBonus} זהב`);
+      }
+    }
+
+    // --- 4. ENEMIES (Articulated animation + road march + sapper boom) ---
+    const barricade = this.pads.find(p => p.type === 'barricade' && p.level > 0);
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (e.hitFlash > 0) {
+        e.hitFlash -= dt;
+        e.origMats.forEach(om => { om.mesh.material = e.hitFlash > 0 ? this.lib.mat.flashWhite : om.mat; });
+      }
+      const slowMult = e.slowTimer > 0 ? 0.52 : 1;
+      if (e.slowTimer > 0) e.slowTimer -= dt;
+
+      e.dist += e.speed * slowMult * dt;
+      const p = this.worldMap.sampleCurve(e.dist, e.lane);
+      e.x = p.x; e.y = p.y; e.z = p.z;
+      e.wobble += dt * e.speed * slowMult * 2.4;
+
+      e.mesh.position.set(p.x, p.y + Math.abs(Math.sin(e.wobble)) * 0.14, p.z);
+      e.mesh.rotation.y = p.yaw;
+
+      // Articulated limb stride
+      if (e.parts.legL) {
+        const s = Math.sin(e.wobble) * 0.62;
+        e.parts.legL.rotation.x = s;
+        e.parts.legR.rotation.x = -s;
+        e.parts.armL.rotation.x = -s * 0.6;
+        e.parts.armR.rotation.x = s * 0.6;
+      }
+      if (e.parts.fuse) {
+        const fs = 0.8 + Math.sin(this.globalTime * 28 + e.wobble) * 0.45;
+        e.parts.fuse.scale.setScalar(fs);
+      }
+
+      // Optional barricade pushback
+      if (barricade && Math.hypot(e.x - barricade.x, e.z - barricade.z) < 2.8) {
+        e.dist -= e.speed * 0.62 * dt;
+      }
+
+      // Reached Castle!
+      if (p.u >= 0.99) {
+        this.castleHp -= e.dmg;
+        this.sceneMgr.shake = Math.min(1.6, e.def.explodeOnHitCastle ? 1.5 : 0.7);
+        if (e.def.explodeOnHitCastle) {
+          this.spawnParticles(e.x, e.y + 1.2, e.z, '#fb923c', 18, 12);
+          this.audio.boom();
+        } else {
+          this.audio.castleHit();
+        }
+        e.dead = true;
+        this.entityLayer.remove(e.mesh);
+        if (e.bar) e.bar.remove();
+        if (this.castleHp <= 0) { this.castleHp = 0; this.showEndOverlay(false); return; }
+        continue;
+      }
+
+      // Enemy HP bar projection
+      if (e.bar && (e.def.isBoss || e.hp < e.maxHp)) {
+        const sc = this.projectToScreen(e.x, e.y + (e.def.isBoss ? 4.2 : 2.1), e.z);
+        if (sc.inFront) {
+          e.bar.style.display = 'block';
+          e.bar.style.left = `${sc.x}px`;
+          e.bar.style.top = `${sc.y}px`;
+          e.bar.firstElementChild.style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+        } else e.bar.style.display = 'none';
+      }
+    }
+    this.enemies = this.enemies.filter(e => !e.dead);
+
+    // --- 5. ALLIES ---
+    for (const a of this.allies) {
+      a.atkCd = Math.max(0, a.atkCd - dt);
+      const t = this.findNearestEnemy(a.x, a.z, 18, true);
+      if (t) {
+        const dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz);
+        if (d > 1.8) {
+          a.x += (dx / d) * 6.5 * dt;
+          a.z += (dz / d) * 6.5 * dt;
+        } else if (a.atkCd <= 0) {
+          a.atkCd = 0.7;
+          this.damageEnemy(t, 16);
+        }
+        a.y = this.worldMap.getHeightAt(a.x, a.z);
+        a.mesh.position.set(a.x, a.y, a.z);
+        a.mesh.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+
+    // --- 6. PROJECTILES ---
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const pr = this.projectiles[i];
+      if (pr.kind === 'bomb' || pr.kind === 'boulder') {
+        pr.t += dt / pr.duration;
+        const u = Math.min(1, pr.t);
+        const px = pr.startX + (pr.targetX - pr.startX) * u;
+        const pz = pr.startZ + (pr.targetZ - pr.startZ) * u;
+        const py = pr.startY + (pr.targetY - pr.startY) * u + Math.sin(u * Math.PI) * 14;
+        pr.mesh.position.set(px, py, pz);
+        if (u >= 1) {
+          this.spawnParticles(pr.targetX, pr.targetY + 0.6, pr.targetZ, '#fb923c', 14, 10);
+          this.audio.boom();
+          for (const e of this.enemies) {
+            if (Math.hypot(e.x - pr.targetX, e.z - pr.targetZ) <= pr.splash) {
+              this.damageEnemy(e, pr.dmg);
+            }
+          }
+          this.entityLayer.remove(pr.mesh);
+          this.projectiles.splice(i, 1);
+        }
+      } else {
+        if (!pr.target || pr.target.dead) {
+          this.entityLayer.remove(pr.mesh); this.projectiles.splice(i, 1); continue;
+        }
+        const tx = pr.target.x, ty = pr.target.y + 1.0, tz = pr.target.z;
+        const dx = tx - pr.x, dy = ty - pr.y, dz = tz - pr.z;
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist < pr.speed * dt + 0.9) {
+          if (pr.kind === 'frost') {
+            this.spawnParticles(tx, ty, tz, '#38bdf8', 9, 6);
+            for (const e of this.enemies) {
+              if (Math.hypot(e.x - tx, e.z - tz) <= pr.splash) {
+                this.damageEnemy(e, pr.dmg, pr.slowDur);
+              }
+            }
+          } else if (pr.kind === 'cannonball') {
+            this.spawnParticles(tx, ty, tz, '#f97316', 12, 9);
+            for (const e of this.enemies) {
+              if (Math.hypot(e.x - tx, e.z - tz) <= pr.splash) {
+                this.damageEnemy(e, pr.dmg);
+              }
+            }
+          } else if (pr.kind === 'arcane') {
+            this.spawnParticles(tx, ty, tz, '#a3ff1a', 10, 7);
+            this.damageEnemy(pr.target, pr.dmg);
+            let chained = 0;
+            for (const e of this.enemies) {
+              if (e === pr.target || e.dead || chained >= (pr.chains || 1)) continue;
+              if (Math.hypot(e.x - tx, e.z - tz) <= 9.5) {
+                this.spawnParticles(e.x, e.y + 1.0, e.z, '#d9ff80', 5, 4);
+                this.damageEnemy(e, Math.round(pr.dmg * 0.65));
+                chained += 1;
+              }
+            }
+          } else {
+            this.damageEnemy(pr.target, pr.dmg);
+          }
+          this.entityLayer.remove(pr.mesh);
+          this.projectiles.splice(i, 1);
+        } else {
+          pr.x += (dx / dist) * pr.speed * dt;
+          pr.y += (dy / dist) * pr.speed * dt;
+          pr.z += (dz / dist) * pr.speed * dt;
+          pr.mesh.position.set(pr.x, pr.y, pr.z);
+          pr.mesh.lookAt(tx, ty, tz);
+        }
+      }
+    }
+
+    // --- 7. COINS (Auto magnet across generous radius) ---
+    for (let i = this.coinDrops.length - 1; i >= 0; i--) {
+      const c = this.coinDrops[i];
+      c.age += dt;
+      c.vy -= 18 * dt;
+      c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt;
+      const gy = this.worldMap.getHeightAt(c.x, c.z) + 0.45;
+      if (c.y < gy) { c.y = gy; c.vy *= -0.35; c.vx *= 0.8; c.vz *= 0.8; }
+
+      const dk = Math.hypot(this.king.x - c.x, this.king.z - c.z);
+      if (dk < 14 || c.age > 2.6) {
+        c.x += (this.king.x - c.x) * Math.min(1, dt * 8);
+        c.z += (this.king.z - c.z) * Math.min(1, dt * 8);
+        c.y += (this.king.y + 1.0 - c.y) * Math.min(1, dt * 8);
+      }
+      c.mesh.position.set(c.x, c.y, c.z);
+      c.mesh.rotation.y += dt * 4;
+      if (dk < 2.2 || c.age > 3.6) {
+        this.coins += c.val; this.totalGold += c.val;
+        this.audio.coin();
+        this.entityLayer.remove(c.mesh);
+        this.coinDrops.splice(i, 1);
+      }
+    }
+
+    // --- 8. PARTICLES & FLOATS ---
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.life -= dt;
+      pt.vy -= 14 * dt;
+      pt.mesh.position.x += pt.vx * dt;
+      pt.mesh.position.y += pt.vy * dt;
+      pt.mesh.position.z += pt.vz * dt;
+      pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 1.5));
+      if (pt.life <= 0) { this.entityLayer.remove(pt.mesh); this.particles.splice(i, 1); }
+    }
+    for (let i = this.floats.length - 1; i >= 0; i--) {
+      const f = this.floats[i];
+      f.life -= dt; f.y += dt * 2.2;
+      const sc = this.projectToScreen(f.x, f.y, f.z);
+      f.el.style.left = `${sc.x}px`; f.el.style.top = `${sc.y}px`;
+      f.el.style.opacity = String(Math.max(0, f.life / f.maxLife));
+      if (f.life <= 0) { f.el.remove(); this.floats.splice(i, 1); }
+    }
+
+    this.sceneMgr.updateCamera(dt, this.king.x, this.king.y, this.king.z, false);
+    this.minimap.render(this.king, this.enemies, this.pads);
+    this.input.drawJoystick();
+    this.updateHud();
+  }
+
+  loop(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - (this.lastFrame || ts)) / 1000));
+    this.lastFrame = ts;
+    this.update(dt);
+    this.sceneMgr.renderer.render(this.sceneMgr.scene, this.sceneMgr.camera);
+    requestAnimationFrame(nextTs => this.loop(nextTs));
+  }
+}
+
+// Bootstrap
+try {
+  new GameEngine();
+} catch (err) {
+  console.error(err);
+  document.getElementById('webgl-fallback').style.display = 'flex';
+}
