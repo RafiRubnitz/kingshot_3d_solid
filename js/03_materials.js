@@ -58,6 +58,52 @@ class TextureLibrary {
     return t;
   }
 
+  static makeBarkTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#4a3b2c';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 64; i++) {
+      const x = Math.random() * 128;
+      const w = 2 + Math.random() * 5;
+      ctx.fillStyle = Math.random() > 0.45 ? '#362a1f' : '#5e4c3a';
+      ctx.globalAlpha = 0.35 + Math.random() * 0.35;
+      ctx.fillRect(x, 0, w, 128);
+    }
+    ctx.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2, 2);
+    return t;
+  }
+
+  static makeFoliageTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#4c9a2a';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 650; i++) {
+      const x = Math.random() * 128;
+      const y = Math.random() * 128;
+      const r = 1.5 + Math.random() * 4.2;
+      const rnd = Math.random();
+      ctx.fillStyle = rnd > 0.65 ? '#74c425' : (rnd > 0.3 ? '#3e8422' : '#265817');
+      ctx.globalAlpha = 0.35 + Math.random() * 0.4;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1.5, 1.5);
+    return t;
+  }
+
   static createPadCanvas() {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 256;
@@ -118,6 +164,8 @@ class MaterialLibrary {
     this.dirtTex = TextureLibrary.makeNoiseTex('#dfd2b2', '#f5ecd4', '#baa87c', 22, 3);
     this.stoneTex = TextureLibrary.makeStoneTex();
     this.roofTex = TextureLibrary.makeWoodRoofTex();
+    this.barkTex = TextureLibrary.makeBarkTex();
+    this.foliageTex = TextureLibrary.makeFoliageTex();
 
     this.mat = {
       enemyCrimson: new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.48, metalness: 0.12 }),
@@ -143,7 +191,11 @@ class MaterialLibrary {
       boltYellow: new THREE.MeshBasicMaterial({ color: '#fef08a' }),
       boltFire: new THREE.MeshBasicMaterial({ color: '#fb923c' }),
       arrowWhite: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
-      boulder: new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.9, flatShading: true })
+      boulder: new THREE.MeshStandardMaterial({ color: '#57534e', roughness: 0.9, flatShading: true }),
+      treeBark: new THREE.MeshStandardMaterial({ map: this.barkTex, color: '#6b5b49', roughness: 0.94 }),
+      treeLeafDeep: new THREE.MeshStandardMaterial({ map: this.foliageTex, color: '#2d6a1e', roughness: 0.88 }),
+      treeLeafMid: new THREE.MeshStandardMaterial({ map: this.foliageTex, color: '#4c9a2a', roughness: 0.84 }),
+      treeLeafTop: new THREE.MeshStandardMaterial({ map: this.foliageTex, color: '#74c425', roughness: 0.8 })
     };
 
     this.geo = {
@@ -164,7 +216,11 @@ class MaterialLibrary {
       boulder: new THREE.DodecahedronGeometry(0.5, 0),
       particle: new THREE.BoxGeometry(0.28, 0.28, 0.28),
       iceShard: new THREE.OctahedronGeometry(0.36, 0),
-      bomb: new THREE.SphereGeometry(0.32, 10, 8)
+      bomb: new THREE.SphereGeometry(0.32, 10, 8),
+      treeFlare: new THREE.CylinderGeometry(0.28, 0.56, 0.75, 8),
+      treeTrunk: new THREE.CylinderGeometry(0.18, 0.29, 1.55, 8),
+      treeBranch: new THREE.CylinderGeometry(0.07, 0.13, 1.15, 6),
+      treeCanopy: new THREE.IcosahedronGeometry(0.85, 1)
     };
     this.geo.arrow.rotateX(Math.PI / 2);
     this.geo.coin.rotateX(Math.PI / 2);

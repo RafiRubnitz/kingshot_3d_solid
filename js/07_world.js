@@ -176,22 +176,75 @@ class WorldMap {
     gateGroup.add(arch);
     this.scene.add(gateGroup);
 
-    // Perimeter pine forest & decorative boulders across the 3x world
-    const treeTrunkMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.9 });
-    const treeLeafMat = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.85, flatShading: true });
-    const treeLeafMat2 = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.85, flatShading: true });
-
+    // Perimeter deciduous forest across the 3x world
     const addTree = (x, z, s = 1) => {
       const y = this.getHeightAt(x, z);
       const t = new THREE.Group();
       t.position.set(x, y, z);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.36 * s, 1.6 * s, 6), treeTrunkMat);
-      trunk.position.y = 0.8 * s; trunk.castShadow = true;
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.5 * s, 2.8 * s, 7), treeLeafMat);
-      c1.position.y = 2.4 * s; c1.castShadow = true;
-      const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.1 * s, 2.4 * s, 7), treeLeafMat2);
-      c2.position.y = 3.8 * s; c2.castShadow = true;
-      t.add(trunk, c1, c2);
+      t.rotation.y = Math.random() * Math.PI * 2;
+
+      const { geo, mat } = this.lib;
+
+      // Flared root base + tapered trunk
+      const flare = new THREE.Mesh(geo.treeFlare, mat.treeBark);
+      flare.position.y = 0.36 * s;
+      flare.scale.setScalar(s);
+      flare.castShadow = true;
+      flare.receiveShadow = true;
+
+      const trunk = new THREE.Mesh(geo.treeTrunk, mat.treeBark);
+      trunk.position.y = 1.42 * s;
+      trunk.scale.setScalar(s);
+      trunk.castShadow = true;
+      trunk.receiveShadow = true;
+      t.add(flare, trunk);
+
+      // 4 outward main branches visible under the canopy
+      const branchAngles = [0.2, 1.75, 3.35, 4.9];
+      for (let i = 0; i < branchAngles.length; i++) {
+        const a = branchAngles[i];
+        const br = new THREE.Mesh(geo.treeBranch, mat.treeBark);
+        br.scale.setScalar(s);
+        br.position.set(Math.cos(a) * 0.42 * s, 2.25 * s, Math.sin(a) * 0.42 * s);
+        br.rotation.z = -Math.cos(a) * 0.62;
+        br.rotation.x = Math.sin(a) * 0.62;
+        br.castShadow = true;
+        t.add(br);
+      }
+
+      // Lush, layered deciduous canopy clusters
+      const clusters = [
+        // Deep lower skirt (shadow)
+        { p: [-0.95, 2.65, 0.25], r: 0.92, m: mat.treeLeafDeep },
+        { p: [0.9, 2.6, -0.35], r: 0.9, m: mat.treeLeafDeep },
+        { p: [0.15, 2.55, 0.95], r: 0.86, m: mat.treeLeafDeep },
+        { p: [-0.25, 2.6, -0.95], r: 0.88, m: mat.treeLeafDeep },
+        // Mid dense foliage puffs
+        { p: [-1.15, 3.35, -0.35], r: 0.96, m: mat.treeLeafMid },
+        { p: [1.12, 3.3, 0.42], r: 0.95, m: mat.treeLeafMid },
+        { p: [0.42, 3.45, -0.98], r: 0.94, m: mat.treeLeafMid },
+        { p: [-0.52, 3.4, 0.95], r: 0.92, m: mat.treeLeafMid },
+        { p: [0.0, 3.55, 0.0], r: 1.15, m: mat.treeLeafMid },
+        // Sunlit upper crown puffs
+        { p: [-0.55, 4.15, 0.35], r: 0.88, m: mat.treeLeafTop },
+        { p: [0.58, 4.1, -0.25], r: 0.86, m: mat.treeLeafTop },
+        { p: [0.08, 4.2, -0.58], r: 0.82, m: mat.treeLeafTop },
+        { p: [-0.12, 4.18, 0.55], r: 0.82, m: mat.treeLeafTop },
+        { p: [0.0, 4.6, 0.0], r: 0.92, m: mat.treeLeafTop }
+      ];
+
+      for (let i = 0; i < clusters.length; i++) {
+        const c = clusters[i];
+        const puff = new THREE.Mesh(geo.treeCanopy, c.m);
+        const rs = c.r * s * (0.94 + Math.random() * 0.14);
+        puff.scale.set(rs * 1.05, rs * 0.92, rs);
+        puff.position.set(c.p[0] * s, c.p[1] * s, c.p[2] * s);
+        puff.rotation.set(Math.random() * 2, Math.random() * 2, 0);
+        puff.castShadow = true;
+        puff.receiveShadow = true;
+        t.add(puff);
+      }
+
       this.scene.add(t);
     };
 
