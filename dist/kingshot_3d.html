@@ -1013,6 +1013,14 @@
         KING_SPRINT_MULT: 1.75,
         KING_BASE_RANGE: 18.0,
         INITIAL_COINS: 60,
+        // Economy difficulty knobs (1 = original balance). Tune here.
+        ECONOMY: Object.freeze({
+          BUILD_COST_MULT: 1.2,        // first build of an empty pad (costs[0] when level 0)
+          UPGRADE_COST_MULT: 1.5,      // every upgrade after the first level
+          KILL_REWARD_MULT: 0.65,      // gold per enemy killed (min 1)
+          WAVE_CLEAR_BONUS_MULT: 0.7,  // gold for finishing a wave
+          EARLY_CALL_BONUS_MULT: 0.7   // gold for calling the next wave early
+        }),
         CASTLE_BASE_HP: 250,
         BEST_KEY: 'kingshot_solid_best_wave',
         ASSETS: {
@@ -1031,6 +1039,16 @@
             magic: 'data:image/jpeg;base64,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'
           }
         }
+      });
+
+      const Economy = Object.freeze({
+        roundCost(v) { return Math.max(5, Math.round(v / 5) * 5); },
+        padCosts(costs, startLevel) {
+          const E = GameConfig.ECONOMY;
+          return costs.map((c, i) => this.roundCost(c * (i === 0 && startLevel === 0 ? E.BUILD_COST_MULT : E.UPGRADE_COST_MULT)));
+        },
+        killReward(r) { return Math.max(1, Math.round(r * GameConfig.ECONOMY.KILL_REWARD_MULT)); },
+        bonus(v, mult) { return Math.max(1, Math.round(v * mult)); }
       });
 
       const SCALE = GameConfig.MAP_SCALE;
@@ -1248,40 +1266,48 @@
         },
         "roadWaypointsBase": [
           [
-            15.0,
+            16.3,
+            4.5
+          ],
+          [
+            16.0,
+            -5.0
+          ],
+          [
+            14.6,
+            -12.4
+          ],
+          [
+            6.0,
+            -13.6
+          ],
+          [
+            -3.0,
             -13.5
           ],
           [
-            14.0,
-            -6.0
+            -11.0,
+            -13.5
           ],
           [
-            9.0,
-            -3.5
+            -15.6,
+            -11.5
           ],
           [
-            13.5,
-            2.5
+            -16.3,
+            -3.0
           ],
           [
-            12.0,
-            9.5
+            -16.2,
+            6.0
           ],
           [
-            5.5,
-            13.0
+            -14.8,
+            10.2
           ],
           [
-            -2.0,
-            12.5
-          ],
-          [
-            -9.0,
-            10.5
-          ],
-          [
-            -13.0,
-            6.5
+            -12.4,
+            8.6
           ],
           [
             -10.8,
@@ -1376,8 +1402,8 @@
           },
           {
             "id": "fp_can_1",
-            "bx": 9.8,
-            "bz": 6.8,
+            "bx": -11.0,
+            "bz": -6.8,
             "zone": "valley",
             "type": "cannon",
             "level": 0,
@@ -1389,8 +1415,8 @@
           },
           {
             "id": "fp_cat_1",
-            "bx": 10.2,
-            "bz": -8.2,
+            "bx": -13.0,
+            "bz": -3.8,
             "zone": "valley",
             "type": "catapult",
             "level": 0,
@@ -1450,44 +1476,68 @@
         },
         "roadWaypointsBase": [
           [
-            16.0,
-            -13.0
+            17.0,
+            -14.0
           ],
           [
-            16.0,
+            9.5,
+            -13.6
+          ],
+          [
+            8.3,
+            -11.6
+          ],
+          [
+            9.5,
+            -9.4
+          ],
+          [
+            16.4,
+            -9.4
+          ],
+          [
+            17.6,
+            -7.2
+          ],
+          [
+            16.4,
+            -5.0
+          ],
+          [
+            9.5,
+            -5.0
+          ],
+          [
+            8.0,
             -2.0
           ],
           [
-            11.5,
-            -2.0
+            9.2,
+            3.5
           ],
           [
-            11.5,
-            -10.0
+            12.0,
+            8.5
           ],
           [
-            6.5,
-            -10.0
+            8.0,
+            12.5
           ],
           [
-            6.5,
-            9.5
-          ],
-          [
-            14.0,
-            9.5
-          ],
-          [
-            13.5,
+            0.0,
             13.5
           ],
           [
-            -4.0,
-            13.5
+            -7.0,
+            13.2
           ],
           [
             -12.8,
-            9.5
+            10.0
+          ],
+          [
+            -14.2,
+            5.0
           ],
           [
             -11.2,
@@ -1582,8 +1632,8 @@
           },
           {
             "id": "dd_mor_1",
-            "bx": 9.2,
-            "bz": 6.0,
+            "bx": 12.3,
+            "bz": -2.1,
             "zone": "valley",
             "type": "mortar",
             "level": 0,
@@ -1595,8 +1645,8 @@
           },
           {
             "id": "dd_mag_1",
-            "bx": 9.0,
-            "bz": -6.0,
+            "bx": 7.3,
+            "bz": -7.3,
             "zone": "valley",
             "type": "magic",
             "level": 0,
@@ -1608,8 +1658,8 @@
           },
           {
             "id": "dd_ice_1",
-            "bx": -2.2,
-            "bz": 9.8,
+            "bx": -9.8,
+            "bz": 6.8,
             "zone": "valley",
             "type": "frost",
             "level": 0,
@@ -1656,36 +1706,96 @@
         },
         "roadWaypointsBase": [
           [
-            15.2,
-            -12.5
+            16.3,
+            3.0
           ],
           [
-            13.0,
-            -4.0
-          ],
-          [
-            15.0,
-            4.5
-          ],
-          [
-            9.0,
-            11.5
-          ],
-          [
-            2.0,
+            15.6,
             9.0
           ],
           [
-            -4.0,
-            13.0
+            13.5,
+            14.2
           ],
           [
-            -11.5,
-            10.0
+            11.4,
+            12.6
           ],
           [
-            -13.6,
-            5.2
+            11.4,
+            9.4
+          ],
+          [
+            9.3,
+            7.9
+          ],
+          [
+            7.2,
+            9.4
+          ],
+          [
+            7.2,
+            12.6
+          ],
+          [
+            5.1,
+            14.2
+          ],
+          [
+            3.0,
+            12.6
+          ],
+          [
+            3.0,
+            9.4
+          ],
+          [
+            0.9,
+            7.9
+          ],
+          [
+            -1.2,
+            9.4
+          ],
+          [
+            -1.2,
+            12.6
+          ],
+          [
+            -3.3,
+            14.2
+          ],
+          [
+            -5.4,
+            12.6
+          ],
+          [
+            -5.4,
+            9.4
+          ],
+          [
+            -7.5,
+            7.9
+          ],
+          [
+            -9.6,
+            9.4
+          ],
+          [
+            -9.6,
+            12.6
+          ],
+          [
+            -11.8,
+            14.2
+          ],
+          [
+            -14.0,
+            11.5
+          ],
+          [
+            -13.8,
+            6.0
           ],
           [
             -10.8,
@@ -1780,8 +1890,8 @@
           },
           {
             "id": "vr_can_1",
-            "bx": 8.6,
-            "bz": 7.6,
+            "bx": 5.0,
+            "bz": 7.3,
             "zone": "valley",
             "type": "cannon",
             "level": 0,
@@ -1793,8 +1903,8 @@
           },
           {
             "id": "vr_mor_1",
-            "bx": 10.4,
-            "bz": -2.0,
+            "bx": 1.0,
+            "bz": 14.8,
             "zone": "valley",
             "type": "mortar",
             "level": 0,
@@ -1806,8 +1916,8 @@
           },
           {
             "id": "vr_bal_1",
-            "bx": -1.6,
-            "bz": 9.2,
+            "bx": -3.3,
+            "bz": 7.3,
             "zone": "valley",
             "type": "ballista",
             "level": 0,
@@ -1854,40 +1964,68 @@
         },
         "roadWaypointsBase": [
           [
-            14.0,
-            -14.2
+            -15.0,
+            13.9
           ],
           [
-            8.0,
-            -12.0
+            -6.0,
+            14.2
           ],
           [
-            14.5,
-            -5.0
+            4.0,
+            14.3
           ],
           [
-            14.5,
+            12.0,
+            13.9
+          ],
+          [
+            15.8,
+            10.5
+          ],
+          [
+            16.3,
+            2.0
+          ],
+          [
+            15.6,
+            -6.0
+          ],
+          [
+            12.5,
+            -8.8
+          ],
+          [
+            10.4,
+            -6.0
+          ],
+          [
+            10.4,
+            -1.0
+          ],
+          [
+            10.4,
             4.0
           ],
           [
-            10.0,
-            11.2
+            8.2,
+            8.9
           ],
           [
-            3.0,
-            13.4
+            2.0,
+            9.4
           ],
           [
             -5.0,
-            12.6
+            9.4
           ],
           [
-            -11.5,
-            9.2
+            -10.5,
+            9.6
           ],
           [
-            -13.5,
-            4.8
+            -13.0,
+            7.5
           ],
           [
             -10.8,
@@ -1995,8 +2133,8 @@
           },
           {
             "id": "ev_can_1",
-            "bx": 9.8,
-            "bz": 7.2,
+            "bx": 13.3,
+            "bz": -1.8,
             "zone": "valley",
             "type": "cannon",
             "level": 0,
@@ -2056,40 +2194,52 @@
         },
         "roadWaypointsBase": [
           [
-            15.0,
-            -13.0
+            -13.0,
+            -14.2
           ],
           [
-            10.0,
-            -8.5
+            -16.2,
+            -9.0
           ],
           [
-            14.5,
-            -2.5
+            -16.4,
+            2.0
           ],
           [
-            9.5,
-            3.5
+            -16.0,
+            10.0
           ],
           [
-            14.0,
+            -13.5,
+            13.8
+          ],
+          [
+            -6.0,
+            14.0
+          ],
+          [
+            2.0,
+            13.8
+          ],
+          [
+            6.2,
+            12.6
+          ],
+          [
+            6.0,
+            9.6
+          ],
+          [
+            1.0,
+            8.9
+          ],
+          [
+            -5.0,
             9.0
           ],
           [
-            6.5,
-            13.0
-          ],
-          [
-            -1.5,
-            12.0
-          ],
-          [
-            -8.5,
-            11.2
-          ],
-          [
-            -13.0,
-            6.2
+            -12.2,
+            8.6
           ],
           [
             -10.8,
@@ -2197,8 +2347,8 @@
           },
           {
             "id": "cc_can_1",
-            "bx": 9.8,
-            "bz": 7.4,
+            "bx": -13.5,
+            "bz": -2.3,
             "zone": "valley",
             "type": "cannon",
             "level": 0,
@@ -2210,8 +2360,8 @@
           },
           {
             "id": "cc_cat_1",
-            "bx": 9.2,
-            "bz": -8.6,
+            "bx": -12.0,
+            "bz": -5.5,
             "zone": "valley",
             "type": "catapult",
             "level": 0,
@@ -2258,32 +2408,52 @@
         },
         "roadWaypointsBase": [
           [
-            15.2,
-            -11.0
+            -6.0,
+            -14.2
           ],
           [
-            15.2,
-            2.0
+            2.0,
+            -14.0
           ],
           [
-            14.0,
-            11.8
+            8.0,
+            -13.2
           ],
           [
-            4.0,
-            12.2
+            9.6,
+            -9.0
+          ],
+          [
+            9.4,
+            -2.0
+          ],
+          [
+            9.6,
+            4.0
+          ],
+          [
+            10.5,
+            8.8
+          ],
+          [
+            6.0,
+            10.8
+          ],
+          [
+            0.0,
+            10.5
           ],
           [
             -6.0,
-            12.2
+            10.8
           ],
           [
-            -12.8,
-            9.2
+            -11.5,
+            10.4
           ],
           [
-            -13.4,
-            4.4
+            -13.8,
+            6.0
           ],
           [
             -10.8,
@@ -2391,8 +2561,8 @@
           },
           {
             "id": "ih_mor_1",
-            "bx": 9.8,
-            "bz": 8.0,
+            "bx": -5.8,
+            "bz": 7.0,
             "zone": "valley",
             "type": "mortar",
             "level": 0,
@@ -2452,40 +2622,72 @@
         },
         "roadWaypointsBase": [
           [
-            14.2,
+            -4.0,
+            -10.6
+          ],
+          [
+            -8.5,
+            -10.6
+          ],
+          [
+            -12.2,
+            -10.9
+          ],
+          [
+            -15.0,
+            -12.7
+          ],
+          [
+            -12.2,
+            -14.4
+          ],
+          [
+            -3.0,
+            -14.4
+          ],
+          [
+            6.0,
+            -14.4
+          ],
+          [
+            12.5,
             -14.0
           ],
           [
-            14.6,
-            -6.0
+            15.8,
+            -9.0
           ],
           [
-            12.0,
-            2.0
+            16.2,
+            -1.0
           ],
           [
-            14.2,
-            8.8
+            15.6,
+            7.0
           ],
           [
-            7.5,
-            13.0
+            12.5,
+            12.4
           ],
           [
-            -0.5,
-            13.2
+            5.0,
+            13.4
           ],
           [
-            -7.5,
-            11.8
+            -3.0,
+            13.4
           ],
           [
-            -12.6,
-            8.4
+            -9.5,
+            12.4
           ],
           [
-            -13.4,
-            4.4
+            -13.6,
+            9.0
+          ],
+          [
+            -13.8,
+            5.0
           ],
           [
             -10.8,
@@ -2593,8 +2795,8 @@
           },
           {
             "id": "ah_can_1",
-            "bx": 9.8,
-            "bz": 7.4,
+            "bx": -11.0,
+            "bz": -7.8,
             "zone": "valley",
             "type": "cannon",
             "level": 1,
@@ -2654,40 +2856,64 @@
         },
         "roadWaypointsBase": [
           [
-            15.0,
-            -13.5
+            13.5,
+            -14.3
           ],
           [
-            12.0,
-            -6.5
+            9.2,
+            -10.0
           ],
           [
-            14.5,
-            0.5
+            11.0,
+            -5.5
           ],
           [
-            8.5,
-            6.0
+            16.2,
+            -3.5
           ],
           [
-            12.5,
-            11.5
+            16.0,
+            2.5
           ],
           [
-            5.0,
+            10.5,
+            5.5
+          ],
+          [
+            9.3,
+            9.8
+          ],
+          [
+            13.5,
+            13.6
+          ],
+          [
+            7.0,
+            14.2
+          ],
+          [
+            2.5,
+            10.5
+          ],
+          [
+            -3.0,
+            9.0
+          ],
+          [
+            -8.0,
+            10.5
+          ],
+          [
+            -11.5,
             13.5
           ],
           [
-            -2.5,
-            11.0
+            -14.4,
+            10.5
           ],
           [
-            -8.5,
-            11.8
-          ],
-          [
-            -13.0,
-            6.5
+            -13.6,
+            5.0
           ],
           [
             -10.8,
@@ -2795,8 +3021,8 @@
           },
           {
             "id": "tb_cat_1",
-            "bx": 9.2,
-            "bz": -8.6,
+            "bx": -7.0,
+            "bz": 7.0,
             "zone": "valley",
             "type": "catapult",
             "level": 0,
@@ -2856,40 +3082,44 @@
         },
         "roadWaypointsBase": [
           [
-            16.0,
-            -14.5
+            1.0,
+            -15.2
           ],
           [
-            15.0,
-            -5.5
+            -5.0,
+            -15.2
           ],
           [
-            11.0,
-            0.5
+            -10.5,
+            -15.0
           ],
           [
-            15.5,
-            6.5
+            -15.0,
+            -13.6
           ],
           [
-            11.0,
-            12.5
+            -16.6,
+            -8.0
           ],
           [
-            3.5,
-            14.0
+            -15.2,
+            -3.0
           ],
           [
-            -4.5,
-            13.0
+            -17.0,
+            2.5
           ],
           [
-            -11.5,
-            10.2
+            -16.4,
+            8.5
           ],
           [
-            -13.8,
-            4.8
+            -14.6,
+            11.2
+          ],
+          [
+            -12.6,
+            8.6
           ],
           [
             -11.0,
@@ -2997,8 +3227,8 @@
           },
           {
             "id": "sc_mor_1",
-            "bx": 9.8,
-            "bz": 7.6,
+            "bx": -14.0,
+            "bz": 2.3,
             "zone": "valley",
             "type": "mortar",
             "level": 1,
@@ -3010,8 +3240,8 @@
           },
           {
             "id": "sc_bal_1",
-            "bx": 10.6,
-            "bz": -2.8,
+            "bx": -11.3,
+            "bz": -8.8,
             "zone": "valley",
             "type": "ballista",
             "level": 1,
@@ -5200,7 +5430,7 @@
                   <span class="b-stat">❤️ ${def.hp}</span>
                   <span class="b-stat">⚡ ${def.speed.toFixed(1)}</span>
                   <span class="b-stat">⚔️ ${def.dmg}</span>
-                  <span class="b-stat">💰 +${def.reward}</span>
+                  <span class="b-stat">💰 +${Economy.killReward(def.reward)}</span>
                 </div>
               </div>
             </div>
@@ -5370,7 +5600,7 @@
             const y = spec.zone === 'plateau' ? WorldLayout.plateau.y : this.worldMap.getHeightAt(x, z);
             const pad = {
               id: spec.id, x, y, z, type: spec.type, level: spec.level, maxLevel: def.maxLevel,
-              costs: spec.costs, label: def.label, paid: 0, cooldown: 0, angle: 0, recoil: 0,
+              costs: Economy.padCosts(spec.costs, spec.level), label: def.label, paid: 0, cooldown: 0, angle: 0, recoil: 0,
               group: new THREE.Group(), structMesh: null, padPlane: null,
               padTex: TextureLibrary.createPadCanvas(), lastKey: '', badgeEl: null
             };
@@ -5427,7 +5657,7 @@
           const e = {
             type, def, dist, lane: laneOffset, x: p.x, y: p.y, z: p.z,
             hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12),
-            dmg: def.dmg, reward: def.reward, radius: def.radius,
+            dmg: def.dmg, reward: Economy.killReward(def.reward), radius: def.radius,
             hitFlash: 0, slowTimer: 0, wobble: Math.random() * Math.PI * 2,
             mesh: built.group, parts: built.parts, origMats, bar, dead: false
           };
@@ -5555,7 +5785,7 @@
 
         startNextWave(bonus = false) {
           if (bonus) {
-            const b = 15 + this.waveIndex * 5;
+            const b = Economy.bonus(15 + this.waveIndex * 5, GameConfig.ECONOMY.EARLY_CALL_BONUS_MULT);
             this.coins += b; this.totalGold += b;
             this.spawnFloat(this.king.x, this.king.y + 3, this.king.z, `+${b} בונוס!`, '#fde047', 18);
           }
@@ -5776,7 +6006,7 @@
               this.waveIndex += 1;
               this.waveState = 'prep';
               this.prepTimer = 6.5;
-              const clearBonus = 25 + this.waveIndex * 8;
+              const clearBonus = Economy.bonus(25 + this.waveIndex * 8, GameConfig.ECONOMY.WAVE_CLEAR_BONUS_MULT);
               this.coins += clearBonus; this.totalGold += clearBonus;
               this.showBanner(`גל הושלם! +${clearBonus} זהב`);
             }
