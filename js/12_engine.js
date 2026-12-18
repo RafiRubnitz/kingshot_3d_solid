@@ -161,7 +161,7 @@ class GameEngine {
             <span class="b-stat">❤️ ${def.hp}</span>
             <span class="b-stat">⚡ ${def.speed.toFixed(1)}</span>
             <span class="b-stat">⚔️ ${def.dmg}</span>
-            <span class="b-stat">💰 +${def.reward}</span>
+            <span class="b-stat">💰 +${Economy.killReward(def.reward)}</span>
           </div>
         </div>
       </div>
@@ -331,7 +331,7 @@ class GameEngine {
       const y = spec.zone === 'plateau' ? WorldLayout.plateau.y : this.worldMap.getHeightAt(x, z);
       const pad = {
         id: spec.id, x, y, z, type: spec.type, level: spec.level, maxLevel: def.maxLevel,
-        costs: spec.costs, label: def.label, paid: 0, cooldown: 0, angle: 0, recoil: 0,
+        costs: Economy.padCosts(spec.costs, spec.level), label: def.label, paid: 0, cooldown: 0, angle: 0, recoil: 0,
         group: new THREE.Group(), structMesh: null, padPlane: null,
         padTex: TextureLibrary.createPadCanvas(), lastKey: '', badgeEl: null
       };
@@ -388,7 +388,7 @@ class GameEngine {
     const e = {
       type, def, dist, lane: laneOffset, x: p.x, y: p.y, z: p.z,
       hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12),
-      dmg: def.dmg, reward: def.reward, radius: def.radius,
+      dmg: def.dmg, reward: Economy.killReward(def.reward), radius: def.radius,
       hitFlash: 0, slowTimer: 0, wobble: Math.random() * Math.PI * 2,
       mesh: built.group, parts: built.parts, origMats, bar, dead: false
     };
@@ -516,7 +516,7 @@ class GameEngine {
 
   startNextWave(bonus = false) {
     if (bonus) {
-      const b = 15 + this.waveIndex * 5;
+      const b = Economy.bonus(15 + this.waveIndex * 5, GameConfig.ECONOMY.EARLY_CALL_BONUS_MULT);
       this.coins += b; this.totalGold += b;
       this.spawnFloat(this.king.x, this.king.y + 3, this.king.z, `+${b} בונוס!`, '#fde047', 18);
     }
@@ -737,7 +737,7 @@ class GameEngine {
         this.waveIndex += 1;
         this.waveState = 'prep';
         this.prepTimer = 6.5;
-        const clearBonus = 25 + this.waveIndex * 8;
+        const clearBonus = Economy.bonus(25 + this.waveIndex * 8, GameConfig.ECONOMY.WAVE_CLEAR_BONUS_MULT);
         this.coins += clearBonus; this.totalGold += clearBonus;
         this.showBanner(`גל הושלם! +${clearBonus} זהב`);
       }

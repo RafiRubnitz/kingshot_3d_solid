@@ -8,6 +8,14 @@ const GameConfig = Object.freeze({
   KING_SPRINT_MULT: 1.75,
   KING_BASE_RANGE: 18.0,
   INITIAL_COINS: 60,
+  // Economy difficulty knobs (1 = original balance). Tune here.
+  ECONOMY: Object.freeze({
+    BUILD_COST_MULT: 1.2,        // first build of an empty pad (costs[0] when level 0)
+    UPGRADE_COST_MULT: 1.5,      // every upgrade after the first level
+    KILL_REWARD_MULT: 0.65,      // gold per enemy killed (min 1)
+    WAVE_CLEAR_BONUS_MULT: 0.7,  // gold for finishing a wave
+    EARLY_CALL_BONUS_MULT: 0.7   // gold for calling the next wave early
+  }),
   CASTLE_BASE_HP: 250,
   BEST_KEY: 'kingshot_solid_best_wave',
   ASSETS: {
@@ -26,6 +34,16 @@ const GameConfig = Object.freeze({
       magic: 'assets/tower_magic.jpg'
     }
   }
+});
+
+const Economy = Object.freeze({
+  roundCost(v) { return Math.max(5, Math.round(v / 5) * 5); },
+  padCosts(costs, startLevel) {
+    const E = GameConfig.ECONOMY;
+    return costs.map((c, i) => this.roundCost(c * (i === 0 && startLevel === 0 ? E.BUILD_COST_MULT : E.UPGRADE_COST_MULT)));
+  },
+  killReward(r) { return Math.max(1, Math.round(r * GameConfig.ECONOMY.KILL_REWARD_MULT)); },
+  bonus(v, mult) { return Math.max(1, Math.round(v * mult)); }
 });
 
 const SCALE = GameConfig.MAP_SCALE;
