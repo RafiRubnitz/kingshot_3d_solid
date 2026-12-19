@@ -632,14 +632,72 @@ TowerRegistry.register('mortar', {
   buildModel(level, lib) {
     const m = getTowerMats(lib);
     const g = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.92, 1.15, 12), m.sandstone);
-    base.position.y = 0.58; base.castShadow = true;
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 1.65, 12), m.iron);
-    barrel.position.set(0, 1.65, 0.15); barrel.rotation.x = 0.52; barrel.castShadow = true;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.09, 6, 12), m.bronze);
-    ring.position.set(0, 2.25, 0.52); ring.rotation.x = 0.52;
-    g.add(base, barrel, ring);
-    g.userData.barrel = barrel;
+
+    // Stone plinth & 4 oak buttresses with lime bands
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.46, 12), m.darkBase);
+    plinth.position.y = 0.23; plinth.castShadow = true; plinth.receiveShadow = true;
+    g.add(plinth);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const b = new THREE.Group(); b.rotation.y = a;
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.85, 0.58), m.oak);
+      post.position.set(0, 0.45, 1.72); post.rotation.x = 0.3; post.castShadow = true;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.15, 0.62), m.lime);
+      band.position.set(0, 0.48, 1.72); band.rotation.x = 0.3;
+      b.add(post, band);
+      g.add(b);
+    }
+
+    // Dressed sandstone bastion body & parapet ring
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.76, 1.4, 14), m.sandstone);
+    base.position.y = 1.1; base.castShadow = true; base.receiveShadow = true;
+    g.add(base);
+
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.62, 0.3, 14), m.oakDark);
+    deck.position.y = 1.85; deck.castShadow = true;
+    g.add(deck);
+    g.add(makeCrenellations(m, 1.62, 1.98, 6, 0.72, 0.48, 0.38, false));
+
+    const banner = makeLimeBanner(m, 0.5, 0.9);
+    banner.position.set(0, 1.92, 1.86);
+    g.add(banner);
+
+    // Timber cradle mounts holding the mortar barrel
+    [-0.86, 0.86].forEach(sx => {
+      const mount = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.95), m.oak);
+      mount.position.set(sx, 2.25, 0); mount.castShadow = true;
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.38, 10), m.bronze);
+      axle.rotation.z = Math.PI / 2; axle.position.set(sx, 2.42, 0);
+      g.add(mount, axle);
+    });
+
+    // Grouped barrel so rings, bore and lime band stay attached during recoil
+    const barrelGroup = new THREE.Group();
+    barrelGroup.position.set(0, 2.45, 0);
+    barrelGroup.rotation.x = 0.52;
+
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.84, 1.8, 16), m.iron);
+    barrel.castShadow = true; barrel.receiveShadow = true;
+
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 16), m.windowDark);
+    bore.position.y = 0.89;
+
+    const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.09, 8, 18), m.bronze);
+    muzzleRing.rotation.x = Math.PI / 2;
+    muzzleRing.position.y = 0.88;
+
+    const breechRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.08, 8, 18), m.bronze);
+    breechRing.rotation.x = Math.PI / 2;
+    breechRing.position.y = -0.78;
+
+    const limeBand = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.79, 0.16, 16), m.lime);
+    limeBand.position.y = 0.25;
+
+    barrelGroup.add(barrel, bore, muzzleRing, breechRing, limeBand);
+    barrelGroup.scale.setScalar(0.95 + level * 0.07);
+    g.add(barrelGroup);
+
+    g.userData.barrel = barrelGroup;
     return g;
   },
   updateBehavior(pad, dt, ctx) {
@@ -648,19 +706,25 @@ TowerRegistry.register('mortar', {
     const dmg = 55 + pad.level * 30;
     const splash = 4.6 + pad.level * 0.8;
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
-    if (target && pad.cooldown <= 0) {
-      pad.cooldown = fireRate;
-      pad.recoil = 0.42;
-      ctx.spawnProjectile({
-        kind: 'bomb',
-        startX: pad.x, startY: pad.y + 2.4, startZ: pad.z,
-        targetX: target.x, targetY: target.y, targetZ: target.z,
-        t: 0, duration: 0.88, dmg, splash
-      });
-      ctx.audio.shoot(true);
+    if (target) {
+      pad.angle = Math.atan2(target.x - pad.x, target.z - pad.z);
+      if (pad.cooldown <= 0) {
+        pad.cooldown = fireRate;
+        pad.recoil = 0.42;
+        ctx.spawnProjectile({
+          kind: 'bomb',
+          startX: pad.x, startY: pad.y + 3.2, startZ: pad.z,
+          targetX: target.x, targetY: target.y, targetZ: target.z,
+          t: 0, duration: 0.88, dmg, splash
+        });
+        ctx.audio.shoot(true);
+      }
     }
     if (pad.structMesh && pad.structMesh.userData.barrel) {
-      pad.structMesh.userData.barrel.scale.y = 1 - pad.recoil * 0.35;
+      const b = pad.structMesh.userData.barrel;
+      b.position.y = 2.45 - pad.recoil * 0.28;
+      b.position.z = -pad.recoil * 0.16;
+      b.scale.y = (0.95 + pad.level * 0.07) * (1 - pad.recoil * 0.18);
     }
   }
 });
