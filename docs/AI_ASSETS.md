@@ -35,7 +35,7 @@ No GPU, no paid API. One soldier takes about 10 minutes of machine time.
 
 ## In the game
 
-`buildRiggedEnemy('enemy_soldier_ai', scale × 1.22)` in js/05_enemies.js; falls back to `enemy_soldier_rig.glb`, then `enemy_soldier.glb`, then code.
+`buildRiggedEnemy('enemy_soldier_ai', scale × 1.22)`; all enemies are drawn ×`GameConfig.ENEMY_VISUAL_SCALE` (1.25, looks only) in js/05_enemies.js; falls back to `enemy_soldier_rig.glb`, then `enemy_soldier.glb`, then code.
 Realistic proportions read thin from the game camera, hence ×1.22.
 
 ## Licence caveat

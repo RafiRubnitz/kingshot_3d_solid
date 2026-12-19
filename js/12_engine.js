@@ -434,6 +434,7 @@ class GameEngine {
     const built = def.buildModel(this.lib);
     const p = this.worldMap.sampleCurve(dist, laneOffset);
     built.group.position.set(p.x, p.y, p.z);
+    built.group.scale.multiplyScalar(GameConfig.ENEMY_VISUAL_SCALE || 1);
     this.entityLayer.add(built.group);
 
     const origMats = [];
@@ -911,7 +912,7 @@ class GameEngine {
 
       // Enemy HP bar projection
       if (e.bar && (e.def.isBoss || e.hp < e.maxHp)) {
-        const sc = this.projectToScreen(e.x, e.y + (e.def.isBoss ? 4.2 : 2.1), e.z);
+        const sc = this.projectToScreen(e.x, e.y + (e.def.isBoss ? 4.2 : 2.1) * (GameConfig.ENEMY_VISUAL_SCALE || 1), e.z);
         if (sc.inFront) {
           e.bar.style.display = 'block';
           e.bar.style.left = `${sc.x}px`;

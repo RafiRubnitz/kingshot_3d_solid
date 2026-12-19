@@ -7,6 +7,7 @@ const GameConfig = Object.freeze({
   KING_BASE_SPEED: 15.5,
   KING_SPRINT_MULT: 1.75,
   KING_BASE_RANGE: 18.0,
+  ENEMY_VISUAL_SCALE: 1.25, // Rafi Dec 19: enemies a bit bigger on screen; hit radius and gameplay unchanged
   KING_DMG: 10,             // crossbow bolt damage (+4 per castle level); was 22 (+8), which held waves alone
   KING_FIRE_RATE: 0.6,      // seconds between bolts (was 0.42)
   INITIAL_COINS: 150,
