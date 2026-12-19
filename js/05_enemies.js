@@ -248,3 +248,24 @@ EnemyRegistry.register('boss', {
     return b;
   }
 });
+
+// Blender models (assets/models/enemy_<id>.glb) with named, animated parts.
+// The code-built models above stay as the fallback while a file loads or if it fails.
+['shield', 'soldier', 'runner', 'sapper', 'boss'].forEach(id => {
+  const def = EnemyRegistry.get(id);
+  const codeBuild = def.buildModel;
+  def.buildModel = function (lib) {
+    const entry = ModelLibrary.load(`enemy_${id}`);
+    if (!entry.scene) return codeBuild.call(this, lib);
+    const model = entry.scene.clone(true);
+    model.scale.setScalar(def.scale || 1);
+    const parts = {};
+    ['legL', 'legR', 'armL', 'armR', 'head', 'torso', 'fuse'].forEach(n => {
+      const o = model.getObjectByName(n);
+      if (o) parts[n] = o;
+    });
+    const group = new THREE.Group();
+    group.add(model);
+    return { group, parts };
+  };
+});

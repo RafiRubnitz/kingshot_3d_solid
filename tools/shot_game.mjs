@@ -21,6 +21,7 @@ if (mapIdx) { const id = await page.evaluate(i => MapRegistry.all()[+i].id, mapI
 await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); });
 await new Promise(r=>setTimeout(r,+waitMs));
 if (process.env.BUILD_TYPE) { const info = await page.evaluate((t)=>{ const e=window.__engine; if(!e) return 'no engine'; const pad=e.pads.find(p=>p.level===0) ; if(!pad) return 'no pad'; pad.type=t; pad.level=+(process_level=2); e.rebuildPadMesh(pad); e.king && e.king.group && e.king.group.position.set(pad.x+5,e.king.group.position.y,pad.z+5); return {x:pad.x,z:pad.z}; }, process.env.BUILD_TYPE).catch(e=>String(e)); console.log('built', JSON.stringify(info)); await new Promise(r=>setTimeout(r,2500)); }
+if (process.env.SPAWN) { await page.evaluate((process_env_pos) => { const e = window.__engine; const L = e.worldMap.totalLen; ['shield','soldier','runner','sapper','boss'].forEach((t, i) => e.spawnEnemy(t, L * (+process_env_pos) + i * 2.6, 0)); e.update(0.016); }, process.env.SPAWN); await new Promise(r=>setTimeout(r,1500)); }
 await page.screenshot({path: out+'_play.png'});
 console.log(JSON.stringify({errs}));
 await browser.close(); srv.close();
