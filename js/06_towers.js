@@ -782,16 +782,22 @@ TowerRegistry.register('barracks', {
   label: 'צריף אבירים',
   maxLevel: 3,
   buildModel(level, lib) {
-    const m = getTowerMats(lib);
-    const g = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 2.5), m.stonePlinth);
-    base.position.y = 0.22;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.55, 2.1), m.sandstone);
-    body.position.y = 1.22; body.castShadow = true;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.25, 4), lib.mat.allyBlue);
-    roof.position.y = 2.6; roof.rotation.y = Math.PI / 4; roof.castShadow = true;
-    g.add(base, body, roof);
-    return g;
+    const codeModel = () => {
+      const m = getTowerMats(lib);
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 2.5), m.stonePlinth);
+      base.position.y = 0.22;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.55, 2.1), m.sandstone);
+      body.position.y = 1.22; body.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.25, 4), lib.mat.allyBlue);
+      roof.position.y = 2.6; roof.rotation.y = Math.PI / 4; roof.castShadow = true;
+      g.add(base, body, roof);
+      return g;
+    };
+    // Blender model (assets/models/tower_barracks.glb); slightly bigger per level
+    return ModelLibrary.instance('tower_barracks', codeModel, (obj, holder, fromGlb) => {
+      if (fromGlb) obj.scale.setScalar(0.85 + level * 0.05);
+    });
   },
   updateBehavior(pad, dt, ctx) {
     const cap = pad.level * 2;
