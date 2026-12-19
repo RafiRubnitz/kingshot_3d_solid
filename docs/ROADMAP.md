@@ -1,0 +1,55 @@
+# Roadmap — from basic to top-tier
+
+Goal (Rafi, 2026-12-19): a game at the level of a polished commercial mobile tower defense. Biggest player-visible impact first.
+Size: **S** = one session, **M** = 2–3 sessions, **L** = a week of sessions. Each milestone has a quality bar: it is done only when the bar is met
+at the real game camera, on a phone-sized viewport, with `check_today` passing.
+
+## Gap audit (2026-12-19, today's map played headless)
+
+What separates us from a commercial TD today:
+1. **Art mismatch.** Characters are now polished KayKit models, but towers, castle and build pads are older code/Blender models; pads are flat green squares with numbers.
+2. **Sound.** All sound is synthesized beeps (`js/04_audio.js`); no music, no layered impacts.
+3. **Framing.** The camera centres on a big empty stone plateau; the fighting happens on the road at the screen edge.
+4. **No reason to come back.** Daily map exists, but no score, stars, streak, or result to share.
+5. **Shallow enemies.** Five types differ only in numbers; no abilities, no visual tells, no waves with a story.
+6. **UI/feedback.** HUD works but is generic; little feedback when building/upgrading (range preview, upgrade tiers, damage numbers); a text help bar instead of onboarding.
+7. **Performance unknown on real phones** with ~40 skinned characters + bloom.
+
+## Milestone 1 — One art style (L)
+- **1a Towers in KayKit style (M).** CC0 KayKit Medieval Hexagon pack (github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) has towers A/B/base, catapult tower, archery range, barracks, castle, in 4 team colours. Map each tower type to a model; 3 visible upgrade tiers (base → +parts → +banner/colour); muzzle/launch animation hooks.
+- **1b Castle + build pads (S).** KayKit castle; pads become stone foundations with a hologram of the tower you'd build, price on a small sign.
+- **1c Props (S).** Hexagon pack trees/rocks/fences/banners along the road, theme-tinted.
+- *Bar:* a screenshot looks like one game made by one artist; no code-built primitives left in view.
+
+## Milestone 2 — Sound and music (M)
+- CC0 music (calm prep loop + battle loop, crossfade on wave start) and CC0 SFX per tower, hit, death (bone rattle), meteor, freeze, coins, UI.
+- Source: Kenney audio packs or OpenGameArt CC0 — **needs a download host Rafi allows** (ask by exact name).
+- Mixer: master/music/SFX sliders, ducking on big impacts, max voices so 40 deaths don't clip.
+- *Bar:* sound on, eyes closed, you can tell what's happening.
+
+## Milestone 3 — Camera and battlefield (M)
+- Camera that frames the road and the fight (follow the king with look-ahead toward the nearest enemies), smooth zoom by wave, short camera moments for boss arrival and wave clear.
+- Rework the plateau: smaller, dressed (flags, stalls, torches), road passes close so towers sit next to the action.
+- *Bar:* at any moment in a wave, most enemies are on screen and the screen centre is never empty floor.
+
+## Milestone 4 — Daily loop and progression (M)
+- End-of-day result: stars (castle HP), time, gold left; streak; Wordle-style share text/image; best score per day stored locally.
+- Optional (later, needs Rafi): daily leaderboard via the existing Supabase project.
+- *Bar:* a player who wins today knows their score and has a reason to return tomorrow.
+
+## Milestone 5 — Enemy depth (M)
+- Use the KayKit clips already in the packs: mage raises fallen skeletons (Spawn_Ground clip), shield warrior blocks frontal arrows (Block clip), runner dodges, boss cheers and stomps (stun towers briefly), armoured/flying variants.
+- Wave designs with a theme and a telegraph (banner + sound) before special waves. Recalibrate per map after (BALANCE.md).
+- *Bar:* each enemy type asks for a different answer from the player.
+
+## Milestone 6 — UI, feedback and onboarding (M)
+- Range ring + DPS preview when standing on a pad; upgrade tier pips; floating damage numbers (optional toggle); clearer meteor/freeze cooldowns.
+- First-day onboarding in 3 short prompts instead of the help bar. Hebrew-first typography, consistent icon set.
+- *Bar:* a new player wins day 1 without reading anything.
+
+## Milestone 7 — Performance and phones (S–M)
+- Measure fps on a mid phone profile; instancing or shared skeleton updates for crowds, LOD (skip animation far away), texture atlas sizes, `?q=low` defaults on weak GPUs.
+- *Bar:* 50+ fps on a mid-range phone in the heaviest wave.
+
+## Later
+Tower specialisations at max level, more maps per theme, weather per map, hero skins, achievements, publishing (needs Rafi's yes per post/account).

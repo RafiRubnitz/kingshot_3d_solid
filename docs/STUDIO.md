@@ -1,0 +1,44 @@
+# Kingshot studio — start here
+
+Kingshot 3D is Rafi's tower-defense game (three.js r128, plain script files, served by GitHub Pages from `main`).
+Claude develops and runs it. **The repo is the only memory that survives between sessions**: read this file, then the one doc for your job.
+
+## Where things live
+
+| What | File |
+|---|---|
+| What to build next, in order, with a quality bar per milestone | [ROADMAP.md](ROADMAP.md) |
+| Rafi's decisions (never undo one without asking him) | [DECISIONS.md](DECISIONS.md) |
+| Code rules, file map, what may be touched | [../CONTRACT.md](../CONTRACT.md) |
+| 3D models: KayKit CC0 characters, Blender models, model format, fallbacks | [../ASSETS.md](../ASSETS.md) |
+| AI image→3D pipeline (free, CPU) and its licence caveat | [AI_ASSETS.md](AI_ASSETS.md) |
+| Look: lighting, sky, post pass, FX, quality knobs | [LOOK.md](LOOK.md) |
+| Difficulty model, per-map calibration, bot players | [BALANCE.md](BALANCE.md) |
+| Player improvement requests (Supabase) | [REQUESTS.md](REQUESTS.md) |
+
+Code: `js/01_config.js` numbers · `01b_maps.js` maps · `05_enemies.js` enemies · `06_towers.js` towers · `07_world.js` terrain ·
+`08_king.js` king · `09_scene.js` renderer/post · `11b_abilities.js` meteor/freeze · `11c_fx.js` effects · `12_engine.js` game loop.
+
+## Before every push (in this order)
+
+1. `sh tools/setup.sh` once per fresh container (Chromium + bpy), and `ln -sfn /opt/kstools/node_modules tools/node_modules` if the tools need it. Remove that symlink before committing.
+2. `node tools/shot_game.mjs . /tmp/chk 3000` → must print `{"errs":[]}`.
+3. `node tools/check_today.mjs .` → today's map with 3 bots. Expected: `nothing` and `single` LOSE in wave 1, `active` WIN. The `active` castle number is noisy (seen 8–250): compare ranges, not one run.
+4. Commit, then `git fetch origin main && git rebase origin/main` (other threads push too). If `index.html` conflicts, it is only `?v=` stamps: take either side.
+5. `sh tools/bump_version.sh` (cache-bust for phones), commit, push. Never `git stash pop` over someone else's `index.html`.
+6. Keep pushes small. Show Rafi a before/after picture from the real game camera (`SPAWN=0.3 node tools/shot_game.mjs . out`).
+
+## Seeing what you made (no screen needed)
+
+- `tools/shot_game.mjs` — the real game in headless Chromium, screenshots (`SPAWN`, `BUILD_TYPE`, map index arg).
+- `tools/clip_game.mjs` — close-up frames of enemies walking, getting hit, dying, inside the real game.
+- `tools/anim_strip.mjs` — every clip of a GLB as a row of frames (`side` for a side view).
+- `tools/studio.mjs` — any tower/enemy/GLB from 4 angles; can export a code model to GLB.
+
+## Working with Rafi
+
+- Hebrew, short, blunt. Say the plan and ask, **one question at a time**. Show assumptions so he can reject them.
+- He wants big leaps toward a top-tier game, not fiddling with small details.
+- Zero paid services. Free/CC0 assets and CPU-side tools only.
+- Push to `main` is allowed. Player requests are built only when Rafi picks them.
+- Network hosts this environment allows beyond GitHub/npm/PyPI are listed in [AI_ASSETS.md](AI_ASSETS.md). Ask Rafi for any new host by exact name (wildcards don't work).

@@ -1,0 +1,20 @@
+# Rafi's decisions
+
+One line each, newest at the bottom. These come from Rafi's own words; don't undo one without asking him. Add new ones as he makes them.
+
+- 2026-12-19 — Claude owns development and management of the game, and may push to `main`.
+- 2026-12-19 — GLTFLoader (and other three.js example loaders) allowed; models may come as GLB files.
+- 2026-12-19 — Keep tokens and usage lean.
+- 2026-12-19 — One map per day (like Wordle), picked by the player's local date, cycling through all maps. No map list.
+- 2026-12-19 — No start screen: the game opens straight into today's battle.
+- 2026-12-19 — Difficulty: doing nothing must lose in wave 1; levers are build, upgrade (range is part of the level) and placement; upgrading must be worth it.
+- 2026-12-19 — Difficulty is calibrated per map; that is the standard from now on.
+- 2026-12-19 — Player activity comes from king abilities only: an aimed meteor and a 1-second freeze (stop only, no slow). No heal. No coin pickup (he found it obsessive).
+- 2026-12-19 — Current difficulty is "fine for now": don't make it harder unless he asks.
+- 2026-12-19 — Players can send improvement requests from the game (Supabase); none is built unless Rafi picks it.
+- 2026-12-19 — Claude is also responsible for publishing the game; public posts and new accounts need his yes. Publishing waits until the game is at a high level.
+- 2026-12-19 — Priorities: graphics and a sound difficulty algorithm come first.
+- 2026-12-19 — Zero paid services (no paid GPU, no payment methods). Free / CC0 assets and CPU tools only.
+- 2026-12-19 — Enemies drawn 25% bigger (looks only). Replace assets gradually.
+- 2026-12-19 — Don't tune small details for him; aim for big leaps toward a top-tier game ("משחק ברמה מטורפת"), with the repo as the place where work state lives.
+- 2026-12-19 — Characters are CC0 KayKit (skeleton enemies, knight king with crown and purple cape). Open question to him: skeletons or human enemies.
