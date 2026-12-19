@@ -208,7 +208,7 @@ class WorldMap {
       const s = 0.7 + rnd() * 0.8;
       bushes.push({ x, y: this.getHeightAt(x, z) + s * 0.25, z, ry: rnd() * 6.3, sx: s * (1 + rnd() * 0.5), sy: s * 0.75, sz: s * (1 + rnd() * 0.4) });
     }
-    place(new THREE.IcosahedronGeometry(1, 1), flat(), bushes, true, mix('#3f7d3a', 0.72));
+    place(new THREE.IcosahedronGeometry(1, 1), flat(), bushes, true, this.foliage.mid.clone().multiplyScalar(0.85));
 
     // Grass tufts (valley + plateau rim), no shadows
     const tuftGeo = (() => {
@@ -239,7 +239,7 @@ class WorldMap {
       const s = 0.6 + rnd() * 0.6;
       tufts.push({ x, y, z, ry: rnd() * 6.3, sx: s, sy: s * (0.8 + rnd() * 0.5), sz: s });
     }
-    place(tuftGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), tufts, false, mix('#6fae4a', 0.6));
+    place(tuftGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), tufts, false, this.foliage.kind === 'green' ? mix('#6fae4a', 0.6) : base.clone().lerp(this.foliage.mid, 0.5).offsetHSL(0, 0, 0.06));
 
     // Road-edge stones: a loose border on both sides of the path
     const edge = [];
@@ -308,7 +308,56 @@ class WorldMap {
     return mesh;
   }
 
+  // Foliage colors per map theme: green maps keep the classic look; snow gets frosted pines,
+  // desert/rock/dark maps get muted leaves pulled toward the ground color.
+  themeFoliage() {
+    const theme = WorldLayout.theme;
+    const orig = { deep: '#2d6a1e', mid: '#4c9a2a', top: '#74c425' };
+    const out = {};
+    for (const k in orig) out[k] = new THREE.Color(orig[k]);
+    if (!theme || theme.isClassic || !theme.valleyColor) return { ...out, kind: 'green' };
+    const v = new THREE.Color(theme.valleyColor), hsl = {};
+    v.getHSL(hsl);
+    let kind;
+    if (hsl.l > 0.7 && hsl.s < 0.5) kind = 'snow';
+    else if (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.25) kind = 'green';
+    else if (hsl.l < 0.25) kind = 'dark';
+    else if (hsl.h < 0.14 && hsl.s > 0.3) kind = 'dry';
+    else kind = 'muted';
+    if (kind === 'snow') {
+      out.deep.set('#24503a'); out.mid.set('#3d6e52').lerp(new THREE.Color('#e8f1f6'), 0.25);
+      out.top.set('#eef5f9');
+    } else if (kind === 'dry') {
+      out.deep.set('#5d5a24'); out.mid.set('#7f7a30'); out.top.set('#a39a45');
+      for (const k of ['deep', 'mid', 'top']) out[k].lerp(v, 0.2);
+    } else if (kind === 'dark') {
+      for (const k of ['deep', 'mid', 'top']) out[k].lerp(v, 0.45).offsetHSL(0, -0.15, -0.08);
+    } else if (kind === 'muted') {
+      for (const k of ['deep', 'mid', 'top']) out[k].lerp(v, 0.4).offsetHSL(0, -0.1, 0);
+    }
+    return { ...out, kind };
+  }
+
   buildEnvironment() {
+    this.foliage = this.themeFoliage();
+    if (!WorldMap.grayLeafTex) {   // neutral leaf texture so theme colors aren't multiplied by green
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#d0d0d0'; ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 650; i++) {
+        const q = Math.random();
+        ctx.fillStyle = q > 0.65 ? '#ffffff' : (q > 0.3 ? '#a8a8a8' : '#7a7a7a');
+        ctx.globalAlpha = 0.35 + Math.random() * 0.4;
+        ctx.beginPath(); ctx.arc(Math.random() * 128, Math.random() * 128, 1.5 + Math.random() * 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 1.5);
+      WorldMap.grayLeafTex = t;
+    }
+    const leafMat = c => { const m = this.lib.mat.treeLeafMid.clone(); m.map = WorldMap.grayLeafTex; m.color.copy(c); return m; };
+    const leaf = this.foliage.kind === 'green' && !(WorldLayout.theme && !WorldLayout.theme.isClassic)
+      ? { deep: this.lib.mat.treeLeafDeep, mid: this.lib.mat.treeLeafMid, top: this.lib.mat.treeLeafTop }
+      : { deep: leafMat(this.foliage.deep), mid: leafMat(this.foliage.mid), top: leafMat(this.foliage.top) };
     const w = WorldLayout.halfW * 2 + 28;
     const d = WorldLayout.halfD * 2 + 28;
     const theme = WorldLayout.theme;
@@ -456,22 +505,22 @@ class WorldMap {
       // Lush, layered deciduous canopy clusters
       const clusters = [
         // Deep lower skirt (shadow)
-        { p: [-0.95, 2.65, 0.25], r: 0.92, m: mat.treeLeafDeep },
-        { p: [0.9, 2.6, -0.35], r: 0.9, m: mat.treeLeafDeep },
-        { p: [0.15, 2.55, 0.95], r: 0.86, m: mat.treeLeafDeep },
-        { p: [-0.25, 2.6, -0.95], r: 0.88, m: mat.treeLeafDeep },
+        { p: [-0.95, 2.65, 0.25], r: 0.92, m: leaf.deep },
+        { p: [0.9, 2.6, -0.35], r: 0.9, m: leaf.deep },
+        { p: [0.15, 2.55, 0.95], r: 0.86, m: leaf.deep },
+        { p: [-0.25, 2.6, -0.95], r: 0.88, m: leaf.deep },
         // Mid dense foliage puffs
-        { p: [-1.15, 3.35, -0.35], r: 0.96, m: mat.treeLeafMid },
-        { p: [1.12, 3.3, 0.42], r: 0.95, m: mat.treeLeafMid },
-        { p: [0.42, 3.45, -0.98], r: 0.94, m: mat.treeLeafMid },
-        { p: [-0.52, 3.4, 0.95], r: 0.92, m: mat.treeLeafMid },
-        { p: [0.0, 3.55, 0.0], r: 1.15, m: mat.treeLeafMid },
+        { p: [-1.15, 3.35, -0.35], r: 0.96, m: leaf.mid },
+        { p: [1.12, 3.3, 0.42], r: 0.95, m: leaf.mid },
+        { p: [0.42, 3.45, -0.98], r: 0.94, m: leaf.mid },
+        { p: [-0.52, 3.4, 0.95], r: 0.92, m: leaf.mid },
+        { p: [0.0, 3.55, 0.0], r: 1.15, m: leaf.mid },
         // Sunlit upper crown puffs
-        { p: [-0.55, 4.15, 0.35], r: 0.88, m: mat.treeLeafTop },
-        { p: [0.58, 4.1, -0.25], r: 0.86, m: mat.treeLeafTop },
-        { p: [0.08, 4.2, -0.58], r: 0.82, m: mat.treeLeafTop },
-        { p: [-0.12, 4.18, 0.55], r: 0.82, m: mat.treeLeafTop },
-        { p: [0.0, 4.6, 0.0], r: 0.92, m: mat.treeLeafTop }
+        { p: [-0.55, 4.15, 0.35], r: 0.88, m: leaf.top },
+        { p: [0.58, 4.1, -0.25], r: 0.86, m: leaf.top },
+        { p: [0.08, 4.2, -0.58], r: 0.82, m: leaf.top },
+        { p: [-0.12, 4.18, 0.55], r: 0.82, m: leaf.top },
+        { p: [0.0, 4.6, 0.0], r: 0.92, m: leaf.top }
       ];
 
       for (let i = 0; i < clusters.length; i++) {
