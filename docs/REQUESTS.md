@@ -6,6 +6,8 @@ Players send ideas with the "💡 בקש שיפור למשחק" button (start, p
 - **Columns:** `id`, `created_at`, `text` (3–1000 chars), `name` (optional, ≤60), `map_id` (the map's name when sent), `status` (`new` / `planned` / `done` / `rejected`).
 - **Security:** the publishable key in the game can only INSERT with `status = 'new'`. Players can't read, change or delete anything (row level security, tested Dec 19 2026). Client-side limit: 1 request a minute, 5 a day per browser.
 
+**Rule (Rafi, Dec 19 2026): requests are never implemented automatically. Rafi alone decides what gets built.** Read them, bring him a short summary with a suggestion, and build only what he approves.
+
 ## Reading and handling requests (Supabase connector, `execute_sql` on project `upyoqgwlpxrhevsrqeul`)
 
 New requests, oldest first:

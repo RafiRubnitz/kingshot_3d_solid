@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kingshot 3D — מהדורת SOLID ×3</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=202612191808" />
+    <link rel="stylesheet" href="css/style.css?v=202612191828" />
 </head>
 <body>
   <div id="game-wrap">
@@ -85,15 +85,15 @@
         <div class="tag-3d">SOLID ARCHITECTURE • מפה ×3</div>
         <h1>מגן הממלכה 3D</h1>
         <p class="subtitle">
-          בחר שדה קרב, הובל את המלך בחופשיות על פני המפה ×3 ובנה מגדלי הגנה כדי לעצור את צבא האויבים!
+          כל יום מפה חדשה. הובל את המלך בחופשיות על פני המפה ×3 ובנה מגדלי הגנה כדי לעצור את צבא האויבים!
         </p>
         <div class="enemy-showcase" id="title-enemies"></div>
         <div class="map-picker-section">
           <div class="map-picker-header">
-            <span>🗺️ המפה של היום (אחת מתוך <span id="map-count-badge">10</span>, מתחלפת כל יום)</span>
+            <span>🗺️ המפה של היום: <b id="today-map-name"></b></span>
             <span id="selected-map-diff" class="map-diff-pill">רגיל</span>
           </div>
-          <div id="map-grid" class="map-grid"></div>
+          <div id="map-grid" class="map-grid" style="display:none"></div>
           <div id="selected-map-desc" class="map-desc"></div>
         </div>
         <button id="start-btn" class="primary-btn">התחל קרב! ⚔️</button>
@@ -122,7 +122,7 @@
         <p class="subtitle">הממלכה ממתינה לפקודות שלך.</p>
         <button id="resume-btn" class="primary-btn">המשך לשחק</button>
         <button id="restart-pause-btn" class="secondary-btn">התחל מחדש</button>
-        <button id="change-map-pause-btn" class="secondary-btn">החלף מפה 🗺️</button>
+        <button id="change-map-pause-btn" class="secondary-btn" style="display:none">החלף מפה 🗺️</button>
         <button type="button" class="feedback-open-btn">💡 בקש שיפור למשחק</button>
       </div>
     </div>
@@ -149,7 +149,7 @@
         </div>
         <button id="endless-btn" class="secondary-btn" style="display:none;">המשך למצב אינסופי 🔥</button>
         <button id="restart-btn" class="primary-btn">שחק שוב 🔄</button>
-        <button id="change-map-end-btn" class="secondary-btn">החלף מפה 🗺️</button>
+        <button id="change-map-end-btn" class="secondary-btn" style="display:none">החלף מפה 🗺️</button>
         <button type="button" class="feedback-open-btn">💡 בקש שיפור למשחק</button>
       </div>
     </div>
@@ -176,21 +176,21 @@
     </div>
   </div>
 
-    <script src="js/01_config.js?v=202612191808"></script>
-  <script src="js/02_registry.js?v=202612191808"></script>
-  <script src="js/01b_maps.js?v=202612191808"></script>
-  <script src="js/vendor/GLTFLoader.js?v=202612191808"></script>
-  <script src="js/03_materials.js?v=202612191808"></script>
-  <script src="js/03b_models.js?v=202612191808"></script>
-  <script src="js/04_audio.js?v=202612191808"></script>
-  <script src="js/05_enemies.js?v=202612191808"></script>
-  <script src="js/06_towers.js?v=202612191808"></script>
-  <script src="js/07_world.js?v=202612191808"></script>
-  <script src="js/08_king.js?v=202612191808"></script>
-  <script src="js/09_scene.js?v=202612191808"></script>
-  <script src="js/10_input.js?v=202612191808"></script>
-  <script src="js/11_minimap.js?v=202612191808"></script>
-  <script src="js/12_engine.js?v=202612191808"></script>
-  <script src="js/13_feedback.js?v=202612191808"></script>
+    <script src="js/01_config.js?v=202612191828"></script>
+  <script src="js/02_registry.js?v=202612191828"></script>
+  <script src="js/01b_maps.js?v=202612191828"></script>
+  <script src="js/vendor/GLTFLoader.js?v=202612191828"></script>
+  <script src="js/03_materials.js?v=202612191828"></script>
+  <script src="js/03b_models.js?v=202612191828"></script>
+  <script src="js/04_audio.js?v=202612191828"></script>
+  <script src="js/05_enemies.js?v=202612191828"></script>
+  <script src="js/06_towers.js?v=202612191828"></script>
+  <script src="js/07_world.js?v=202612191828"></script>
+  <script src="js/08_king.js?v=202612191828"></script>
+  <script src="js/09_scene.js?v=202612191828"></script>
+  <script src="js/10_input.js?v=202612191828"></script>
+  <script src="js/11_minimap.js?v=202612191828"></script>
+  <script src="js/12_engine.js?v=202612191828"></script>
+  <script src="js/13_feedback.js?v=202612191828"></script>
 </body>
 </html>

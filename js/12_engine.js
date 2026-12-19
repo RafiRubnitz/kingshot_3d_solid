@@ -123,6 +123,8 @@ class GameEngine {
     const def = MapRegistry.get(this.selectedMapId);
     const badge = document.getElementById('map-name-badge');
     if (badge) badge.textContent = def.name;
+    const today = document.getElementById('today-map-name');
+    if (today) today.textContent = def.name;
     const descEl = document.getElementById('selected-map-desc');
     if (descEl) descEl.textContent = def.description || '';
     const diffEl = document.getElementById('selected-map-diff');
