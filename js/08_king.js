@@ -61,6 +61,7 @@ class KingActor {
       model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       this.mesh.children.slice().forEach(c => this.mesh.remove(c));
       this.mesh.add(model);
+      this.dressAsKing(model);
       this.cape = new THREE.Object3D(); this.xbow = new THREE.Object3D();   // the engine still nudges these
       const mixer = new THREE.AnimationMixer(model);
       const clip = n => e.animations.find(a => a.name === n);
@@ -80,6 +81,47 @@ class KingActor {
     const fallback = () => { const entry = ModelLibrary.load('king'); if (entry.scene || entry.failed) swap(entry); else entry.waiters.push(swap); };
     if (kk.scene) tryKK(); else if (kk.failed) fallback();
     else kk.waiters.push(e => { if (!rigged(e)) fallback(); });
+  }
+
+  // Gold crown on the head bone and a royal purple cape, so he reads as the king from the game camera.
+  dressAsKing(model) {
+    model.updateMatrixWorld(true);
+    const headBone = model.getObjectByName('head');
+    const headMesh = model.getObjectByName('Knight_Head');
+    model.traverse(o => {
+      if (o.isMesh && /Cape/i.test(o.name)) {
+        o.material = new THREE.MeshStandardMaterial({ color: '#6d28d9', roughness: 0.55, skinning: !!o.isSkinnedMesh });
+      }
+    });
+    if (!headBone) return;
+    let top = 0.9, radius = 0.32;
+    const geo = headMesh && (headMesh.geometry || (headMesh.children[0] && headMesh.children[0].geometry));
+    if (geo) {
+      geo.computeBoundingBox(); const b = geo.boundingBox;
+      top = b.max.y; radius = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.36;
+    }
+    const gold = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.6, roughness: 0.3, emissive: '#7c5800', emissiveIntensity: 0.35 });
+    const ruby = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.25, emissive: '#5a0000', emissiveIntensity: 0.4 });
+    const crown = new THREE.Group();
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.04, radius * 0.45, 16, 1, true), gold);
+    band.material.side = THREE.DoubleSide; crown.add(band);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.2, radius * 0.55, 4), gold);
+      spike.position.set(Math.sin(a) * radius, radius * 0.45, Math.cos(a) * radius); crown.add(spike);
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.1, 8, 6), i % 2 ? gold : ruby);
+      gem.position.set(Math.sin(a) * radius * 1.02, radius * 0.75, Math.cos(a) * radius * 1.02); crown.add(gem);
+    }
+    // place on top of the head in model space, then hand it to the head bone so it follows every animation
+    const headWorld = new THREE.Matrix4().copy(headBone.matrixWorld);
+    const modelInv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+    const pos = new THREE.Vector3(0, top - radius * 0.05, 0);
+    crown.position.copy(pos);
+    crown.updateMatrix();
+    const local = new THREE.Matrix4().copy(headWorld).premultiply(modelInv).invert().multiply(crown.matrix);
+    local.decompose(crown.position, crown.quaternion, crown.scale);
+    crown.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    headBone.add(crown);
   }
 
   // Blend Idle↔Run by movement, speed up the run when sprinting, layer Shoot on the upper body.
