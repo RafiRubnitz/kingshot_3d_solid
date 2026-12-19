@@ -701,11 +701,11 @@ class GameEngine {
     this.king.recoil = Math.max(0, this.king.recoil - dt * 5);
     const kTarget = this.findNearestEnemy(this.king.x, this.king.z, GameConfig.KING_BASE_RANGE + this.castleLevel * 2, false);
     if (kTarget && this.king.shootCd <= 0) {
-      this.king.shootCd = 0.42;
+      this.king.shootCd = GameConfig.KING_FIRE_RATE;
       this.king.recoil = 0.25;
       this.spawnProjectile({
         kind: 'bolt', x: this.king.x, y: this.king.y + 1.35, z: this.king.z,
-        target: kTarget, speed: 42, dmg: 22 + this.castleLevel * 8,
+        target: kTarget, speed: 42, dmg: GameConfig.KING_DMG + this.castleLevel * 4,
         colorMat: this.lib.mat.arrowWhite
       });
       this.audio.shoot(false);

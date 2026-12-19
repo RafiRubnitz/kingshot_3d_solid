@@ -72,12 +72,10 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
       }
     };
     const stats = { meteor: 0, freeze: 0 }; let meteorReadyFor = 0;
-    const far = e.worldMap.clampWalkable(-1e4, -1e4);
-    e.king.x = far.x; e.king.z = far.z;
+    // The king stays at his start spot and his crossbow fires, like a player who doesn't walk around.
     const log = []; const hpAtWave = []; const goldAtWave = [];
     const dt = 0.05; let t = 0; let lastWave = 0;
     while (t < 2000 && e.state === 'playing') {
-      e.king.shootCd = 1e9;
       buy();
       if (strategy === 'active') useAbilities();
       e.update(dt); t += dt;

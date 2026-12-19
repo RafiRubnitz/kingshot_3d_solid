@@ -104,6 +104,10 @@ The simulator has randomness (lanes and speeds), so one run can land ±20% away.
 
 ## Tools
 
+**After every update (Rafi, Dec 19 2026):** run `node tools/check_today.mjs .` only. It plays today's map with the real game code and prints one line per bot (nothing / single / active). Keep it cheap: no screenshots, no logs. Run the full calibration only when balance changes on purpose.
+
+The bots play the real game code (`GameEngine.update`) headless and fast, with the king standing at his start spot and firing. Until Dec 19 2026 the bots switched the king's crossbow off, and the crossbow alone could hold waves (22 dmg every 0.42 s). That's why Rafi saw a map that the bots said was hard. The crossbow is now `KING_DMG` 10 (+4 per castle level) every `KING_FIRE_RATE` 0.6 s. The per-map table above was calibrated before this change, so it is approximate.
+
 - `node tools/sim_balance.mjs . <mapIndex> [--table]` plays a map with four players: does nothing, one tower only, efficient (greedy by power per gold), and active (efficient + abilities). Prints castle HP per wave, gold per wave and what was bought.
 - `node tools/calibrate.mjs . [mapIndex ...]` finds `hpMult` per map (about 2 minutes per map).
 - Map indexes follow the map list order: 0 classic, 1 frost peaks, 2 desert dunes, 3 volcano ridge, 4 emerald valley, 5 crystal canyon, 6 iron harbor, 7 autumn highlands, 8 twin bridges, 9 shadow citadel.

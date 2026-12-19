@@ -7,6 +7,8 @@ const GameConfig = Object.freeze({
   KING_BASE_SPEED: 15.5,
   KING_SPRINT_MULT: 1.75,
   KING_BASE_RANGE: 18.0,
+  KING_DMG: 10,             // crossbow bolt damage (+4 per castle level); was 22 (+8), which held waves alone
+  KING_FIRE_RATE: 0.6,      // seconds between bolts (was 0.42)
   INITIAL_COINS: 150,
   // Economy difficulty knobs (1 = original balance). Tune here.
   ECONOMY: Object.freeze({
