@@ -26,6 +26,11 @@ const GameConfig = Object.freeze({
     // Each map's own enemy HP multiplier is the map's `hpMult` (js/01b_maps.js), set by
     // tools/calibrate.mjs so an efficient player ends each map with a set share of castle HP.
   }),
+  // King abilities (buttons / keys 1 and 2). See docs/BALANCE.md.
+  ABILITIES: Object.freeze({
+    meteor: { cooldown: 20, delay: 0.7, radius: 6, dmgHpMult: 1.0, edgeDmg: 0.5 }, // aimed by tap/click; dmg = 1x a shield's HP this wave at the centre
+    freeze: { cooldown: 30, freeze: 1.0 }                                           // every enemy stops for 1 second
+  }),
   CASTLE_BASE_HP: 250,
   BEST_KEY: 'kingshot_solid_best_wave',
   ASSETS: {

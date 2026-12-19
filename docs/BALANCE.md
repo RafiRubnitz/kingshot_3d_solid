@@ -16,7 +16,9 @@ All numbers live in `js/01_config.js` (`GameConfig.ECONOMY`, `GameConfig.DIFFICU
 - **Build** a new tower on an empty pad: costs `pad.costs[0] * BUILD_COST_MULT`.
 - **Upgrade** a tower one level (damage, fire rate and range all grow): `pad.costs[level] * UPGRADE_COST_MULT`.
 - **Where:** each pad's position decides how much of the road its range covers. Some pads cover nothing until a higher level (range grows per level).
-- The king's own crossbow, barracks, barricade and castle upgrade also help; the model below ignores them, so real play is a little easier than the simulator.
+- **King abilities (Dec 19, Rafi):** ☄️ meteor, aimed by the player (button or key 1, then tap the map): lands after 0.7 s, radius 6, centre damage = 1x a shield's HP for this wave, 50% at the edge, every 20 s. ❄️ freeze (button or key 2): every enemy stops for 1 s, every 30 s. Numbers in `GameConfig.ABILITIES`. There is no heal (Rafi said no).
+- Calibration assumes a player who uses the abilities (the `active` strategy). A player who never uses them loses on every map.
+- The king's own crossbow, barracks, barricade and castle upgrade also help; the simulator ignores them, so real play is a little easier. 
 
 ## Tower power model
 
@@ -69,7 +71,7 @@ Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has
 **Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
 
 Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.
-Each map has its own `hpMult`, found by `tools/calibrate.mjs`: it searches the value at which the efficient player ends with this share of castle HP:
+Each map has its own `hpMult`, found by `tools/calibrate.mjs`: it searches the value at which the active player (efficient builds + abilities) ends with this share of castle HP:
 
 | Label | Castle HP left for the efficient player |
 |---|---|
@@ -79,27 +81,29 @@ Each map has its own `hpMult`, found by `tools/calibrate.mjs`: it searches the v
 | קשה | 25% |
 | אפי | 12% |
 
-Calibrated Dec 19 2026 (one verification game each; nothing = no builds, single = one tower only):
+Calibrated Dec 19 2026 with abilities (one verification game each; nothing = no builds, single = one tower only). See git history for the earlier table without abilities:
 
-| # | Map | Label | hpMult | Efficient | One tower | Nothing |
+| # | Map | Label | hpMult | Active player | One tower | Nothing |
 |---|---|---|---|---|---|---|
-| 0 | הממלכה הקלאסית | רגיל | 0.95 | win 208/250 | lose w5 | lose w2 |
-| 1 | פסגות הכפור | בינוני | 1.22 | win 41/250 | lose w1 | lose w1 |
-| 2 | דיונות המדבר | בינוני | 1.61 | win 101/250 | lose w1 | lose w1 |
-| 3 | רכס הלבה | קשה | 1.75 | win 13/250 | lose w4 | lose w1 |
-| 4 | עמק הברקת | קל | 0.89 | win 222/250 | lose w6 | lose w1 |
-| 5 | קניון הגבישים | בינוני | 1.48 | win 36/250 | lose w3 | lose w1 |
-| 6 | נמל הברזל | קשה | 1.68 | win 87/250 | lose w4 | lose w1 |
-| 7 | רמות השלכת | קל | 1.29 | win 97/250 | lose w7 | lose w1 |
-| 8 | הגשרים התאומים | קשה | 1.29 | win 3/250 | lose w5 | lose w1 |
-| 9 | מצודת הצללים | אפי | 0.89 | win 199/250 | lose w6 | lose w3 |
+| 0 | הממלכה הקלאסית | רגיל | 2.14 | win 171/250 | lose w1 | lose w1 |
+| 1 | פסגות הכפור | בינוני | 2.14 | win 97/250 | lose w1 | lose w1 |
+| 2 | דיונות המדבר | בינוני | 3.38 | win 46/250 | lose w1 | lose w1 |
+| 3 | רכס הלבה | קשה | 3.61 | win 148/250 | lose w1 | lose w1 |
+| 4 | עמק הברקת | קל | 3.16 | win 122/250 | lose w1 | lose w1 |
+| 5 | קניון הגבישים | בינוני | 2.9 | lose w9 at 3.16, lowered by hand | lose w1 | lose w1 |
+| 6 | נמל הברזל | קשה | 3.38 | win 148/250 | lose w1 | lose w1 |
+| 7 | רמות השלכת | קל | 1.69 | win 250/250 | lose w5 | lose w1 |
+| 8 | הגשרים התאומים | קשה | 3.16 | win 41/250 | lose w1 | lose w1 |
+| 9 | מצודת הצללים | אפי | 1.81 | win 46/250 | lose w2 | lose w1 |
 
-Open issues: on classic and shadow citadel the starting towers can survive wave 1 in some runs; shadow citadel's result swings between a clean win and a loss, so its label doesn't really hold yet.
+The active player's meteor waits 1.5 s after it is ready and misses its aim point by up to 2.5 units, to act like a person.
+
+Open issues: results still swing a lot between runs (one game per value), so labels are approximate; a few maps' end result is far from their label's target.
 
 The simulator has randomness (lanes and speeds), so one run can land ±20% away. Re-run calibration after changing any tower, wave, economy or pad position.
 
 ## Tools
 
-- `node tools/sim_balance.mjs . <mapIndex> [--table]` plays a map with three players: does nothing, one tower only, efficient (greedy by power per gold). Prints castle HP per wave, gold per wave and what was bought.
+- `node tools/sim_balance.mjs . <mapIndex> [--table]` plays a map with four players: does nothing, one tower only, efficient (greedy by power per gold), and active (efficient + abilities). Prints castle HP per wave, gold per wave and what was bought.
 - `node tools/calibrate.mjs . [mapIndex ...]` finds `hpMult` per map (about 2 minutes per map).
 - Map indexes follow the map list order: 0 classic, 1 frost peaks, 2 desert dunes, 3 volcano ridge, 4 emerald valley, 5 crystal canyon, 6 iron harbor, 7 autumn highlands, 8 twin bridges, 9 shadow citadel.

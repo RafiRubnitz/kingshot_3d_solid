@@ -14,7 +14,7 @@ export async function openSim(repo) {
   return { browser, srv, port: srv.address().port, close: async () => { await browser.close(); srv.close(); } };
 }
 
-// strategy: 'nothing' | 'single' | 'greedy'. hpMult: overrides the map's hpMult when given.
+// strategy: 'nothing' | 'single' | 'greedy' | 'active' (greedy + uses the king's abilities). hpMult: overrides the map's hpMult when given.
 export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false }) {
   const page = await sim.browser.newPage();
   await page.setRequestInterception(true);
@@ -53,6 +53,25 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
       else a = actions().sort((x, y) => y.value - x.value)[0];
       if (a && e.coins >= a.cost) { e.coins -= a.cost; a.p.level += 1; e.rebuildPadMesh(a.p); log.push(`w${e.waveIndex + 1}:${a.p.id}->L${a.p.level}`); }
     };
+    // A reasonable active player (dt below is the loop's step): aims the meteor at the biggest cluster (6+ enemies, or any boss);
+    // freezes when 8+ enemies are on the last third of the road or a boss is close.
+    const MR = GameConfig.ABILITIES.meteor.radius, L = e.worldMap.totalLen;
+    const useAbilities = () => {
+      const alive = e.enemies.filter(x => !x.dead);
+      if (!alive.length) return;
+      // human-ish: waits ~1.5 s after the meteor is ready, and misses the aim point by up to 2.5 units
+      if (e.abilities.ready('meteor')) meteorReadyFor += dt; else meteorReadyFor = 0;
+      if (e.abilities.ready('meteor') && meteorReadyFor >= 1.5) {
+        let best = null, bestN = 0;
+        for (const a of alive) { const n = alive.filter(b => Math.hypot(a.x - b.x, a.z - b.z) <= MR * 0.7).length + (a.def.isBoss ? 5 : 0); if (n > bestN) { bestN = n; best = a; } }
+        if (best && bestN >= 6) { const a = Math.random() * Math.PI * 2, r = Math.random() * 2.5; e.abilities.castMeteorAt(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r); stats.meteor++; }
+      }
+      if (e.abilities.ready('freeze')) {
+        const near = alive.filter(x => x.dist > L * 0.65).length, boss = alive.some(x => x.def.isBoss && x.dist > L * 0.6);
+        if (near >= 8 || boss) { e.abilities.castFreeze(); stats.freeze++; }
+      }
+    };
+    const stats = { meteor: 0, freeze: 0 }; let meteorReadyFor = 0;
     const far = e.worldMap.clampWalkable(-1e4, -1e4);
     e.king.x = far.x; e.king.z = far.z;
     const log = []; const hpAtWave = []; const goldAtWave = [];
@@ -60,14 +79,15 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
     while (t < 2000 && e.state === 'playing') {
       e.king.shootCd = 1e9;
       buy();
+      if (strategy === 'active') useAbilities();
       e.update(dt); t += dt;
       if (e.waveIndex > lastWave) { hpAtWave.push(Math.round(e.castleHp)); goldAtWave.push(e.totalGold); lastWave = e.waveIndex; }
     }
     const m = MapRegistry.get(e.selectedMapId);
     const maxPower = Math.round(e.pads.filter(p => TOWER_STATS[p.type]).reduce((s, p) => s + power(p, p.maxLevel), 0));
-    return { map: `${m.name} / ${m.difficulty} x${(e._mapPowerMult || 1).toFixed(2)}`, state: e.state, wave: e.state === 'victory' ? WAVES.length : e.waveIndex + 1,
+    return { map: `${m.name} / ${m.difficulty} hpMult ${MapRegistry.get(e.selectedMapId).hpMult}`, state: e.state, wave: e.state === 'victory' ? WAVES.length : e.waveIndex + 1,
       castle: Math.round(e.castleHp), hpAtWave, goldAtWave, log, table, maxPower,
-      finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
+      abilityUses: stats, finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
   }, strategy, wantTable, hpMult);
   await page.close();
   res.errs = errs;

@@ -39,7 +39,7 @@ MapRegistry.register('classic_kingdom', {
   name: 'הממלכה הקלאסית',
   description: 'מפת הבסיס הקלאסית — עמק ירוק, רמת טירה מרכזית וכביש מתפתל.',
   difficulty: 'רגיל',
-  hpMult: 0.95,
+  hpMult: 2.14,
   theme: {
     valleyColor: '#1f8641',
     plateauColor: '#26a84f',
@@ -82,7 +82,7 @@ MapRegistry.register('map_01_frost_peaks', {
   "name": "פסגות הכפור",
   "description": "מעבר הרים מושלג עם פיתול כפול רחב ועמדות ארטילריה גבוהות.",
   "difficulty": "בינוני",
-  "hpMult": 1.22,
+  "hpMult": 2.14,
   "theme": {
     "valleyColor": "#c9dce8",
     "plateauColor": "#e6f2f8",
@@ -293,7 +293,7 @@ MapRegistry.register('map_02_desert_dunes', {
   "name": "דיונות המדבר",
   "description": "מסלול נחש ארוך במדבר פתוח המותאם לירי טווח רחוק ותותחים.",
   "difficulty": "בינוני",
-  "hpMult": 1.61,
+  "hpMult": 3.38,
   "theme": {
     "valleyColor": "#d9b378",
     "plateauColor": "#c99754",
@@ -524,7 +524,7 @@ MapRegistry.register('map_03_volcano_ridge', {
   "name": "רכס הלבה",
   "description": "ערוץ בזלת מסוכן עם סיבובים חדים ודרישה לשילוב קסם וארטילריה.",
   "difficulty": "קשה",
-  "hpMult": 1.75,
+  "hpMult": 3.61,
   "theme": {
     "valleyColor": "#3b2c2a",
     "plateauColor": "#543b37",
@@ -783,7 +783,7 @@ MapRegistry.register('map_04_emerald_valley', {
   "name": "עמק הברקת",
   "description": "יער עתיק וירוק עם דרך ארוכה ומפותלת המאפשרת שליטה היקפית.",
   "difficulty": "קל",
-  "hpMult": 0.89,
+  "hpMult": 3.16,
   "theme": {
     "valleyColor": "#3e7045",
     "plateauColor": "#538c5a",
@@ -1014,7 +1014,7 @@ MapRegistry.register('map_05_crystal_canyon', {
   "name": "קניון הגבישים",
   "description": "מעבר צר זרוע גבישים זוהרים — אידיאלי למגדלי קסם וכפור.",
   "difficulty": "בינוני",
-  "hpMult": 1.48,
+  "hpMult": 2.9,
   "theme": {
     "valleyColor": "#36456b",
     "plateauColor": "#4f6294",
@@ -1229,7 +1229,7 @@ MapRegistry.register('map_06_iron_harbor', {
   "name": "נמל הברזל",
   "description": "מזח אבן תעשייתי עם קו ירי ישר ומהיר במיוחד בחזית הדרומית.",
   "difficulty": "קשה",
-  "hpMult": 1.68,
+  "hpMult": 3.38,
   "theme": {
     "valleyColor": "#455a64",
     "plateauColor": "#607d8b",
@@ -1444,7 +1444,7 @@ MapRegistry.register('map_07_autumn_highlands', {
   "name": "רמות השלכת",
   "description": "גבעות זהב וארגמן עם מסלול ארוך המקיף את המבצר משלושה כיוונים.",
   "difficulty": "קל",
-  "hpMult": 1.29,
+  "hpMult": 1.69,
   "theme": {
     "valleyColor": "#a66335",
     "plateauColor": "#bf7a41",
@@ -1679,7 +1679,7 @@ MapRegistry.register('map_08_twin_bridges', {
   "name": "הגשרים התאומים",
   "description": "מעבר מעל נהר כפול עם פיצול דרמטי במרכז העמק.",
   "difficulty": "קשה",
-  "hpMult": 1.29,
+  "hpMult": 3.16,
   "theme": {
     "valleyColor": "#3e6b73",
     "plateauColor": "#598991",
@@ -1906,7 +1906,7 @@ MapRegistry.register('map_09_shadow_citadel', {
   "name": "מצודת הצללים",
   "description": "שדה קרב אפי ולילי עם רצף גלים מהיר — אתגר הקצה של Kingshot 3D.",
   "difficulty": "אפי",
-  "hpMult": 0.89,
+  "hpMult": 1.81,
   "theme": {
     "valleyColor": "#1e1b2e",
     "plateauColor": "#2d2847",

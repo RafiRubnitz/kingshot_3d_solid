@@ -45,6 +45,7 @@ class GameEngine {
     this.floats = [];
 
     this.bindUI();
+    this.abilities = new AbilitySystem(this);
     this.populateStaticGalleries();
     this.populateMapPicker();
     this.resetGame(false, true);
@@ -334,6 +335,7 @@ class GameEngine {
 
   resetGame(keepEndless, keepTitle) {
     this.clearDynamic();
+    if (this.abilities) this.abilities.reset();
     this.coins = GameConfig.INITIAL_COINS;
     this.totalGold = GameConfig.INITIAL_COINS;
     this.totalKills = 0;
@@ -415,13 +417,18 @@ class GameEngine {
     }
   }
 
-  spawnEnemy(type, dist = 0, lane = null) {
-    const def = EnemyRegistry.get(type);
+  // Enemy HP multiplier for the current wave and map (docs/BALANCE.md)
+  enemyHpScale() {
     const D = GameConfig.DIFFICULTY;
     const mapDef = (typeof MapRegistry !== 'undefined' && MapRegistry.has(this.selectedMapId)) ? MapRegistry.get(this.selectedMapId) : null;
     // per-map enemy HP multiplier, calibrated with tools/calibrate.mjs (docs/BALANCE.md)
     const mapMult = (mapDef && mapDef.hpMult) || 1;
-    const waveScale = D.BASE_HP_MULT * Math.pow(D.HP_GROWTH, Math.max(0, this.waveIndex)) * mapMult;
+    return D.BASE_HP_MULT * Math.pow(D.HP_GROWTH, Math.max(0, this.waveIndex)) * mapMult;
+  }
+
+  spawnEnemy(type, dist = 0, lane = null) {
+    const def = EnemyRegistry.get(type);
+    const waveScale = this.enemyHpScale();
     const laneOffset = lane !== null ? lane : (Math.random() - 0.5) * 5.2;
     const built = def.buildModel(this.lib);
     const p = this.worldMap.sampleCurve(dist, laneOffset);
@@ -669,6 +676,8 @@ class GameEngine {
       return;
     }
 
+    this.abilities.update(dt);
+
     // --- 1. FREE-ROAM KING MOVEMENT ACROSS ENTIRE 3x MAP ---
     const mv = this.input.getMoveVector(this.king);
     const sprinting = this.king.sprinting || this.input.keys['ShiftLeft'] || this.input.keys['ShiftRight'];
@@ -804,8 +813,9 @@ class GameEngine {
         e.hitFlash -= dt;
         e.origMats.forEach(om => { om.mesh.material = e.hitFlash > 0 ? this.lib.mat.flashWhite : om.mat; });
       }
-      const slowMult = e.slowTimer > 0 ? 0.52 : 1;
+      let slowMult = e.slowTimer > 0 ? 0.52 : 1;
       if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.freezeTimer > 0) { e.freezeTimer -= dt; slowMult = 0; }
 
       e.dist += e.speed * slowMult * dt;
       const p = this.worldMap.sampleCurve(e.dist, e.lane);

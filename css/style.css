@@ -855,3 +855,20 @@ canvas#joystick-canvas {
 .feedback-status { min-height: 20px; margin: 4px 0 8px; font-size: 14px; font-weight: 700; }
 .feedback-status.ok { color: #15803d; }
 .feedback-status.err { color: #b91c1c; }
+
+/* King abilities */
+.ability-bar { display: flex; gap: 10px; pointer-events: auto; }
+.ability-btn {
+  position: relative; width: 58px; height: 58px; border-radius: 50%; border: 3px solid #fde047; padding: 0;
+  background: radial-gradient(circle at 50% 35%, #3b82f6, #1e3a8a); box-shadow: 0 5px 14px rgba(0,0,0,0.45);
+  cursor: pointer; overflow: hidden; font-size: 26px; color: #fff;
+}
+.ability-btn .ability-icon { position: relative; z-index: 1; }
+.ability-btn.cooling::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(rgba(15,23,42,0.72) var(--cd), transparent 0);
+}
+.ability-btn .ability-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; font-size: 20px; font-weight: 900; text-shadow: 0 1px 3px #000; }
+.ability-btn .ability-key { position: absolute; bottom: 1px; right: 7px; z-index: 2; font-size: 11px; font-weight: 900; opacity: 0.85; }
+.ability-btn.aiming { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239,68,68,0.45), 0 5px 14px rgba(0,0,0,0.45); }
+body.aiming-meteor #canvas-host { cursor: crosshair; }
