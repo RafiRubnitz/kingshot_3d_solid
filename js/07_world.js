@@ -127,10 +127,10 @@ class WorldMap {
     const useCustomTheme = !!(theme && !theme.isClassic);
 
     const valleyTex = useCustomTheme && theme.valleyColor
-      ? TextureLibrary.makeNoiseTex(theme.valleyColor, '#ffffff', '#000000', 24, 24)
+      ? TextureLibrary.makeGroundTex(theme.valleyColor, 9)
       : this.lib.valleyTex;
     const plateauTex = useCustomTheme && theme.plateauColor
-      ? TextureLibrary.makeNoiseTex(theme.plateauColor, '#ffffff', '#000000', 16, 16)
+      ? TextureLibrary.makeGroundTex(theme.plateauColor, 6)
       : this.lib.grassTex;
     const roadTex = useCustomTheme && theme.roadColor
       ? TextureLibrary.makeNoiseTex(theme.roadColor, '#ffffff', '#000000', 22, 3)

@@ -20,6 +20,67 @@ class TextureLibrary {
     return t;
   }
 
+  // Richer tileable ground: soft light/dark patches plus short grass blades
+  // (blades only for green-ish bases). Same colors API as makeNoiseTex.
+  static makeGroundTex(baseHex, repeat = 6) {
+    const S = 256;
+    const c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const base = new THREE.Color(baseHex);
+    const shade = k => {
+      const col = base.clone();
+      col.offsetHSL(0, 0, k);
+      return '#' + col.getHexString();
+    };
+    const hsl = {}; base.getHSL(hsl);
+    const isGreen = hsl.h > 0.17 && hsl.h < 0.45 && hsl.s > 0.25;
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, S, S);
+    // draw with wrap-around so the texture tiles seamlessly
+    const wrapped = (x, y, r, fn) => {
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+        if (x + ox + r < 0 || x + ox - r > S || y + oy + r < 0 || y + oy - r > S) continue;
+        fn(x + ox, y + oy);
+      }
+    };
+    for (let i = 0; i < 46; i++) {
+      const x = Math.random() * S, y = Math.random() * S, r = 24 + Math.random() * 56;
+      const col = shade(Math.random() > 0.5 ? 0.09 : -0.11);
+      wrapped(x, y, r, (px, py) => {
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, col); g.addColorStop(1, col + '00');
+        ctx.globalAlpha = 0.7;
+        ctx.fillStyle = g;
+        ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      });
+    }
+    ctx.globalAlpha = 1;
+    const light = shade(0.2), dark = shade(-0.16);
+    const count = isGreen ? 2600 : 900;
+    for (let i = 0; i < count; i++) {
+      const x = Math.random() * S, y = Math.random() * S;
+      ctx.globalAlpha = 0.4 + Math.random() * 0.4;
+      ctx.strokeStyle = Math.random() > 0.5 ? light : dark;
+      ctx.fillStyle = ctx.strokeStyle;
+      if (isGreen) {
+        const h = 2.5 + Math.random() * 4.5, lean = (Math.random() - 0.5) * 2.5;
+        wrapped(x, y, 8, (px, py) => {
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + lean, py - h); ctx.stroke();
+        });
+      } else {
+        const r = 0.6 + Math.random() * 1.6;
+        wrapped(x, y, r, (px, py) => { ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); });
+      }
+    }
+    ctx.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat, repeat);
+    t.anisotropy = 4;
+    return t;
+  }
+
   static makeStoneTex() {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 128;
@@ -159,8 +220,8 @@ class TextureLibrary {
 
 class MaterialLibrary {
   constructor() {
-    this.grassTex = TextureLibrary.makeNoiseTex('#26a84f', '#58dc6e', '#177535', 16, 16);
-    this.valleyTex = TextureLibrary.makeNoiseTex('#1f8641', '#4bc163', '#145e2d', 24, 24);
+    this.grassTex = TextureLibrary.makeGroundTex('#2f9a45', 6);
+    this.valleyTex = TextureLibrary.makeGroundTex('#267f3b', 9);
     this.dirtTex = TextureLibrary.makeNoiseTex('#dfd2b2', '#f5ecd4', '#baa87c', 22, 3);
     this.stoneTex = TextureLibrary.makeStoneTex();
     this.roofTex = TextureLibrary.makeWoodRoofTex();
