@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Kingshot 3D — מהדורת SOLID ×3</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=202612191807" />
+    <link rel="stylesheet" href="css/style.css?v=202612191808" />
 </head>
 <body>
   <div id="game-wrap">
@@ -97,6 +97,7 @@
           <div id="selected-map-desc" class="map-desc"></div>
         </div>
         <button id="start-btn" class="primary-btn">התחל קרב! ⚔️</button>
+        <button type="button" class="feedback-open-btn">💡 בקש שיפור למשחק</button>
       </div>
     </div>
 
@@ -122,6 +123,7 @@
         <button id="resume-btn" class="primary-btn">המשך לשחק</button>
         <button id="restart-pause-btn" class="secondary-btn">התחל מחדש</button>
         <button id="change-map-pause-btn" class="secondary-btn">החלף מפה 🗺️</button>
+        <button type="button" class="feedback-open-btn">💡 בקש שיפור למשחק</button>
       </div>
     </div>
 
@@ -148,6 +150,21 @@
         <button id="endless-btn" class="secondary-btn" style="display:none;">המשך למצב אינסופי 🔥</button>
         <button id="restart-btn" class="primary-btn">שחק שוב 🔄</button>
         <button id="change-map-end-btn" class="secondary-btn">החלף מפה 🗺️</button>
+        <button type="button" class="feedback-open-btn">💡 בקש שיפור למשחק</button>
+      </div>
+    </div>
+
+    <!-- Improvement request form (js/13_feedback.js) -->
+    <div id="feedback-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="avatar-badge">💡</div>
+        <h1>מה לשפר במשחק?</h1>
+        <p class="subtitle">כל רעיון נקרא, והטובים נכנסים למשחק.</p>
+        <textarea id="feedback-text" class="feedback-input" maxlength="1000" rows="5" placeholder="למשל: עוד מגדל, מפה חדשה, משהו שמעצבן אותך..."></textarea>
+        <input id="feedback-name" class="feedback-input" maxlength="60" placeholder="השם שלך (לא חובה)" />
+        <div id="feedback-status" class="feedback-status"></div>
+        <button id="feedback-send-btn" class="primary-btn">שלח 🚀</button>
+        <button id="feedback-close-btn" class="secondary-btn">סגור</button>
       </div>
     </div>
 
@@ -159,20 +176,21 @@
     </div>
   </div>
 
-    <script src="js/01_config.js?v=202612191807"></script>
-  <script src="js/02_registry.js?v=202612191807"></script>
-  <script src="js/01b_maps.js?v=202612191807"></script>
-  <script src="js/vendor/GLTFLoader.js?v=202612191807"></script>
-  <script src="js/03_materials.js?v=202612191807"></script>
-  <script src="js/03b_models.js?v=202612191807"></script>
-  <script src="js/04_audio.js?v=202612191807"></script>
-  <script src="js/05_enemies.js?v=202612191807"></script>
-  <script src="js/06_towers.js?v=202612191807"></script>
-  <script src="js/07_world.js?v=202612191807"></script>
-  <script src="js/08_king.js?v=202612191807"></script>
-  <script src="js/09_scene.js?v=202612191807"></script>
-  <script src="js/10_input.js?v=202612191807"></script>
-  <script src="js/11_minimap.js?v=202612191807"></script>
-  <script src="js/12_engine.js?v=202612191807"></script>
+    <script src="js/01_config.js?v=202612191808"></script>
+  <script src="js/02_registry.js?v=202612191808"></script>
+  <script src="js/01b_maps.js?v=202612191808"></script>
+  <script src="js/vendor/GLTFLoader.js?v=202612191808"></script>
+  <script src="js/03_materials.js?v=202612191808"></script>
+  <script src="js/03b_models.js?v=202612191808"></script>
+  <script src="js/04_audio.js?v=202612191808"></script>
+  <script src="js/05_enemies.js?v=202612191808"></script>
+  <script src="js/06_towers.js?v=202612191808"></script>
+  <script src="js/07_world.js?v=202612191808"></script>
+  <script src="js/08_king.js?v=202612191808"></script>
+  <script src="js/09_scene.js?v=202612191808"></script>
+  <script src="js/10_input.js?v=202612191808"></script>
+  <script src="js/11_minimap.js?v=202612191808"></script>
+  <script src="js/12_engine.js?v=202612191808"></script>
+  <script src="js/13_feedback.js?v=202612191808"></script>
 </body>
 </html>

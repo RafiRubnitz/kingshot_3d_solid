@@ -842,3 +842,16 @@ canvas#joystick-canvas {
   #minimap-wrap { width: 106px; height: 94px; }
   #wave-banner { font-size: 16px; padding: 6px 16px; top: 68px; }
 }
+
+/* Improvement request form */
+.feedback-open-btn {
+  display: block; margin: 8px auto 0; background: none; border: none;
+  color: #1e40af; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: underline;
+}
+.feedback-input {
+  display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px;
+  border: 2px solid #d6c7a1; border-radius: 12px; font: inherit; font-size: 15px; background: #fffdf6; resize: vertical;
+}
+.feedback-status { min-height: 20px; margin: 4px 0 8px; font-size: 14px; font-weight: 700; }
+.feedback-status.ok { color: #15803d; }
+.feedback-status.err { color: #b91c1c; }
