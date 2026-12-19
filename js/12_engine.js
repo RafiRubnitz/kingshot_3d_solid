@@ -51,6 +51,18 @@ class GameEngine {
     this.seedTitleHorde();
     this.minimap.render(this.king, this.enemies, this.pads);
     requestAnimationFrame(ts => this.loop(ts));
+    // No start screen: the battle on today's map starts right away.
+    // Browsers only allow sound after the first tap or key, so unlock audio then.
+    const unlockAudio = () => this.audio.unlock();
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, unlockAudio, { once: true }));
+    this.startBattle();
+  }
+
+  startBattle() {
+    document.getElementById('start-overlay').classList.add('hidden');
+    this.resetGame(false, false);
+    this.state = 'playing';
+    this.showBanner('הגן על הממלכה ×3!');
   }
 
   // Daily map (like Wordle): the player's local date picks one map, cycling through all maps in order.
@@ -211,10 +223,7 @@ class GameEngine {
     window.addEventListener('resize', () => this.sceneMgr.resize());
     document.getElementById('start-btn').addEventListener('click', () => {
       this.audio.unlock();
-      document.getElementById('start-overlay').classList.add('hidden');
-      this.resetGame(false, false);
-      this.state = 'playing';
-      this.showBanner('הגן על הממלכה ×3!');
+      this.startBattle();
     });
     document.getElementById('resume-btn').addEventListener('click', () => this.togglePause());
     document.getElementById('pause-btn').addEventListener('click', () => this.togglePause());

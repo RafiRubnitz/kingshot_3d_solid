@@ -18,7 +18,7 @@ await page.goto(`http://localhost:${port}/`, {waitUntil:'load'});
 await new Promise(r=>setTimeout(r,2000));
 await page.screenshot({path: out+'_menu.png'});
 if (mapIdx) { const id = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx); await page.goto(`http://localhost:${port}/?map=${id}`, {waitUntil:'load'}); await new Promise(r=>setTimeout(r,2000)); }
-await page.click('#start-btn').catch(e=>errs.push('click:'+e.message));
+await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); });
 await new Promise(r=>setTimeout(r,+waitMs));
 if (process.env.BUILD_TYPE) { const info = await page.evaluate((t)=>{ const e=window.__engine; if(!e) return 'no engine'; const pad=e.pads.find(p=>p.level===0) ; if(!pad) return 'no pad'; pad.type=t; pad.level=+(process_level=2); e.rebuildPadMesh(pad); e.king && e.king.group && e.king.group.position.set(pad.x+5,e.king.group.position.y,pad.z+5); return {x:pad.x,z:pad.z}; }, process.env.BUILD_TYPE).catch(e=>String(e)); console.log('built', JSON.stringify(info)); await new Promise(r=>setTimeout(r,2500)); }
 await page.screenshot({path: out+'_play.png'});

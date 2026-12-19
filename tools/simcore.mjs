@@ -23,7 +23,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   await page.goto(`http://localhost:${sim.port}/`, {waitUntil:'load'});
   const mapId = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx);
   await page.goto(`http://localhost:${sim.port}/?map=${mapId}`, {waitUntil:'load'});
-  await page.click('#start-btn'); await new Promise(r => setTimeout(r, 800));
+  await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); }); await new Promise(r => setTimeout(r, 800));
   const res = await page.evaluate((strategy, wantTable, hpMult) => {
     if (hpMult !== null) MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult;
 
