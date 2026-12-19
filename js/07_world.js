@@ -30,7 +30,9 @@ class WorldMap {
     for (let i = 0; i <= 120; i++) {
       this.roadSamples.push(this.curve.getPointAt(i / 120));
     }
+    this.buildRelief();
     this.buildEnvironment();
+    this.buildProps();
     this.castleParts = this.buildCastle();
   }
 
@@ -66,7 +68,193 @@ class WorldMap {
     const dz = Math.max(p.minZ - z, 0, z - p.maxZ);
     const d = Math.hypot(dx, dz);
     if (d < 3.6) return p.y * (1 - d / 3.6);
-    return 0;
+    return this.reliefAt(x, z);
+  }
+
+  // ---- Terrain relief: gentle hills away from the road. Exactly 0 on and near the road, pads,
+  // plateau, ramp, spawn gate and pond, so gameplay (path, pads, ranges) stays identical. ----
+  static rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  buildRelief() {
+    const key = (WorldLayout.activeMapId || 'map') + JSON.stringify(WorldLayout.roadWaypointsBase[0]);
+    let seed = 2166136261;
+    for (let i = 0; i < key.length; i++) seed = Math.imul(seed ^ key.charCodeAt(i), 16777619);
+    this.seed = seed >>> 0;
+    const rnd = WorldMap.rng(this.seed);
+
+    // value-noise lattice (smooth, seeded)
+    const L = 16, lat = [];
+    for (let i = 0; i < L * L; i++) lat.push(rnd());
+    const vn = (x, z) => {
+      const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi;
+      const g = (i, j) => lat[((((zi + j) % L) + L) % L) * L + ((((xi + i) % L) + L) % L)];
+      const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+      const a = g(0, 0) + (g(1, 0) - g(0, 0)) * sx, b = g(0, 1) + (g(1, 1) - g(0, 1)) * sx;
+      return a + (b - a) * sz;
+    };
+    const ox = rnd() * 50, oz = rnd() * 50;
+    const noise = (x, z) => vn(x / 17 + ox, z / 17 + oz) * 0.7 + vn(x / 7 + oz, z / 7 + ox) * 0.3;
+
+    // dense road samples for distance tests
+    this.roadDense = [];
+    for (let i = 0; i <= 360; i++) this.roadDense.push(this.curve.getPointAt(i / 360));
+    const roadDist = (x, z) => {
+      let m = Infinity;
+      for (const r of this.roadDense) { const d = (x - r.x) * (x - r.x) + (z - r.z) * (z - r.z); if (d < m) m = d; }
+      return Math.sqrt(m);
+    };
+    const p = WorldLayout.plateau, r = WorldLayout.ramp;
+    const sp = this.curve.getPointAt(0);
+    const pads = WorldLayout.initialPads.map(pd => [pd.bx * SCALE, pd.bz * SCALE]);
+    const pondX = -14 * SCALE, pondZ = 11 * SCALE;
+    this.hasPond = this.roadSamples.reduce((m, rs) => Math.min(m, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity) >= 11.5;
+    const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    this.keepOut = (x, z) => {
+      let m = ss(7.5, 17, roadDist(x, z));
+      const dx = Math.max(p.minX - x, 0, x - p.maxX), dz = Math.max(p.minZ - z, 0, z - p.maxZ);
+      m *= ss(4.5, 11, Math.hypot(dx, dz));
+      const rx = Math.max(Math.abs(x - r.xCenter) - r.halfWidth, 0), rz = Math.max(r.zTop - z, 0, z - r.zBottom);
+      m *= ss(3, 8, Math.hypot(rx, rz));
+      m *= ss(10, 18, Math.hypot(x - sp.x, z - sp.z));
+      for (const [px, pz] of pads) m *= ss(5, 10, Math.hypot(x - px, z - pz));
+      if (this.hasPond) m *= ss(11, 16, Math.hypot(x - pondX, z - pondZ));
+      return m;
+    };
+    const amp = 3.4;
+    const hw = WorldLayout.halfW, hd = WorldLayout.halfD;
+    const W = hw * 2 + 28, D = hd * 2 + 28, cell = 1.5;
+    this.rg = { x0: -W / 2, z0: -D / 2, cell, nx: Math.ceil(W / cell) + 1, nz: Math.ceil(D / cell) + 1 };
+    this.rh = new Float32Array(this.rg.nx * this.rg.nz);
+    for (let j = 0; j < this.rg.nz; j++) {
+      for (let i = 0; i < this.rg.nx; i++) {
+        const x = this.rg.x0 + i * cell, z = this.rg.z0 + j * cell;
+        const edge = ss(0.72, 1.12, Math.max(Math.abs(x) / hw, Math.abs(z) / hd));
+        const n = ss(0.3, 0.85, noise(x, z));
+        this.rh[j * this.rg.nx + i] = amp * (n * 0.75 + edge * 0.55) * this.keepOut(x, z);
+      }
+    }
+  }
+
+  reliefAt(x, z) {
+    const g = this.rg;
+    if (!g) return 0;
+    const fx = Math.max(0, Math.min(g.nx - 1.001, (x - g.x0) / g.cell));
+    const fz = Math.max(0, Math.min(g.nz - 1.001, (z - g.z0) / g.cell));
+    const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
+    const h = this.rh, n = g.nx;
+    const a = h[j * n + i] + (h[j * n + i + 1] - h[j * n + i]) * tx;
+    const b = h[(j + 1) * n + i] + (h[(j + 1) * n + i + 1] - h[(j + 1) * n + i]) * tx;
+    return a + (b - a) * tz;
+  }
+
+  // Low-poly instanced props (rocks, bushes, grass tufts, road-edge stones), colored from the map theme.
+  buildProps() {
+    const rnd = WorldMap.rng(this.seed ^ 0x9e3779b9);
+    const theme = WorldLayout.theme;
+    const base = new THREE.Color(theme && theme.valleyColor ? theme.valleyColor : '#267f3b');
+    const mix = (hex, k) => base.clone().lerp(new THREE.Color(hex), k);
+    const p = WorldLayout.plateau;
+    const hw = WorldLayout.halfW - 3, hd = WorldLayout.halfD - 3;
+    const onPlateau = (x, z, pad = 0) => x >= p.minX - pad && x <= p.maxX + pad && z >= p.minZ - pad && z <= p.maxZ + pad;
+    const nearRoad = (x, z, d) => this.roadDense.some(r => (x - r.x) * (x - r.x) + (z - r.z) * (z - r.z) < d * d);
+    const nearPad = (x, z, d) => WorldLayout.initialPads.some(pd => Math.hypot(x - pd.bx * SCALE, z - pd.bz * SCALE) < d);
+    const sp = this.curve.getPointAt(0);
+    const c = WorldLayout.castle;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+
+    const place = (geo, mat, list, shadow, tint) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((it, k) => {
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(it.rx || 0, it.ry, it.rz || 0);
+        dummy.scale.set(it.sx, it.sy, it.sz);
+        dummy.updateMatrix();
+        im.setMatrixAt(k, dummy.matrix);
+        col.copy(tint).multiplyScalar(0.85 + rnd() * 0.3);
+        im.setColorAt(k, col);
+      });
+      im.castShadow = shadow; im.receiveShadow = true;
+      im.raycast = () => {};   // keep meteor aiming on the ground
+      this.group.add(im);
+    };
+    const flat = c0 => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true });
+
+    // Rocks and boulders (away from road)
+    const rocks = [];
+    for (let t = 0; t < 900 && rocks.length < 60; t++) {
+      const x = (rnd() * 2 - 1) * hw, z = (rnd() * 2 - 1) * hd;
+      if (this.keepOut(x, z) < 0.35) continue;
+      const s = 0.5 + rnd() * rnd() * 2.1;
+      rocks.push({ x, y: this.getHeightAt(x, z) + s * 0.15, z, ry: rnd() * 6.3, rx: rnd() * 0.5, sx: s * (0.9 + rnd() * 0.6), sy: s * (0.55 + rnd() * 0.35), sz: s * (0.9 + rnd() * 0.5) });
+    }
+    place(new THREE.DodecahedronGeometry(1, 0), flat(), rocks, true, mix('#8b8f94', 0.72));
+
+    // Bushes
+    const bushes = [];
+    for (let t = 0; t < 900 && bushes.length < 70; t++) {
+      const x = (rnd() * 2 - 1) * hw, z = (rnd() * 2 - 1) * hd;
+      if (onPlateau(x, z, 3) || nearRoad(x, z, 7) || nearPad(x, z, 5) || Math.hypot(x - sp.x, z - sp.z) < 10) continue;
+      const s = 0.7 + rnd() * 0.8;
+      bushes.push({ x, y: this.getHeightAt(x, z) + s * 0.25, z, ry: rnd() * 6.3, sx: s * (1 + rnd() * 0.5), sy: s * 0.75, sz: s * (1 + rnd() * 0.4) });
+    }
+    place(new THREE.IcosahedronGeometry(1, 1), flat(), bushes, true, mix('#3f7d3a', 0.72));
+
+    // Grass tufts (valley + plateau rim), no shadows
+    const tuftGeo = (() => {
+      const pos = [], nor = [];
+      for (let k = 0; k < 5; k++) {
+        const a = k / 5 * Math.PI * 2 + 0.4, ca = Math.cos(a), sa = Math.sin(a), h = 0.48 + (k % 3) * 0.12;
+        const bx = ca * 0.08, bz = sa * 0.08, px = -sa * 0.07, pz = ca * 0.07;
+        pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, ca * 0.3, h, sa * 0.3);
+        for (let v = 0; v < 3; v++) nor.push(0, 1, 0);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      return g;
+    })();
+    const tufts = [];
+    for (let t = 0; t < 4000 && tufts.length < 650; t++) {
+      const x = (rnd() * 2 - 1) * hw, z = (rnd() * 2 - 1) * hd;
+      let y;
+      if (onPlateau(x, z, 0)) {
+        if (!onPlateau(x, z, -1.2) || nearPad(x, z, 3.5) || Math.hypot(x - c.x, z - c.z) < 6) continue;
+        if (rnd() > 0.2) continue;
+        y = p.y + 0.05;
+      } else {
+        if (onPlateau(x, z, 1.5) || nearRoad(x, z, 5.4) || nearPad(x, z, 3.5)) continue;
+        y = this.getHeightAt(x, z);
+      }
+      const s = 0.6 + rnd() * 0.6;
+      tufts.push({ x, y, z, ry: rnd() * 6.3, sx: s, sy: s * (0.8 + rnd() * 0.5), sz: s });
+    }
+    place(tuftGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), tufts, false, mix('#6fae4a', 0.6));
+
+    // Road-edge stones: a loose border on both sides of the path
+    const edge = [];
+    const N = Math.floor(this.totalLen / 1.5);
+    for (let i = 2; i < N - 2; i++) {
+      for (const side of [-1, 1]) {
+        if (rnd() < 0.25) continue;
+        const q = this.sampleCurve(i * 1.5 + rnd() * 0.8, side * (4.9 + rnd() * 0.5));
+        if (onPlateau(q.x, q.z, 1) || nearPad(q.x, q.z, 3.2) || Math.hypot(q.x - sp.x, q.z - sp.z) < 6) continue;
+        if (q.y > 0.3) continue;   // skip the ramp section
+        const s = 0.22 + rnd() * 0.25;
+        edge.push({ x: q.x, y: 0.05, z: q.z, ry: rnd() * 6.3, rx: rnd(), sx: s * 1.3, sy: s * 0.7, sz: s });
+      }
+    }
+    place(new THREE.DodecahedronGeometry(1, 0), flat(), edge, false, mix('#a8a29e', 0.75));
   }
 
   // King can walk EVERYWHERE across the full 3x map!
@@ -137,11 +325,23 @@ class WorldMap {
       : this.lib.dirtTex;
 
     // Huge 3x valley ground plane
+    // Relief ground: subdivided plane lifted by reliefAt, with soft height tinting
+    const gGeo = new THREE.PlaneGeometry(w, d, Math.round(w / 1.4), Math.round(d / 1.4));
+    gGeo.rotateX(-Math.PI / 2);
+    const gp = gGeo.attributes.position;
+    const gc = new Float32Array(gp.count * 3);
+    for (let i = 0; i < gp.count; i++) {
+      const h = this.reliefAt(gp.getX(i), gp.getZ(i));
+      gp.setY(i, h);
+      const k = 0.9 + Math.min(h, 4) * 0.035;
+      gc[i * 3] = k; gc[i * 3 + 1] = k; gc[i * 3 + 2] = k * 0.98;
+    }
+    gGeo.setAttribute('color', new THREE.BufferAttribute(gc, 3));
+    gGeo.computeVertexNormals();
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, d),
-      new THREE.MeshStandardMaterial({ map: valleyTex, roughness: 0.92 })
+      gGeo,
+      new THREE.MeshStandardMaterial({ map: valleyTex, roughness: 0.92, vertexColors: true })
     );
-    ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.group.add(ground);
 
@@ -315,14 +515,14 @@ class WorldMap {
     for (let x = -WorldLayout.halfW + 4; x <= WorldLayout.halfW - 4; x += 9) {
       [-WorldLayout.halfD + 1.2, WorldLayout.halfD - 1.2].forEach(z => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
-        post.position.set(x, 1.1, z);
+        post.position.set(x, this.getHeightAt(x, z) + 1.1, z);
         this.group.add(post);
       });
     }
     for (let z = -WorldLayout.halfD + 4; z <= WorldLayout.halfD - 4; z += 9) {
       [-WorldLayout.halfW + 1.2, WorldLayout.halfW - 1.2].forEach(x => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
-        post.position.set(x, 1.1, z);
+        post.position.set(x, this.getHeightAt(x, z) + 1.1, z);
         this.group.add(post);
       });
     }
@@ -330,8 +530,7 @@ class WorldMap {
     // Blue pond landmark in southwest outer valley (skip if road passes through it)
     const pondX = -14 * SCALE;
     const pondZ = 11 * SCALE;
-    const minRoadToPond = this.roadSamples.reduce((minD, rs) => Math.min(minD, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity);
-    if (minRoadToPond >= 11.5) {
+    if (this.hasPond) {
       const pond = new THREE.Mesh(
         new THREE.CircleGeometry(9.5, 24),
         new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.15, metalness: 0.35 })
