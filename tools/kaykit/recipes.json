@@ -1,0 +1,80 @@
+[
+ {
+  "out": "enemy_soldier_kk.glb",
+  "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Minion.glb",
+  "clips": {
+   "Walk": "Walking_D_Skeletons",
+   "Hit": "Hit_A",
+   "Death": "Death_C_Skeletons"
+  },
+  "weapons": [
+   {
+    "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Blade.gltf",
+    "slot": "handslot.r"
+   }
+  ]
+ },
+ {
+  "out": "enemy_shield_kk.glb",
+  "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Warrior.glb",
+  "clips": {
+   "Walk": "Walking_A",
+   "Hit": "Block_Hit",
+   "Death": "Death_C_Skeletons"
+  },
+  "weapons": [
+   {
+    "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Shield_Large_A.gltf",
+    "slot": "handslot.l"
+   },
+   {
+    "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Axe.gltf",
+    "slot": "handslot.r"
+   }
+  ]
+ },
+ {
+  "out": "enemy_runner_kk.glb",
+  "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Rogue.glb",
+  "clips": {
+   "Walk": "Running_A",
+   "Hit": "Hit_B",
+   "Death": "Death_C_Skeletons"
+  },
+  "weapons": [
+   {
+    "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Assets/gltf/Skeleton_Blade.gltf",
+    "slot": "handslot.r"
+   }
+  ]
+ },
+ {
+  "out": "enemy_sapper_kk.glb",
+  "src": "kaykit-character-pack-skeletons-1.0/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Mage.glb",
+  "clips": {
+   "Walk": "Running_B",
+   "Hit": "Hit_A",
+   "Death": "Death_C_Skeletons"
+  },
+  "weapons": [
+   {
+    "src": "kaykit-character-pack-adventures-1.0/addons/kaykit_character_pack_adventures/Assets/gltf/smokebomb.gltf",
+    "slot": "handslot.r"
+   }
+  ]
+ },
+ {
+  "out": "enemy_boss_kk.glb",
+  "src": "kaykit-character-pack-adventures-1.0/addons/kaykit_character_pack_adventures/Characters/gltf/Barbarian.glb",
+  "clips": {
+   "Walk": "Walking_A",
+   "Hit": "Hit_A",
+   "Death": "Death_A"
+  },
+  "drop": [
+   "1H_Axe_Offhand",
+   "2H_Axe",
+   "Mug"
+  ]
+ }
+]

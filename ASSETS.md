@@ -38,3 +38,18 @@ The soldier is the first rigged model: `assets/models/enemy_soldier_rig.glb`, bu
 - The game clones it with `THREE.SkeletonUtils.clone` (js/vendor/SkeletonUtils.js) and gives each enemy its own `AnimationMixer` (`buildRiggedEnemy` in js/05_enemies.js). Walk speed follows the enemy's speed, a freeze stops the clip, a hit blends in `Hit`, a kill plays `Death`, a puff of dust, then the body sinks away (`updateCorpses` in js/12_engine.js).
 - If the file is missing, the soldier falls back to `enemy_soldier.glb`, then to the code model.
 - Check it: `node tools/anim_strip.mjs . /assets/models/enemy_soldier_rig.glb out.png` (each clip as a row of frames) and `node tools/clip_game.mjs . outDir` (close-up frames inside the real game; add `old` for the previous model).
+
+## CC0 character packs (KayKit) — current enemies
+
+Enemies use KayKit characters by Kay Lousberg (www.kaylousberg.com), **CC0** (public domain, commercial use OK; credit appreciated, not required).
+Licences: `assets/models/LICENSE-KayKit-*.txt`. Sources (public GitHub):
+- github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 → soldier (Skeleton_Minion + blade), shield (Skeleton_Warrior + large shield + axe), runner (Skeleton_Rogue + blade), sapper (Skeleton_Mage + smoke bomb)
+- github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 → boss (Barbarian, 1-handed axe + shield)
+
+Build: `node tools/kaykit/build.mjs tools/kaykit/recipes.json <folder with both packs cloned> assets/models` (needs `@gltf-transform/core` + `functions`).
+A recipe keeps only the clips the game uses, renamed to `Walk`, `Hit`, `Death`, drops unused prop meshes and attaches weapon models to `handslot.l/.r`.
+Each file is ~400–550 KB (the originals carry 76–95 clips and are 3.5–4.7 MB).
+
+In game (`buildRiggedEnemy` in js/05_enemies.js): scaled to 1.75 × the enemy's `scale` (then × `ENEMY_VISUAL_SCALE`),
+walk speed follows a stride measured from the clip (`measureStride`, foot travel), so feet don't slide. Fallbacks: the older Blender models, then code.
+The packs have ~70 more clips (attacks, cheer, spawn-from-ground, idle) — add them to a recipe when the game needs them.

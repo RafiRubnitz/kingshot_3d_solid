@@ -252,9 +252,16 @@ EnemyRegistry.register('boss', {
 // Skinned + animated soldier (assets/models/enemy_soldier_rig.glb, clips Walk/Hit/Death).
 // Returns { group, parts:{}, anim } — the engine drives anim.mixer. Falls back to the parts model below.
 // strideAt1 = ground covered per second by the Walk clip at timeScale 1, for a model at scale 1 (keeps feet from sliding).
-function buildRiggedEnemy(name, scale, strideAt1) {
+// height (optional): scale the model so its rest pose is this tall (game units, before ENEMY_VISUAL_SCALE).
+function buildRiggedEnemy(name, scale, strideAt1, height) {
   const entry = ModelLibrary.load(name);
   if (!entry.scene || !THREE.SkeletonUtils || !(entry.animations || []).length) return null;
+  if (height && !entry.restHeight) {
+    const box = new THREE.Box3().setFromObject(entry.scene);
+    entry.restHeight = Math.max(0.01, box.max.y - box.min.y);
+  }
+  if (height) scale = height / entry.restHeight;
+  if (strideAt1 == null) strideAt1 = measureStride(entry);
   const model = THREE.SkeletonUtils.clone(entry.scene);
   model.scale.setScalar(scale);
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -270,13 +277,35 @@ function buildRiggedEnemy(name, scale, strideAt1) {
     stride: strideAt1 * scale * (GameConfig.ENEMY_VISUAL_SCALE || 1) } };
 }
 
+// Ground speed of a model's in-place Walk clip at timeScale 1 and scale 1: how far a planted foot
+// slides back during the cycle (≈ half the cycle on the ground). Measured once per model file.
+function measureStride(entry) {
+  if (entry.stride) return entry.stride;
+  const walkClip = entry.animations.find(a => a.name === 'Walk');
+  const m = THREE.SkeletonUtils.clone(entry.scene);
+  const foot = m.getObjectByName('foot.l') || m.getObjectByName('foot.L') || m.getObjectByName('shin.L');
+  if (!walkClip || !foot) return (entry.stride = 4);
+  const mixer = new THREE.AnimationMixer(m); mixer.clipAction(walkClip).play();
+  const p = new THREE.Vector3(); let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= 30; i++) {
+    mixer.setTime(walkClip.duration * i / 30); m.updateMatrixWorld(true);
+    foot.getWorldPosition(p); lo = Math.min(lo, p.z); hi = Math.max(hi, p.z);
+  }
+  return (entry.stride = Math.max(0.3, 2 * (hi - lo) / walkClip.duration));
+}
+
+// KayKit characters (CC0, Kay Lousberg): one per enemy type, built by tools/kaykit/build.mjs.
+const KAYKIT_ENEMIES = { soldier: 'enemy_soldier_kk', shield: 'enemy_shield_kk', runner: 'enemy_runner_kk', sapper: 'enemy_sapper_kk', boss: 'enemy_boss_kk' };
+
 // Blender models (assets/models/enemy_<id>.glb) with named, animated parts.
 // The code-built models above stay as the fallback while a file loads or if it fails.
 ['shield', 'soldier', 'runner', 'sapper', 'boss'].forEach(id => {
   const def = EnemyRegistry.get(id);
   const codeBuild = def.buildModel;
   def.buildModel = function (lib) {
-    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_ai', (def.scale || 1) * 1.22, 1.9) || buildRiggedEnemy('enemy_soldier_rig', def.scale || 1, 3.94); if (rigged) return rigged; }
+    const kk = buildRiggedEnemy(KAYKIT_ENEMIES[id], 1, null, 1.75 * (def.scale || 1));
+    if (kk) return kk;
+    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_rig', def.scale || 1, 3.94); if (rigged) return rigged; }
     const entry = ModelLibrary.load(`enemy_${id}`);
     if (!entry.scene) return codeBuild.call(this, lib);
     const model = entry.scene.clone(true);
