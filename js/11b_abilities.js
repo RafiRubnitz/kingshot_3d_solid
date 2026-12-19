@@ -119,7 +119,7 @@ class AbilitySystem {
       e.spawnParticles(p.x, p.y + 1, p.z, '#f97316', 30, 14);
       e.spawnParticles(p.x, p.y + 1, p.z, '#fde047', 16, 9);
       e.audio.boom();
-      e.sceneMgr.shake = Math.max(e.sceneMgr.shake || 0, 0.6);
+      e.fx.explosion(p.x, p.y, p.z, A.radius);
       if (p.ring) e.entityLayer.remove(p.ring);
       this.pending.splice(i, 1);
     }

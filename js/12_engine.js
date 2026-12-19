@@ -47,6 +47,7 @@ class GameEngine {
 
     this.bindUI();
     this.abilities = new AbilitySystem(this);
+    this.fx = new FX(this);
     this.populateStaticGalleries();
     this.populateMapPicker();
     this.resetGame(false, true);
@@ -537,7 +538,8 @@ class GameEngine {
   }
 
   spawnParticles(x, y, z, hex, count = 7, speed = 6) {
-    const mat = new THREE.MeshBasicMaterial({ color: hex });
+    this.partMats = this.partMats || {};
+    const mat = this.partMats[hex] || (this.partMats[hex] = new THREE.MeshBasicMaterial({ color: hex }));
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(this.lib.geo.particle, mat);
       m.position.set(x, y, z);
@@ -592,6 +594,7 @@ class GameEngine {
       a.walk.fadeOut(0.1); a.hit.fadeOut(0.1);
       a.death.reset().setEffectiveWeight(1).fadeIn(0.08).play();
       this.corpses.push({ e, t: 0, dust: false, y0: e.mesh.position.y });
+      this.fx.kill(e.x, e.y, e.z, !!e.def.isBoss, e.reward);
       this.spawnParticles(e.x, e.y + 0.9, e.z, '#ef4444', 5, 5);
       this.audio.hitEnemy();
       return;
@@ -600,6 +603,7 @@ class GameEngine {
       e.dead = true;
       this.totalKills += 1;
       this.spawnParticles(e.x, e.y + 0.8, e.z, '#ef4444', e.def.isBoss ? 18 : 6);
+      this.fx.kill(e.x, e.y, e.z, !!e.def.isBoss, e.reward);
       this.dropCoins(e.x, e.y, e.z, e.reward);
       this.entityLayer.remove(e.mesh);
       if (e.bar) e.bar.remove();
@@ -1032,6 +1036,7 @@ class GameEngine {
     }
 
     // --- 8. PARTICLES & FLOATS ---
+    this.fx.update(dt);
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.life -= dt;
