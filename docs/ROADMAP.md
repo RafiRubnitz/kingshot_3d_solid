@@ -22,6 +22,7 @@ What separates us from a commercial TD today:
 - *Bar:* a screenshot looks like one game made by one artist; no code-built primitives left in view.
 
 ## Milestone 2 — Sound and music (M)
+*Done 2026-12-19 (first pass): 15 CC0 sound effects + one battle music loop, 🔊 button cycles all / effects only / silent and is remembered, nothing plays before the first tap. Left: calm prep loop with crossfade, per-enemy death sounds, sliders. See docs/AUDIO.md.*
 - CC0 music (calm prep loop + battle loop, crossfade on wave start) and CC0 SFX per tower, hit, death (bone rattle), meteor, freeze, coins, UI.
 - Source: Kenney audio packs or OpenGameArt CC0 — **needs a download host Rafi allows** (ask by exact name).
 - Mixer: master/music/SFX sliders, ducking on big impacts, max voices so 40 deaths don't clip.

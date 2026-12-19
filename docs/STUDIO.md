@@ -23,7 +23,8 @@ Code: `js/01_config.js` numbers · `01b_maps.js` maps · `05_enemies.js` enemies
 
 1. `sh tools/setup.sh` once per fresh container (Chromium + bpy), and `ln -sfn /opt/kstools/node_modules tools/node_modules` if the tools need it. Remove that symlink before committing.
 2. `node tools/shot_game.mjs . /tmp/chk 3000` → must print `{"errs":[]}`.
-3. `node tools/check_today.mjs .` → today's map with 3 bots. Expected: `nothing` and `single` LOSE in wave 1, `active` WIN. The `active` castle number is noisy (seen 8–250): compare ranges, not one run.
+3. If you touched sound: `node tools/audio_check.mjs .` → `errs:[]`, 16 decoded, music true.
+4. `node tools/check_today.mjs .` → today's map with 3 bots. Expected: `nothing` and `single` LOSE in wave 1, `active` WIN. The `active` castle number is noisy (seen 8–250): compare ranges, not one run.
 4. Commit, then `git fetch origin main && git rebase origin/main` (other threads push too). If `index.html` conflicts, it is only `?v=` stamps: take either side.
 5. `sh tools/bump_version.sh` (cache-bust for phones), commit, push. Never `git stash pop` over someone else's `index.html`.
 6. Keep pushes small. Show Rafi a before/after picture from the real game camera (`SPAWN=0.3 node tools/shot_game.mjs . out`).

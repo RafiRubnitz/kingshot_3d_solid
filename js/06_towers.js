@@ -604,7 +604,8 @@ TowerRegistry.register('magic', {
     const dmg = towerStat('magic', 'dmg', pad.level);
     const chains = Math.round(towerStat('magic', 'chains', pad.level));
     if (pad.structMesh && pad.structMesh.userData.orb) {
-      const y = 4.62 + Math.sin(ctx.globalTime * 4.5) * 0.18;
+      const ud = pad.structMesh.userData;
+      const y = (ud.orbBaseY != null ? ud.orbBaseY : 4.62) + Math.sin(ctx.globalTime * 4.5) * 0.18;
       pad.structMesh.userData.orb.position.y = y;
       pad.structMesh.userData.core.position.y = y;
       pad.structMesh.userData.gear.rotation.y += dt * 0.9;
@@ -614,11 +615,11 @@ TowerRegistry.register('magic', {
     if (target && pad.cooldown <= 0) {
       pad.cooldown = fireRate;
       ctx.spawnProjectile({
-        kind: 'arcane', x: pad.x, y: pad.y + 4.6, z: pad.z,
+        kind: 'arcane', x: pad.x, y: pad.y + ((pad.structMesh && pad.structMesh.userData.orbBaseY) || 4.6), z: pad.z,
         target, speed: 38, dmg, chains,
         colorMat: getTowerMats(ctx.lib).magicGlow
       });
-      ctx.audio.frost();
+      ctx.audio.arcane();
     }
   }
 });
@@ -864,7 +865,7 @@ function kkTowerBody(level) {
   const box = new THREE.Box3().setFromObject(base);
   return { g, topY: box.max.y, half: (box.max.x - box.min.x) * 0.36 };
 }
-['magic'].forEach(id => {
+[].forEach(id => { // (magic now has its own KayKit + Kenney block below)
   const def = TowerRegistry.get(id); const orig = def.buildModel;
   def.buildModel = function (level, lib) {
     const old = orig.call(this, level, lib);
@@ -989,5 +990,32 @@ function knWeapon(name, scale) {
     put('kk_prop_sack', 2.3, 0, -0.3, 2.2, 0.4);
     if (level >= 2) { put('kk_prop_crate_A_big', -0.6, 0.85, 0, 1.9, 0.2); put('kk_prop_crate_A_big', 0.9, 0.85, 0.1, 1.9, -0.3); }
     return g;
+  };
+}
+
+{ // magic: KayKit body + a floating Kenney crystal that glows, with three small shards circling it
+  const def = TowerRegistry.get('magic'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const body = kkTowerBody(level); const big = body && kkClone('kn_crystal_large');
+    if (!big) return orig.call(this, level, lib);
+    const m = getTowerMats(lib);
+    const glow = (o, mat) => o.traverse(c => { if (c.isMesh) { c.material = mat; c.castShadow = true; } });
+    const orbY = body.topY + 1.1 + level * 0.12;
+    const orb = new THREE.Group(); orb.position.y = orbY;
+    const S = 1.6 + level * 0.25; big.scale.setScalar(S); glow(big, m.magicGlow);
+    big.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(big);
+    big.position.y = -(bb.min.y + bb.max.y) / 2; orb.add(big);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), m.magicCore); core.position.y = orbY;
+    const claws = new THREE.Group(); claws.position.y = orbY - 0.2;
+    for (let i = 0; i < 3; i++) {
+      const sh = kkClone('kn_crystal_large'); sh.scale.setScalar(0.55 + level * 0.05); glow(sh, m.magicGlow);
+      const a = (i / 3) * Math.PI * 2; sh.position.set(Math.sin(a) * (1.45 + level * 0.1), 0, Math.cos(a) * (1.45 + level * 0.1));
+      claws.add(sh);
+    }
+    const gear = new THREE.Group();
+    body.g.add(orb, core, claws, gear);
+    kkFlags(body.g, level, body.topY, body.half);
+    Object.assign(body.g.userData, { orb, core, claws, gear, orbBaseY: orbY });
+    return body.g;
   };
 }

@@ -66,4 +66,5 @@ Convert: `node tools/kaykit/buildings.mjs <pack root> assets/models` → `kk_tow
 - Towers built before the files load are rebuilt once when they arrive (`kkTowersReady` in the engine loop).
 - Frost tower: KayKit tower body + the game's ice crystal (code mesh, glows). Barricade: KayKit props (crate_long_A, crate_A_big, barrel, sack) across the road.
 - Weapon heads (`kn_weapon_ballista`, `kn_weapon_cannon`, the mortar reuses the cannon tilted up): Kenney **Tower Defense Kit**, CC0 (kenney.nl). Copied from the public repo github.com/trandat-us/tower-defense-fortress, whose README credits "Models from Kenney - Tower Defense Kit (CC0 License)". Built with `node tools/kaykit/buildings.mjs <hexDir> assets/models <kenneyDir>`. The ballista's arrow sits in a `bolt` group; the cannon's barrel is the node `barrel`.
-- Still code-built: the magic tower's orb head.
+- Magic tower: KayKit body + Kenney `detail-crystal-large` (`kn_crystal_large.glb`) recoloured with the game's green glow, plus three small shards circling it.
+- Sounds and music: see docs/AUDIO.md.

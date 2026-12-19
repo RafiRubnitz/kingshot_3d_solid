@@ -16,7 +16,10 @@ for (const c of ['blue', 'red', 'yellow']) {
 }
 jobs.push([`${B}/buildings/blue/building_castle_blue.gltf`, 'kk_castle_blue.glb']);
 for (const p of ['crate_long_A', 'crate_A_big', 'barrel', 'sack']) jobs.push([`${B}/decoration/props/${p}.gltf`, `kk_prop_${p}.glb`]);
-if (kenneyDir) for (const w of ['ballista', 'cannon']) jobs.push([path.relative(root, path.join(kenneyDir, `weapon-${w}.glb`)), `kn_weapon_${w}.glb`]);
+if (kenneyDir) {
+  for (const w of ['ballista', 'cannon']) jobs.push([path.relative(root, path.join(kenneyDir, `weapon-${w}.glb`)), `kn_weapon_${w}.glb`]);
+  jobs.push([path.relative(root, path.join(kenneyDir, 'detail-crystal-large.glb')), 'kn_crystal_large.glb']);
+}
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 for (const [src, out] of jobs) {
   const p = path.join(root, src);

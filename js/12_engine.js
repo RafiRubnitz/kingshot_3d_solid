@@ -247,10 +247,11 @@ class GameEngine {
       const name = this.sceneMgr.cycleCamera();
       this.showBanner(`מצלמה: ${name}`, 1.2);
     });
+    document.getElementById('mute-btn').textContent = this.audio.icon;
     document.getElementById('mute-btn').addEventListener('click', e => {
       this.audio.unlock();
-      const m = this.audio.toggleMute();
-      e.currentTarget.textContent = m ? '🔇' : '🔊';
+      this.audio.toggleMute();
+      e.currentTarget.textContent = this.audio.icon;
     });
     document.getElementById('next-wave-btn').addEventListener('click', () => {
       this.audio.unlock();
@@ -321,6 +322,7 @@ class GameEngine {
   }
 
   restartActive() {
+    this.audio.musicDuck(false);
     document.getElementById('pause-overlay').classList.add('hidden');
     document.getElementById('end-overlay').classList.add('hidden');
     this.resetGame(false, false);
@@ -683,6 +685,7 @@ class GameEngine {
   }
 
   showEndOverlay(win) {
+    if (this.state !== 'victory' && this.state !== 'defeat') this.audio.endJingle(win);
     this.state = win ? 'victory' : 'defeat';
     document.getElementById('end-title').textContent = win ? 'ניצחון מוחץ!' : 'הטירה נפלה';
     document.getElementById('end-badge').textContent = win ? '🏆' : '💥';
@@ -701,7 +704,7 @@ class GameEngine {
   update(dt) {
     // Towers built before the KayKit tower files finished loading get rebuilt once, as soon as they are in
     if (!this.kkTowersReady && typeof ModelLibrary !== 'undefined') {
-      const names = ['kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_barracks_blue', 'kn_weapon_ballista', 'kn_weapon_cannon', 'kk_prop_crate_long_A', 'kk_flag_red', 'kk_flag_yellow'];
+      const names = ['kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_barracks_blue', 'kn_crystal_large', 'kn_weapon_ballista', 'kn_weapon_cannon', 'kk_prop_crate_long_A', 'kk_flag_red', 'kk_flag_yellow'];
       const es = names.map(n => ModelLibrary.cache.get(n));
       if (es.every(e => e && (e.scene || e.failed))) { this.kkTowersReady = true; this.pads.forEach(p => this.rebuildPadMesh(p)); }
     }
@@ -803,7 +806,7 @@ class GameEngine {
             }
             this.rebuildPadMesh(pad);
             this.spawnParticles(pad.x, pad.y + 1.2, pad.z, '#fde047', 14, 8);
-            this.audio.build();
+            this.audio.build(pad.level > 1);
           }
         }
 
