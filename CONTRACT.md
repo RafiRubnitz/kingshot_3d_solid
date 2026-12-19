@@ -89,6 +89,8 @@ TowerRegistry.register('unique_id', {
 
 ## בנייה ובדיקה
 
+לפני כל דחיפה: `sh tools/bump_version.sh` (מוסיף `?v=` לקבצי js/css כדי שטלפונים לא יטענו גרסה ישנה מהמטמון).
+
 הערה: אין כרגע `build.py` ולא תיקיית `src/`; הקבצים נמצאים ישירות ב־`index.html` וב־`js/`, והמשחק רץ כמו שהוא ב־GitHub Pages. לבדיקה: `node tools/shot_game.mjs . out` (ראו `ASSETS.md`).
 
 ```sh

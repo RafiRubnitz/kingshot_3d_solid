@@ -280,6 +280,7 @@ class GameEngine {
 
     // Shortcuts
     window.addEventListener('keydown', e => {
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; // typing in a form
       if (e.code === 'KeyC') {
         const name = this.sceneMgr.cycleCamera();
         this.showBanner(`מצלמה: ${name}`, 1.2);
