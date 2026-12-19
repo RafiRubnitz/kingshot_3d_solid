@@ -1061,7 +1061,7 @@ class GameEngine {
     const dt = Math.min(0.05, Math.max(0.001, (ts - (this.lastFrame || ts)) / 1000));
     this.lastFrame = ts;
     this.update(dt);
-    this.sceneMgr.renderer.render(this.sceneMgr.scene, this.sceneMgr.camera);
+    this.sceneMgr.render(dt);
     requestAnimationFrame(nextTs => this.loop(nextTs));
   }
 }

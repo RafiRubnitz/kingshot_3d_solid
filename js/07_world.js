@@ -241,6 +241,21 @@ class WorldMap {
     }
     place(tuftGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), tufts, false, this.foliage.kind === 'green' ? mix('#6fae4a', 0.6) : base.clone().lerp(this.foliage.mid, 0.5).offsetHSL(0, 0, 0.06));
 
+    // Plateau rim: a low stone border along the top edge (gaps where the road and pads are)
+    const rim = [];
+    for (const side of [0, 1, 2, 3]) {
+      const alongX = side < 2;
+      const a0 = alongX ? p.minX : p.minZ, a1 = alongX ? p.maxX : p.maxZ;
+      for (let a = a0 + 0.6; a <= a1 - 0.6; a += 1.15) {
+        const x = alongX ? a : (side === 2 ? p.minX + 0.25 : p.maxX - 0.25);
+        const z = alongX ? (side === 0 ? p.minZ + 0.25 : p.maxZ - 0.25) : a;
+        if (nearRoad(x, z, 5.2) || nearPad(x, z, 2.6) || Math.hypot(x - c.x, z - c.z) < 7) continue;
+        const h = 0.35 + rnd() * 0.25;
+        rim.push({ x, y: p.y + h * 0.5, z, ry: (alongX ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.12, sx: 0.5 + rnd() * 0.08, sy: h, sz: 0.32 });
+      }
+    }
+    place(new THREE.BoxGeometry(2, 1, 2), flat(), rim, true, new THREE.Color('#9aa3ad'));
+
     // Road-edge stones: a loose border on both sides of the path
     const edge = [];
     const N = Math.floor(this.totalLen / 1.5);
@@ -409,7 +424,7 @@ class WorldMap {
 
     const plateauTop = new THREE.Mesh(
       new THREE.BoxGeometry(pw + 0.6, 0.35, pd + 0.6),
-      new THREE.MeshStandardMaterial({ map: plateauTex, roughness: 0.88 })
+      new THREE.MeshStandardMaterial({ map: plateauTex, color: '#e6eee0', roughness: 0.88 })
     );
     plateauTop.position.set(cx, p.y - 0.12, cz);
     plateauTop.receiveShadow = true;
