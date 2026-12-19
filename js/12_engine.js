@@ -42,6 +42,7 @@ class GameEngine {
     this.projectiles = [];
     this.coinDrops = [];
     this.particles = [];
+    this.corpses = [];
     this.floats = [];
 
     this.bindUI();
@@ -330,7 +331,7 @@ class GameEngine {
     while (this.entityLayer.children.length > 0) this.entityLayer.remove(this.entityLayer.children[0]);
     this.labelsLayer.innerHTML = '';
     this.pads = []; this.enemies = []; this.allies = [];
-    this.projectiles = []; this.coinDrops = []; this.particles = []; this.floats = [];
+    this.projectiles = []; this.coinDrops = []; this.particles = []; this.floats = []; this.corpses = [];
   }
 
   resetGame(keepEndless, keepTitle) {
@@ -436,7 +437,12 @@ class GameEngine {
     this.entityLayer.add(built.group);
 
     const origMats = [];
-    built.group.traverse(o => { if (o.isMesh) origMats.push({ mesh: o, mat: o.material }); });
+    built.group.traverse(o => {
+      if (!o.isMesh) return;
+      // A skinned mesh needs a skinning material, or the flash would show it in its rest pose
+      if (o.isSkinnedMesh && !this.skinFlashMat) { this.skinFlashMat = this.lib.mat.flashWhite.clone(); this.skinFlashMat.skinning = true; }
+      origMats.push({ mesh: o, mat: o.material, flash: o.isSkinnedMesh ? this.skinFlashMat : null });
+    });
 
     const bar = document.createElement('div');
     bar.className = def.isBoss ? 'enemy-bar boss' : 'enemy-bar';
@@ -450,7 +456,7 @@ class GameEngine {
       hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12),
       dmg: Math.round(def.dmg * (GameConfig.DIFFICULTY.DMG_MULT || 1)), reward: Economy.killReward(def.reward), radius: def.radius,
       hitFlash: 0, slowTimer: 0, wobble: Math.random() * Math.PI * 2,
-      mesh: built.group, parts: built.parts, origMats, bar, dead: false
+      mesh: built.group, parts: built.parts, anim: built.anim || null, origMats, bar, dead: false
     };
     this.enemies.push(e);
     return e;
@@ -512,6 +518,23 @@ class GameEngine {
     }
   }
 
+  // Fallen rigged enemies: death clip, a puff of dust when they hit the ground, then they sink away
+  updateCorpses(dt) {
+    if (!this.corpses.length) return;
+    for (const c of this.corpses) {
+      c.t += dt;
+      c.e.anim.mixer.update(dt);
+      if (!c.dust && c.t > 0.72) {
+        c.dust = true;
+        this.spawnParticles(c.e.x, c.e.y + 0.25, c.e.z, '#d6c7a1', 9, 3.2);
+        this.spawnParticles(c.e.x, c.e.y + 0.2, c.e.z, '#a8a29e', 5, 2.4);
+      }
+      if (c.t > 2.2) c.e.mesh.position.y = c.y0 - (c.t - 2.2) * 1.1;
+      if (c.t > 3.0) { c.done = true; this.entityLayer.remove(c.e.mesh); }
+    }
+    this.corpses = this.corpses.filter(c => !c.done);
+  }
+
   spawnParticles(x, y, z, hex, count = 7, speed = 6) {
     const mat = new THREE.MeshBasicMaterial({ color: hex });
     for (let i = 0; i < count; i++) {
@@ -552,6 +575,26 @@ class GameEngine {
     e.hp -= dmg;
     e.hitFlash = 0.12;
     if (slowDur > 0) e.slowTimer = Math.max(e.slowTimer, slowDur);
+    if (e.anim && e.hp > 0 && e.anim.hitT <= 0.1) {
+      const a = e.anim;
+      a.hit.reset().setEffectiveWeight(1.6).fadeIn(0.04).play();
+      a.hitT = a.hit.getClip().duration; a.hitFading = false;
+    }
+    if (e.hp <= 0 && e.anim) {
+      // Rigged enemy: play the fall, then dust, then sink into the ground (see updateCorpses)
+      e.dead = true;
+      this.totalKills += 1;
+      this.dropCoins(e.x, e.y, e.z, e.reward);
+      if (e.bar) e.bar.remove();
+      e.origMats.forEach(om => { om.mesh.material = om.mat; });
+      const a = e.anim;
+      a.walk.fadeOut(0.1); a.hit.fadeOut(0.1);
+      a.death.reset().setEffectiveWeight(1).fadeIn(0.08).play();
+      this.corpses.push({ e, t: 0, dust: false, y0: e.mesh.position.y });
+      this.spawnParticles(e.x, e.y + 0.9, e.z, '#ef4444', 5, 5);
+      this.audio.hitEnemy();
+      return;
+    }
     if (e.hp <= 0) {
       e.dead = true;
       this.totalKills += 1;
@@ -811,7 +854,7 @@ class GameEngine {
       if (e.dead) continue;
       if (e.hitFlash > 0) {
         e.hitFlash -= dt;
-        e.origMats.forEach(om => { om.mesh.material = e.hitFlash > 0 ? this.lib.mat.flashWhite : om.mat; });
+        e.origMats.forEach(om => { om.mesh.material = e.hitFlash > 0 ? (om.flash || this.lib.mat.flashWhite) : om.mat; });
       }
       let slowMult = e.slowTimer > 0 ? 0.52 : 1;
       if (e.slowTimer > 0) e.slowTimer -= dt;
@@ -822,8 +865,14 @@ class GameEngine {
       e.x = p.x; e.y = p.y; e.z = p.z;
       e.wobble += dt * e.speed * slowMult * 2.4;
 
-      e.mesh.position.set(p.x, p.y + Math.abs(Math.sin(e.wobble)) * 0.14, p.z);
+      e.mesh.position.set(p.x, p.y + (e.anim ? 0 : Math.abs(Math.sin(e.wobble)) * 0.14), p.z);
       e.mesh.rotation.y = p.yaw;
+      if (e.anim) {
+        const a = e.anim;
+        a.walk.timeScale = (e.speed * slowMult) / 4.1;
+        if (a.hitT > 0) { a.hitT -= dt; if (a.hitT <= 0.12 && !a.hitFading) { a.hit.fadeOut(0.12); a.hitFading = true; } }
+        a.mixer.update(slowMult === 0 ? 0 : dt);
+      }
 
       // Articulated limb stride
       if (e.parts.legL) {
@@ -872,6 +921,7 @@ class GameEngine {
       }
     }
     this.enemies = this.enemies.filter(e => !e.dead);
+    this.updateCorpses(dt);
 
     // --- 5. ALLIES ---
     for (const a of this.allies) {

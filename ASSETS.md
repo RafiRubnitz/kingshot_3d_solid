@@ -28,3 +28,13 @@ Anyone (a person or an agent) can improve a model or a texture by following this
 - `python3 tools/blender/frost_tower.py -- assets/models/tower_frost.glb` builds a model with Blender (headless) and writes the GLB. Copy it to start a new model.
 - `node tools/studio.mjs . tower:frost:2 out.png` renders any tower (`tower:<id>:<level>`), enemy (`enemy:<id>`) or file (`glb:/assets/models/x.glb`) from 4 angles. Add `--export x.glb` to export a code model to GLB, or `--portrait` for a single 224 px view.
 - `node tools/shot_game.mjs . out` starts the game in a headless browser and saves `out_menu.png` and `out_play.png`; it prints any console errors. Run it before every push: the output must show `"errs":[]`.
+
+## Rigged + animated enemies (skinned GLB)
+
+The soldier is the first rigged model: `assets/models/enemy_soldier_rig.glb`, built by `tools/blender/soldier_rigged.py`.
+
+- One skinned mesh on an armature. Each body piece follows one bone (rigid skinning), so the toy look stays clean.
+- Clips by name: `Walk` (loop, ~0.8 s at speed 4.1), `Hit` (short), `Death` (falls, ends lying down). Front = glTF +Z.
+- The game clones it with `THREE.SkeletonUtils.clone` (js/vendor/SkeletonUtils.js) and gives each enemy its own `AnimationMixer` (`buildRiggedEnemy` in js/05_enemies.js). Walk speed follows the enemy's speed, a freeze stops the clip, a hit blends in `Hit`, a kill plays `Death`, a puff of dust, then the body sinks away (`updateCorpses` in js/12_engine.js).
+- If the file is missing, the soldier falls back to `enemy_soldier.glb`, then to the code model.
+- Check it: `node tools/anim_strip.mjs . /assets/models/enemy_soldier_rig.glb out.png` (each clip as a row of frames) and `node tools/clip_game.mjs . outDir` (close-up frames inside the real game; add `old` for the previous model).

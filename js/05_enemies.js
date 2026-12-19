@@ -249,12 +249,32 @@ EnemyRegistry.register('boss', {
   }
 });
 
+// Skinned + animated soldier (assets/models/enemy_soldier_rig.glb, clips Walk/Hit/Death).
+// Returns { group, parts:{}, anim } — the engine drives anim.mixer. Falls back to the parts model below.
+function buildRiggedEnemy(name, scale) {
+  const entry = ModelLibrary.load(name);
+  if (!entry.scene || !THREE.SkeletonUtils || !(entry.animations || []).length) return null;
+  const model = THREE.SkeletonUtils.clone(entry.scene);
+  model.scale.setScalar(scale);
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const group = new THREE.Group();
+  group.add(model);
+  const mixer = new THREE.AnimationMixer(model);
+  const clip = n => entry.animations.find(a => a.name === n);
+  const walk = mixer.clipAction(clip('Walk'));
+  walk.time = Math.random() * walk.getClip().duration; // out of step with the others
+  walk.play();
+  const once = a => { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; };
+  return { group, parts: {}, anim: { mixer, walk, hit: once(mixer.clipAction(clip('Hit'))), death: once(mixer.clipAction(clip('Death'))), hitT: 0 } };
+}
+
 // Blender models (assets/models/enemy_<id>.glb) with named, animated parts.
 // The code-built models above stay as the fallback while a file loads or if it fails.
 ['shield', 'soldier', 'runner', 'sapper', 'boss'].forEach(id => {
   const def = EnemyRegistry.get(id);
   const codeBuild = def.buildModel;
   def.buildModel = function (lib) {
+    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_rig', def.scale || 1); if (rigged) return rigged; }
     const entry = ModelLibrary.load(`enemy_${id}`);
     if (!entry.scene) return codeBuild.call(this, lib);
     const model = entry.scene.clone(true);

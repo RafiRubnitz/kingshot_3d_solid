@@ -27,6 +27,7 @@ const ModelLibrary = {
         });
       });
       entry.scene = gltf.scene;
+      entry.animations = gltf.animations || [];
       done();
     }, undefined, err => {
       console.warn(`ModelLibrary: could not load ${name}.glb, using code model`, err);
@@ -53,4 +54,4 @@ const ModelLibrary = {
   preload(names) { names.forEach(n => this.load(n)); }
 };
 
-ModelLibrary.preload(['king', 'tower_frost', 'tower_barracks', 'enemy_shield', 'enemy_soldier', 'enemy_runner', 'enemy_sapper', 'enemy_boss']);
+ModelLibrary.preload(['king', 'tower_frost', 'tower_barracks', 'enemy_shield', 'enemy_soldier', 'enemy_runner', 'enemy_sapper', 'enemy_boss', 'enemy_soldier_rig']);
