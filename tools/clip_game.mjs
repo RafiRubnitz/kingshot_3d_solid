@@ -19,7 +19,7 @@ await page.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }
 await new Promise(r => setTimeout(r, 3000));
 const frames = await page.evaluate((type, mode) => {
   const E = window.__engine; E.loop = () => {};                       // we drive the frames ourselves
-  if (mode === 'old') { const r = ModelLibrary.cache.get('enemy_soldier_rig'); if (r) r.scene = null; }
+  if (mode) mode.split(',').forEach(n => { const r = ModelLibrary.cache.get(n === 'old' ? 'enemy_soldier_rig' : n); if (r) r.scene = null; });
   const dmg = E.damageEnemy.bind(E); let allow = false;
   E.damageEnemy = (e, d, sd) => { if (allow) dmg(e, d, sd); };   // towers can't touch the actors
   E.enemies.forEach(e => E.entityLayer.remove(e.mesh)); E.enemies = []; E.spawnQueue = []; E.waveState = 'prep'; E.prepTimer = 999;

@@ -274,7 +274,7 @@ function buildRiggedEnemy(name, scale) {
   const def = EnemyRegistry.get(id);
   const codeBuild = def.buildModel;
   def.buildModel = function (lib) {
-    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_rig', def.scale || 1); if (rigged) return rigged; }
+    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_ai', (def.scale || 1) * 1.22) || buildRiggedEnemy('enemy_soldier_rig', def.scale || 1); if (rigged) return rigged; }
     const entry = ModelLibrary.load(`enemy_${id}`);
     if (!entry.scene) return codeBuild.call(this, lib);
     const model = entry.scene.clone(true);

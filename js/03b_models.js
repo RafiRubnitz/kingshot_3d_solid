@@ -24,6 +24,8 @@ const ModelLibrary = {
           converted.add(m);
           if (m.color) m.color.convertLinearToSRGB();
           if (m.emissive) m.emissive.convertLinearToSRGB();
+          // textures are drawn like the hex colours in code (renderer output is not sRGB-encoded)
+          if (m.map) { m.map.encoding = THREE.LinearEncoding; m.needsUpdate = true; }
         });
       });
       entry.scene = gltf.scene;
@@ -54,4 +56,4 @@ const ModelLibrary = {
   preload(names) { names.forEach(n => this.load(n)); }
 };
 
-ModelLibrary.preload(['king', 'tower_frost', 'tower_barracks', 'enemy_shield', 'enemy_soldier', 'enemy_runner', 'enemy_sapper', 'enemy_boss', 'enemy_soldier_rig']);
+ModelLibrary.preload(['king', 'tower_frost', 'tower_barracks', 'enemy_shield', 'enemy_soldier', 'enemy_runner', 'enemy_sapper', 'enemy_boss', 'enemy_soldier_rig', 'enemy_soldier_ai']);
