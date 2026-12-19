@@ -102,7 +102,7 @@ class WorldMap {
       return a + (b - a) * sz;
     };
     const ox = rnd() * 50, oz = rnd() * 50;
-    const noise = (x, z) => vn(x / 17 + ox, z / 17 + oz) * 0.7 + vn(x / 7 + oz, z / 7 + ox) * 0.3;
+    const noise = (x, z) => vn(x / 15 + ox, z / 15 + oz) * 0.72 + vn(x / 6.5 + oz, z / 6.5 + ox) * 0.28;
 
     // dense road samples for distance tests
     this.roadDense = [];
@@ -119,7 +119,7 @@ class WorldMap {
     this.hasPond = this.roadSamples.reduce((m, rs) => Math.min(m, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity) >= 11.5;
     const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     this.keepOut = (x, z) => {
-      let m = ss(7.5, 17, roadDist(x, z));
+      let m = ss(6.2, 15, roadDist(x, z));
       const dx = Math.max(p.minX - x, 0, x - p.maxX), dz = Math.max(p.minZ - z, 0, z - p.maxZ);
       m *= ss(4.5, 11, Math.hypot(dx, dz));
       const rx = Math.max(Math.abs(x - r.xCenter) - r.halfWidth, 0), rz = Math.max(r.zTop - z, 0, z - r.zBottom);
@@ -129,7 +129,7 @@ class WorldMap {
       if (this.hasPond) m *= ss(11, 16, Math.hypot(x - pondX, z - pondZ));
       return m;
     };
-    const amp = 3.4;
+    const amp = 6.5;
     const hw = WorldLayout.halfW, hd = WorldLayout.halfD;
     const W = hw * 2 + 28, D = hd * 2 + 28, cell = 1.5;
     this.rg = { x0: -W / 2, z0: -D / 2, cell, nx: Math.ceil(W / cell) + 1, nz: Math.ceil(D / cell) + 1 };
@@ -138,8 +138,8 @@ class WorldMap {
       for (let i = 0; i < this.rg.nx; i++) {
         const x = this.rg.x0 + i * cell, z = this.rg.z0 + j * cell;
         const edge = ss(0.72, 1.12, Math.max(Math.abs(x) / hw, Math.abs(z) / hd));
-        const n = ss(0.3, 0.85, noise(x, z));
-        this.rh[j * this.rg.nx + i] = amp * (n * 0.75 + edge * 0.55) * this.keepOut(x, z);
+        const n = (noise(x, z) - 0.47) * 2.2;   // roughly -1..1: hills and dips
+        this.rh[j * this.rg.nx + i] = Math.max(-2.6, amp * (n * 0.85 + edge * 0.6)) * this.keepOut(x, z);
       }
     }
   }
@@ -382,7 +382,7 @@ class WorldMap {
     for (let i = 0; i < gp.count; i++) {
       const h = this.reliefAt(gp.getX(i), gp.getZ(i));
       gp.setY(i, h);
-      const k = 0.9 + Math.min(h, 4) * 0.035;
+      const k = Math.max(0.74, Math.min(1.1, 0.92 + h * 0.03));
       gc[i * 3] = k; gc[i * 3 + 1] = k; gc[i * 3 + 2] = k * 0.98;
     }
     gGeo.setAttribute('color', new THREE.BufferAttribute(gc, 3));
