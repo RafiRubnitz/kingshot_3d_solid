@@ -238,9 +238,9 @@ TowerRegistry.register('ballista', {
     return g;
   },
   updateBehavior(pad, dt, ctx) {
-    const range = 22 + pad.level * 3.5;
-    const fireRate = Math.max(0.24, 0.72 - pad.level * 0.13);
-    const dmg = 20 + pad.level * 12;
+    const range = towerStat('ballista', 'range', pad.level);
+    const fireRate = towerStat('ballista', 'rate', pad.level);
+    const dmg = towerStat('ballista', 'dmg', pad.level);
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
     if (target) {
       pad.angle = Math.atan2(target.x - pad.x, target.z - pad.z);
@@ -350,10 +350,10 @@ TowerRegistry.register('cannon', {
     return g;
   },
   updateBehavior(pad, dt, ctx) {
-    const range = 24 + pad.level * 3.5;
-    const fireRate = Math.max(0.85, 1.6 - pad.level * 0.22);
-    const dmg = 45 + pad.level * 24;
-    const splash = 3.5 + pad.level * 0.65;
+    const range = towerStat('cannon', 'range', pad.level);
+    const fireRate = towerStat('cannon', 'rate', pad.level);
+    const dmg = towerStat('cannon', 'dmg', pad.level);
+    const splash = towerStat('cannon', 'splash', pad.level);
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
     if (target) {
       pad.angle = Math.atan2(target.x - pad.x, target.z - pad.z);
@@ -480,10 +480,10 @@ TowerRegistry.register('catapult', {
     return g;
   },
   updateBehavior(pad, dt, ctx) {
-    const range = 36 + pad.level * 5;
-    const fireRate = Math.max(1.75, 3.0 - pad.level * 0.35);
-    const dmg = 82 + pad.level * 40;
-    const splash = 5.6 + pad.level * 0.9;
+    const range = towerStat('catapult', 'range', pad.level);
+    const fireRate = towerStat('catapult', 'rate', pad.level);
+    const dmg = towerStat('catapult', 'dmg', pad.level);
+    const splash = towerStat('catapult', 'splash', pad.level);
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
     if (target && pad.cooldown <= 0) {
       pad.cooldown = fireRate;
@@ -599,10 +599,10 @@ TowerRegistry.register('magic', {
     return g;
   },
   updateBehavior(pad, dt, ctx) {
-    const range = 24 + pad.level * 3.5;
-    const fireRate = Math.max(0.42, 0.9 - pad.level * 0.14);
-    const dmg = 28 + pad.level * 15;
-    const chains = 1 + pad.level;
+    const range = towerStat('magic', 'range', pad.level);
+    const fireRate = towerStat('magic', 'rate', pad.level);
+    const dmg = towerStat('magic', 'dmg', pad.level);
+    const chains = Math.round(towerStat('magic', 'chains', pad.level));
     if (pad.structMesh && pad.structMesh.userData.orb) {
       const y = 4.62 + Math.sin(ctx.globalTime * 4.5) * 0.18;
       pad.structMesh.userData.orb.position.y = y;
@@ -701,10 +701,10 @@ TowerRegistry.register('mortar', {
     return g;
   },
   updateBehavior(pad, dt, ctx) {
-    const range = 28 + pad.level * 4;
-    const fireRate = Math.max(1.3, 2.5 - pad.level * 0.3);
-    const dmg = 55 + pad.level * 30;
-    const splash = 4.6 + pad.level * 0.8;
+    const range = towerStat('mortar', 'range', pad.level);
+    const fireRate = towerStat('mortar', 'rate', pad.level);
+    const dmg = towerStat('mortar', 'dmg', pad.level);
+    const splash = towerStat('mortar', 'splash', pad.level);
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
     if (target) {
       pad.angle = Math.atan2(target.x - pad.x, target.z - pad.z);
@@ -757,9 +757,9 @@ TowerRegistry.register('frost', {
     });
   },
   updateBehavior(pad, dt, ctx) {
-    const range = 19 + pad.level * 3;
-    const fireRate = Math.max(0.55, 1.15 - pad.level * 0.16);
-    const dmg = 14 + pad.level * 8;
+    const range = towerStat('frost', 'range', pad.level);
+    const fireRate = towerStat('frost', 'rate', pad.level);
+    const dmg = towerStat('frost', 'dmg', pad.level);
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
     if (pad.structMesh && pad.structMesh.userData.crystal) {
       pad.structMesh.userData.crystal.rotation.y += dt * 2.2;
@@ -770,7 +770,7 @@ TowerRegistry.register('frost', {
       pad.cooldown = fireRate;
       ctx.spawnProjectile({
         kind: 'frost', x: pad.x, y: pad.y + 3.5, z: pad.z,
-        target, speed: 30, dmg, splash: 3.4 + pad.level * 0.6, slowDur: 2.2 + pad.level * 0.6,
+        target, speed: 30, dmg, splash: towerStat('frost', 'splash', pad.level), slowDur: towerStat('frost', 'slow', pad.level),
         colorMat: ctx.lib.mat.iceGlow
       });
       ctx.audio.frost();

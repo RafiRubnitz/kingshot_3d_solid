@@ -7,14 +7,24 @@ const GameConfig = Object.freeze({
   KING_BASE_SPEED: 15.5,
   KING_SPRINT_MULT: 1.75,
   KING_BASE_RANGE: 18.0,
-  INITIAL_COINS: 60,
+  INITIAL_COINS: 150,
   // Economy difficulty knobs (1 = original balance). Tune here.
   ECONOMY: Object.freeze({
-    BUILD_COST_MULT: 1.2,        // first build of an empty pad (costs[0] when level 0)
-    UPGRADE_COST_MULT: 1.5,      // every upgrade after the first level
+    BUILD_COST_MULT: 1.3,        // first build of an empty pad (costs[0] when level 0)
+    UPGRADE_COST_MULT: 1.1,      // every upgrade after the first level
     KILL_REWARD_MULT: 0.65,      // gold per enemy killed (min 1)
     WAVE_CLEAR_BONUS_MULT: 0.7,  // gold for finishing a wave
     EARLY_CALL_BONUS_MULT: 0.7   // gold for calling the next wave early
+  }),
+  // Difficulty knobs. Enemy HP = base * HP_GROWTH^wave * map difficulty.
+  DIFFICULTY: Object.freeze({
+    BASE_HP_MULT: 4.5,          // all enemies, every wave
+    DMG_MULT: 1.6,              // damage enemies do to the castle
+    HP_GROWTH: 1.10,            // compound HP growth per wave (was +16% linear)
+    SPLASH_EDGE_DMG: 0.35,      // splash damage at the edge of the blast (1 = no falloff)
+    SPLASH_MAX_TARGETS: 4,      // most enemies one blast can hit
+    // Each map's own enemy HP multiplier is the map's `hpMult` (js/01b_maps.js), set by
+    // tools/calibrate.mjs so an efficient player ends each map with a set share of castle HP.
   }),
   CASTLE_BASE_HP: 250,
   BEST_KEY: 'kingshot_solid_best_wave',
@@ -35,6 +45,37 @@ const GameConfig = Object.freeze({
     }
   }
 });
+
+// Tower stats per level: value = base + perLevel * level (rate = seconds between shots,
+// never below its floor). One table so balance is readable and tunable; see docs/BALANCE.md.
+const TOWER_STATS = Object.freeze({
+  ballista: { range: [22, 3.5], rate: [0.72, -0.13, 0.24], dmg: [20, 12] },
+  cannon:   { range: [24, 3.5], rate: [1.6, -0.22, 0.85],  dmg: [45, 24], splash: [3.5, 0.65] },
+  catapult: { range: [36, 5],   rate: [3.0, -0.35, 1.75],  dmg: [82, 40], splash: [5.6, 0.9] },
+  magic:    { range: [24, 3.5], rate: [0.9, -0.14, 0.42],  dmg: [28, 15], chains: [1, 1] },
+  mortar:   { range: [28, 4],   rate: [2.5, -0.3, 1.3],    dmg: [55, 30], splash: [4.6, 0.8] },
+  frost:    { range: [19, 3],   rate: [1.15, -0.16, 0.55], dmg: [14, 8],  splash: [3.4, 0.6], slow: [2.2, 0.6] }
+});
+function towerStat(id, key, level) {
+  const s = TOWER_STATS[id][key];
+  const v = s[0] + s[1] * level;
+  return s.length > 2 ? Math.max(s[2], v) : v;
+}
+
+// Power of one tower on one pad: damage per second x targets hit x road length in range (per 100 m).
+// Used by tools/sim_balance.mjs (the efficient player buys by power per gold). See docs/BALANCE.md.
+function padPower(type, level, x, z, roadSamples, roadLength) {
+  if (level <= 0 || !TOWER_STATS[type]) return 0;
+  const st = k => towerStat(type, k, level);
+  let targets = 1;
+  if (TOWER_STATS[type].splash) targets = Math.min(GameConfig.DIFFICULTY.SPLASH_MAX_TARGETS, 1 + 0.5 * st('splash'));
+  if (TOWER_STATS[type].chains) targets = 1 + 0.65 * Math.round(st('chains'));
+  if (type === 'frost') targets *= 1.3;
+  const range = st('range');
+  const inRange = roadSamples.filter(p => Math.hypot(p.x - x, p.z - z) <= range).length;
+  // damage per second x targets x metres of road in range (more road in range = longer under fire)
+  return st('dmg') / st('rate') * targets * (inRange / roadSamples.length) * roadLength / 100;
+}
 
 const Economy = Object.freeze({
   roundCost(v) { return Math.max(5, Math.round(v / 5) * 5); },
@@ -106,7 +147,7 @@ const WorldLayout = {
 };
 
 const WAVES = [
-  { label: 'גל 1 — חיל החלוץ',      groups: [{ type: 'shield', count: 14, interval: 0.36 }, { type: 'soldier', count: 14, interval: 0.28 }] },
+  { label: 'גל 1 — חיל החלוץ',      groups: [{ type: 'shield', count: 22, interval: 0.32 }, { type: 'soldier', count: 22, interval: 0.24 }] },
   { label: 'גל 2 — חומת המגינים',   groups: [{ type: 'shield', count: 22, interval: 0.28 }, { type: 'soldier', count: 20, interval: 0.22 }] },
   { label: 'גל 3 — פשיטת השועלים',  groups: [{ type: 'runner', count: 16, interval: 0.2 },  { type: 'shield', count: 22, interval: 0.26 }, { type: 'soldier', count: 22, interval: 0.18 }] },
   { label: 'גל 4 — חבלני האש!',     groups: [{ type: 'sapper', count: 6, interval: 0.85 },  { type: 'shield', count: 26, interval: 0.22 }, { type: 'soldier', count: 28, interval: 0.16 }] },

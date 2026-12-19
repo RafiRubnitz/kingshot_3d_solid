@@ -1,0 +1,105 @@
+# BALANCE.md — how difficulty works in Kingshot 3D
+
+Read this before changing any number that touches difficulty, so you don't have to relearn it.
+All numbers live in `js/01_config.js` (`GameConfig.ECONOMY`, `GameConfig.DIFFICULTY`, `TOWER_STATS`, `WAVES`) and each map's `hpMult` in `js/01b_maps.js`.
+
+## Design goals (set by Rafi, Dec 19 2026)
+
+1. **Doing nothing loses in wave 1.** The towers a map starts with are not enough; the starting gold has to be spent.
+2. **One tower is not enough.** Pouring everything into one tower loses in the early-middle waves.
+3. **An efficient player wins, but narrowly.** Mixing new towers and upgrades, in good spots, wins with part of the castle left.
+4. **Upgrading is worth it.** An upgrade gives about as much power per gold as a new tower, and more at level 3. Range is part of the level (no separate range upgrade).
+5. Map difficulty labels (קל / רגיל / בינוני / קשה / אפי) are real: they set how much castle HP an efficient player has left at the end.
+
+## The player's levers
+
+- **Build** a new tower on an empty pad: costs `pad.costs[0] * BUILD_COST_MULT`.
+- **Upgrade** a tower one level (damage, fire rate and range all grow): `pad.costs[level] * UPGRADE_COST_MULT`.
+- **Where:** each pad's position decides how much of the road its range covers. Some pads cover nothing until a higher level (range grows per level).
+- The king's own crossbow, barracks, barricade and castle upgrade also help; the model below ignores them, so real play is a little easier than the simulator.
+
+## Tower power model
+
+`padPower()` in `js/01_config.js`:
+
+```
+power = dmg / rate  x  targets  x  (metres of road inside range / 100)
+targets: single-target 1 | splash min(SPLASH_MAX_TARGETS, 1 + 0.5 * splash radius) | magic 1 + 0.65 * chains | frost x1.3 (slow)
+```
+
+Per-level stats are `base + perLevel * level` from `TOWER_STATS` (rate is seconds between shots, with a floor).
+Splash damage is full at the centre and falls to `SPLASH_EDGE_DMG` at the edge, and one blast hits at most `SPLASH_MAX_TARGETS` enemies (nearest first). Before Dec 19 a blast hit everyone in range at full damage, which is why one catapult could clear a wave.
+
+### Classic map: cost and power per level (`node tools/sim_balance.mjs . 0 --table`)
+
+| Pad | Tower | Starts at | L1 | L2 | L3 |
+|---|---|---|---|---|---|
+| pad_valley_mor | mortar | 0 | 70g → 95 | 95g → 202 | 140g → 386 |
+| pad_valley_can | cannon | 1 | — | 90g → 195 | 130g → 386 |
+| pad_east_cat | catapult | 1 | — | 110g → 169 | 160g → 269 |
+| pad_valley_ice | frost | 0 | 60g → 32 | 85g → 70 | 125g → 137 |
+| pad_valley_bal | ballista | 0 | 40g → 33 | 55g → 65 | 95g → 130 |
+| pad_mortar_mid | mortar | 0 | 60g → 21 | 85g → 56 | 125g → 97 |
+| pad_north_mag | magic | 1 | — | 100g → 18 | 150g → 128 |
+| pad_cliff_bal | ballista | 0 | 35g → 0 | 50g → 0 | 90g → 59 |
+| pad_east_bal | ballista | 1 | — | 45g → 0 | 85g → 34 |
+| pad_ice_ridge | frost | 0 | 50g → 0 | 70g → 0 | 115g → 0 |
+
+Every pad at max: **1,626 power**. The towers the map starts with: 203.
+Power per gold: building the best new tower ≈ 1.36, upgrading the cannon to L3 ≈ 1.47, so upgrades pay.
+Known map problem: `pad_ice_ridge` never reaches the road, and the two plateau ballistas only reach it at L3.
+
+## Economy
+
+Start with `INITIAL_COINS` (150). Gold comes from kills (`KILL_REWARD_MULT`) and the wave-clear bonus.
+On the classic map an efficient player has earned in total (start included): about 280 by the end of wave 1, 415, 590, 780, 1,000, 1,240, 1,510, and 1,930 by the end of wave 8.
+That is just enough to reach full power around the last wave, so a player who wastes gold on dead pads falls behind.
+
+## Enemy curve
+
+```
+enemy HP = base HP x BASE_HP_MULT x HP_GROWTH ^ (wave - 1) x map hpMult
+castle damage = base dmg x DMG_MULT
+```
+
+Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has 22 shield + 22 soldiers. Castle HP 250.
+
+## Per-map hpMult (calibrated)
+
+**Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
+
+Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.
+Each map has its own `hpMult`, found by `tools/calibrate.mjs`: it searches the value at which the efficient player ends with this share of castle HP:
+
+| Label | Castle HP left for the efficient player |
+|---|---|
+| קל | 70% |
+| רגיל | 45% |
+| בינוני | 35% |
+| קשה | 25% |
+| אפי | 12% |
+
+Calibrated Dec 19 2026 (one verification game each; nothing = no builds, single = one tower only):
+
+| # | Map | Label | hpMult | Efficient | One tower | Nothing |
+|---|---|---|---|---|---|---|
+| 0 | הממלכה הקלאסית | רגיל | 0.95 | win 208/250 | lose w5 | lose w2 |
+| 1 | פסגות הכפור | בינוני | 1.22 | win 41/250 | lose w1 | lose w1 |
+| 2 | דיונות המדבר | בינוני | 1.61 | win 101/250 | lose w1 | lose w1 |
+| 3 | רכס הלבה | קשה | 1.75 | win 13/250 | lose w4 | lose w1 |
+| 4 | עמק הברקת | קל | 0.89 | win 222/250 | lose w6 | lose w1 |
+| 5 | קניון הגבישים | בינוני | 1.48 | win 36/250 | lose w3 | lose w1 |
+| 6 | נמל הברזל | קשה | 1.68 | win 87/250 | lose w4 | lose w1 |
+| 7 | רמות השלכת | קל | 1.29 | win 97/250 | lose w7 | lose w1 |
+| 8 | הגשרים התאומים | קשה | 1.29 | win 3/250 | lose w5 | lose w1 |
+| 9 | מצודת הצללים | אפי | 0.89 | win 199/250 | lose w6 | lose w3 |
+
+Open issues: on classic and shadow citadel the starting towers can survive wave 1 in some runs; shadow citadel's result swings between a clean win and a loss, so its label doesn't really hold yet.
+
+The simulator has randomness (lanes and speeds), so one run can land ±20% away. Re-run calibration after changing any tower, wave, economy or pad position.
+
+## Tools
+
+- `node tools/sim_balance.mjs . <mapIndex> [--table]` plays a map with three players: does nothing, one tower only, efficient (greedy by power per gold). Prints castle HP per wave, gold per wave and what was bought.
+- `node tools/calibrate.mjs . [mapIndex ...]` finds `hpMult` per map (about 2 minutes per map).
+- Map indexes follow the map list order: 0 classic, 1 frost peaks, 2 desert dunes, 3 volcano ridge, 4 emerald valley, 5 crystal canyon, 6 iron harbor, 7 autumn highlands, 8 twin bridges, 9 shadow citadel.

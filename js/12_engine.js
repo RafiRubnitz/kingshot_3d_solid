@@ -366,9 +366,29 @@ class GameEngine {
     pad.lastKey = '';
   }
 
+  // Area damage: full at the centre, falling to SPLASH_EDGE_DMG at the edge, nearest targets first
+  splashDamage(x, z, radius, dmg, slowDur) {
+    const D = GameConfig.DIFFICULTY;
+    const hits = [];
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const d = Math.hypot(e.x - x, e.z - z);
+      if (d <= radius) hits.push({ e, d });
+    }
+    hits.sort((a, b) => a.d - b.d);
+    for (const { e, d } of hits.slice(0, D.SPLASH_MAX_TARGETS)) {
+      const k = 1 - (1 - D.SPLASH_EDGE_DMG) * (d / radius);
+      this.damageEnemy(e, Math.max(1, Math.round(dmg * k)), slowDur);
+    }
+  }
+
   spawnEnemy(type, dist = 0, lane = null) {
     const def = EnemyRegistry.get(type);
-    const waveScale = 1 + Math.max(0, this.waveIndex) * 0.16;
+    const D = GameConfig.DIFFICULTY;
+    const mapDef = (typeof MapRegistry !== 'undefined' && MapRegistry.has(this.selectedMapId)) ? MapRegistry.get(this.selectedMapId) : null;
+    // per-map enemy HP multiplier, calibrated with tools/calibrate.mjs (docs/BALANCE.md)
+    const mapMult = (mapDef && mapDef.hpMult) || 1;
+    const waveScale = D.BASE_HP_MULT * Math.pow(D.HP_GROWTH, Math.max(0, this.waveIndex)) * mapMult;
     const laneOffset = lane !== null ? lane : (Math.random() - 0.5) * 5.2;
     const built = def.buildModel(this.lib);
     const p = this.worldMap.sampleCurve(dist, laneOffset);
@@ -388,7 +408,7 @@ class GameEngine {
     const e = {
       type, def, dist, lane: laneOffset, x: p.x, y: p.y, z: p.z,
       hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12),
-      dmg: def.dmg, reward: Economy.killReward(def.reward), radius: def.radius,
+      dmg: Math.round(def.dmg * (GameConfig.DIFFICULTY.DMG_MULT || 1)), reward: Economy.killReward(def.reward), radius: def.radius,
       hitFlash: 0, slowTimer: 0, wobble: Math.random() * Math.PI * 2,
       mesh: built.group, parts: built.parts, origMats, bar, dead: false
     };
@@ -842,11 +862,7 @@ class GameEngine {
         if (u >= 1) {
           this.spawnParticles(pr.targetX, pr.targetY + 0.6, pr.targetZ, '#fb923c', 14, 10);
           this.audio.boom();
-          for (const e of this.enemies) {
-            if (Math.hypot(e.x - pr.targetX, e.z - pr.targetZ) <= pr.splash) {
-              this.damageEnemy(e, pr.dmg);
-            }
-          }
+          this.splashDamage(pr.targetX, pr.targetZ, pr.splash, pr.dmg);
           this.entityLayer.remove(pr.mesh);
           this.projectiles.splice(i, 1);
         }
@@ -860,18 +876,10 @@ class GameEngine {
         if (dist < pr.speed * dt + 0.9) {
           if (pr.kind === 'frost') {
             this.spawnParticles(tx, ty, tz, '#38bdf8', 9, 6);
-            for (const e of this.enemies) {
-              if (Math.hypot(e.x - tx, e.z - tz) <= pr.splash) {
-                this.damageEnemy(e, pr.dmg, pr.slowDur);
-              }
-            }
+            this.splashDamage(tx, tz, pr.splash, pr.dmg, pr.slowDur);
           } else if (pr.kind === 'cannonball') {
             this.spawnParticles(tx, ty, tz, '#f97316', 12, 9);
-            for (const e of this.enemies) {
-              if (Math.hypot(e.x - tx, e.z - tz) <= pr.splash) {
-                this.damageEnemy(e, pr.dmg);
-              }
-            }
+            this.splashDamage(tx, tz, pr.splash, pr.dmg);
           } else if (pr.kind === 'arcane') {
             this.spawnParticles(tx, ty, tz, '#a3ff1a', 10, 7);
             this.damageEnemy(pr.target, pr.dmg);
