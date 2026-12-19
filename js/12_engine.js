@@ -870,7 +870,7 @@ class GameEngine {
       e.mesh.rotation.y = p.yaw;
       if (e.anim) {
         const a = e.anim;
-        a.walk.timeScale = (e.speed * slowMult) / 4.1;
+        a.walk.timeScale = (e.speed * slowMult) / (a.stride || 4.1);
         if (a.hitT > 0) { a.hitT -= dt; if (a.hitT <= 0.12 && !a.hitFading) { a.hit.fadeOut(0.12); a.hitFading = true; } }
         a.mixer.update(slowMult === 0 ? 0 : dt);
       }

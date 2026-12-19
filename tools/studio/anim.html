@@ -2,7 +2,7 @@
 <script src="/studio/three.min.js"></script><script src="/studio/GLTFLoader.js"></script><script src="/js/vendor/SkeletonUtils.js"></script>
 <script>
 // Renders each animation clip of a GLB as a row of frames (side 3/4 view). Clones via SkeletonUtils like the game does.
-window.strip = async function(url, cols=6, size=200, clipsWanted){
+window.strip = async function(url, cols=6, size=200, clipsWanted, side){
   const g = await new Promise((res,rej)=>new THREE.GLTFLoader().load(url,res,undefined,rej));
   const obj = THREE.SkeletonUtils.clone(g.scene);
   const clips = (clipsWanted ? clipsWanted.map(n=>g.animations.find(a=>a.name===n)).filter(Boolean) : g.animations);
@@ -13,7 +13,7 @@ window.strip = async function(url, cols=6, size=200, clipsWanted){
   const sun=new THREE.DirectionalLight('#fff7e6',1.1); sun.position.set(6,10,8); sun.castShadow=true; scene.add(sun);
   const ground=new THREE.Mesh(new THREE.CircleGeometry(10,32),new THREE.MeshStandardMaterial({color:'#4d7c3a',roughness:1})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
   scene.add(obj); obj.traverse(o=>{if(o.isMesh){o.castShadow=true; o.frustumCulled=false;}});
-  const cam=new THREE.PerspectiveCamera(32,1,0.1,100); cam.position.set(2.4,1.5,3.4); cam.lookAt(0,0.75,0);
+  const cam=new THREE.PerspectiveCamera(32,1,0.1,100); if (side) cam.position.set(4.2,1.1,0); else cam.position.set(2.4,1.5,3.4); cam.lookAt(0,0.85,0);
   const mixer=new THREE.AnimationMixer(obj); renderer.setScissorTest(true);
   clips.forEach((clip,row)=>{ mixer.stopAllAction(); const a=mixer.clipAction(clip); a.reset(); if(clip.name!=='Walk'){a.setLoop(THREE.LoopOnce); a.clampWhenFinished=true;} a.play();
     for(let i=0;i<cols;i++){ const t=clip.duration*i/(cols-1)*(clip.name==='Walk'?(cols-1)/cols:1); mixer.setTime(Math.min(t, clip.duration-0.001));

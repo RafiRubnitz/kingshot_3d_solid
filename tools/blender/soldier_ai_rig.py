@@ -81,20 +81,26 @@ def clear_pose():
     for pb in P: pb.rotation_euler = (0, 0, 0); pb.location = (0, 0, 0)
 def new_action(name):
     clear_pose(); act = bpy.data.actions.new(name); arm.animation_data_create(); arm.animation_data.action = act; return act
+# Bone sign conventions (checked in Blender for these downward bones): thigh/arm +X = swing BACK,
+# shin +X = foot back (knee bends the natural way), fore -X = forearm forward.
 def walk_pose(t):
-    s = math.sin(t * 2 * math.pi); c = math.cos(t * 2 * math.pi); s2 = math.sin(t * 4 * math.pi)
+    c, sn = math.cos(2 * math.pi * t), math.sin(2 * math.pi * t)
+    c2 = math.cos(4 * math.pi * t)
+    def knee(sn_):  # big bend while the leg swings through, small give at heel strike
+        return 58 * max(0.0, -sn_) ** 1.3 + 7 * max(0.0, sn_)
+    thL, thR = -28 * c, 28 * c                    # left leg forward at t=0 (heel strike), back at t=0.5
     return {
-        'hips': {'l': (0, 0.04 * abs(s2) - 0.025, 0), 'r': (0, 5 * s, 0)},
-        'spine': {'r': (6, -7 * s, 0)},
-        'head': {'r': (-3 + 2 * s2, 4 * s, 0)},
-        'plume': {'r': (-8 - 12 * math.sin(t * 4 * math.pi - 1.2), 0, -6 * math.sin(t * 2 * math.pi - 1.0))},
-        'thigh.L': {'r': (30 * s, 0, 0)}, 'thigh.R': {'r': (-30 * s, 0, 0)},
-        'shin.L': {'r': (-max(0, -c) * 40, 0, 0)}, 'shin.R': {'r': (-max(0, c) * 40, 0, 0)},
-        'arm.L': {'r': (-22 * s, 0, 0)}, 'arm.R': {'r': (20 * s, 0, 0)},
-        'fore.L': {'r': (-12, 0, 0)}, 'fore.R': {'r': (-14 - 6 * s, 0, 0)},
+        'hips': {'l': (0, 0.035 * (1 - c2) / 2 - 0.03, 0), 'r': (0, 6 * c, 0)},   # lowest at contact, highest at passing
+        'spine': {'r': (5, -8 * c, 0)},                                            # chest twists against the hips
+        'head': {'r': (-2 + 2 * c2, 3 * c, 0)},
+        'plume': {'r': (-6 - 12 * math.cos(4 * math.pi * t - 1.3), 0, -5 * math.sin(2 * math.pi * t - 1.0))},
+        'thigh.L': {'r': (thL, 0, 0)}, 'thigh.R': {'r': (thR, 0, 0)},
+        'shin.L': {'r': (knee(sn), 0, 0)}, 'shin.R': {'r': (knee(-sn), 0, 0)},
+        'arm.L': {'r': (-0.75 * thL, 0, 0)}, 'arm.R': {'r': (-0.75 * thR, 0, 0)},  # each arm opposite its own leg
+        'fore.L': {'r': (-10 - 14 * max(0.0, thL / 28), 0, 0)}, 'fore.R': {'r': (-10 - 14 * max(0.0, thR / 28), 0, 0)},
     }
 walk = new_action('Walk')
-for i in range(0, 25, 2): key(i, walk_pose((i % 24) / 24))
+for i in range(0, 25, 1): key(i, walk_pose((i % 24) / 24))
 hit = new_action('Hit')
 key(0, walk_pose(0)); key(3, {'spine': {'r': (-16, 0, 7)}, 'head': {'r': (-18, 0, -8)}, 'arm.L': {'r': (-30, 0, 0)}, 'arm.R': {'r': (-25, 0, 0)}, 'plume': {'r': (30, 0, 8)}, 'hips': {'l': (0, 0, 0.05)}})
 key(10, walk_pose(0))

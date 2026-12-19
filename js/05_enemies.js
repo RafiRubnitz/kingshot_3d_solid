@@ -251,7 +251,8 @@ EnemyRegistry.register('boss', {
 
 // Skinned + animated soldier (assets/models/enemy_soldier_rig.glb, clips Walk/Hit/Death).
 // Returns { group, parts:{}, anim } — the engine drives anim.mixer. Falls back to the parts model below.
-function buildRiggedEnemy(name, scale) {
+// strideAt1 = ground covered per second by the Walk clip at timeScale 1, for a model at scale 1 (keeps feet from sliding).
+function buildRiggedEnemy(name, scale, strideAt1) {
   const entry = ModelLibrary.load(name);
   if (!entry.scene || !THREE.SkeletonUtils || !(entry.animations || []).length) return null;
   const model = THREE.SkeletonUtils.clone(entry.scene);
@@ -265,7 +266,8 @@ function buildRiggedEnemy(name, scale) {
   walk.time = Math.random() * walk.getClip().duration; // out of step with the others
   walk.play();
   const once = a => { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; return a; };
-  return { group, parts: {}, anim: { mixer, walk, hit: once(mixer.clipAction(clip('Hit'))), death: once(mixer.clipAction(clip('Death'))), hitT: 0 } };
+  return { group, parts: {}, anim: { mixer, walk, hit: once(mixer.clipAction(clip('Hit'))), death: once(mixer.clipAction(clip('Death'))), hitT: 0,
+    stride: strideAt1 * scale * (GameConfig.ENEMY_VISUAL_SCALE || 1) } };
 }
 
 // Blender models (assets/models/enemy_<id>.glb) with named, animated parts.
@@ -274,7 +276,7 @@ function buildRiggedEnemy(name, scale) {
   const def = EnemyRegistry.get(id);
   const codeBuild = def.buildModel;
   def.buildModel = function (lib) {
-    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_ai', (def.scale || 1) * 1.22) || buildRiggedEnemy('enemy_soldier_rig', def.scale || 1); if (rigged) return rigged; }
+    if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_ai', (def.scale || 1) * 1.22, 1.9) || buildRiggedEnemy('enemy_soldier_rig', def.scale || 1, 3.94); if (rigged) return rigged; }
     const entry = ModelLibrary.load(`enemy_${id}`);
     if (!entry.scene) return codeBuild.call(this, lib);
     const model = entry.scene.clone(true);
