@@ -1,9 +1,11 @@
 // Convert KayKit Medieval Hexagon (CC0) building/prop .gltf files to single GLBs for the game.
-// usage: node tools/kaykit/buildings.mjs <hexPackRoot> assets/models
+// usage: node tools/kaykit/buildings.mjs <hexPackRoot> assets/models [kenneyTDModelsDir]
+// Kenney Tower Defense Kit (CC0, kenney.nl) weapons come from a folder holding weapon-*.glb + Textures/colormap.png.
 import { NodeIO } from '@gltf-transform/core';
 import { prune, dedup, unpartition } from '@gltf-transform/functions';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import fs from 'fs'; import path from 'path';
-const [,, root, outDir] = process.argv;
+const [,, root, outDir, kenneyDir] = process.argv;
 const B = 'addons/kaykit_medieval_hexagon_pack/Assets/gltf';
 const jobs = [];
 for (const c of ['blue', 'red', 'yellow']) {
@@ -13,7 +15,9 @@ for (const c of ['blue', 'red', 'yellow']) {
   jobs.push([`${B}/decoration/props/flag_${c}.gltf`, `kk_flag_${c}.glb`]);
 }
 jobs.push([`${B}/buildings/blue/building_castle_blue.gltf`, 'kk_castle_blue.glb']);
-const io = new NodeIO();
+for (const p of ['crate_long_A', 'crate_A_big', 'barrel', 'sack']) jobs.push([`${B}/decoration/props/${p}.gltf`, `kk_prop_${p}.glb`]);
+if (kenneyDir) for (const w of ['ballista', 'cannon']) jobs.push([path.relative(root, path.join(kenneyDir, `weapon-${w}.glb`)), `kn_weapon_${w}.glb`]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 for (const [src, out] of jobs) {
   const p = path.join(root, src);
   if (!fs.existsSync(p)) { console.log('missing', src); continue; }

@@ -56,4 +56,4 @@ const ModelLibrary = {
   preload(names) { names.forEach(n => this.load(n)); }
 };
 
-ModelLibrary.preload(['kk_castle_blue', 'kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_tower_catapult_red', 'kk_tower_catapult_yellow', 'kk_barracks_blue', 'kk_barracks_red', 'kk_barracks_yellow', 'kk_flag_red', 'kk_flag_yellow', 'king_kk', 'tower_frost', 'tower_barracks', 'enemy_soldier_kk', 'enemy_shield_kk', 'enemy_runner_kk', 'enemy_sapper_kk', 'enemy_boss_kk']);
+ModelLibrary.preload(['kn_weapon_ballista', 'kn_weapon_cannon', 'kk_prop_crate_long_A', 'kk_prop_crate_A_big', 'kk_prop_barrel', 'kk_prop_sack', 'kk_castle_blue', 'kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_tower_catapult_red', 'kk_tower_catapult_yellow', 'kk_barracks_blue', 'kk_barracks_red', 'kk_barracks_yellow', 'kk_flag_red', 'kk_flag_yellow', 'king_kk', 'tower_frost', 'tower_barracks', 'enemy_soldier_kk', 'enemy_shield_kk', 'enemy_runner_kk', 'enemy_sapper_kk', 'enemy_boss_kk']);

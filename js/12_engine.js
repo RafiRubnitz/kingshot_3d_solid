@@ -701,7 +701,7 @@ class GameEngine {
   update(dt) {
     // Towers built before the KayKit tower files finished loading get rebuilt once, as soon as they are in
     if (!this.kkTowersReady && typeof ModelLibrary !== 'undefined') {
-      const names = ['kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_barracks_blue'];
+      const names = ['kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_barracks_blue', 'kn_weapon_ballista', 'kn_weapon_cannon', 'kk_prop_crate_long_A', 'kk_flag_red', 'kk_flag_yellow'];
       const es = names.map(n => ModelLibrary.cache.get(n));
       if (es.every(e => e && (e.scene || e.failed))) { this.kkTowersReady = true; this.pads.forEach(p => this.rebuildPadMesh(p)); }
     }

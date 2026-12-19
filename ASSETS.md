@@ -64,4 +64,6 @@ Convert: `node tools/kaykit/buildings.mjs <pack root> assets/models` → `kk_tow
 - **Level reads at a glance:** level 1 blue, level 2 red + 1 flag, level 3 gold (yellow) + 2 flags and taller. Ranges, hit boxes and gameplay unchanged.
 - Pads: stone hex foundation + hex plate (gold rim when affordable) in 12_engine.js / 03_materials.js.
 - Towers built before the files load are rebuilt once when they arrive (`kkTowersReady` in the engine loop).
-- Not yet: frost tower and barricade still use the older models; weapon heads are still code-built (next: KayKit-style heads).
+- Frost tower: KayKit tower body + the game's ice crystal (code mesh, glows). Barricade: KayKit props (crate_long_A, crate_A_big, barrel, sack) across the road.
+- Weapon heads (`kn_weapon_ballista`, `kn_weapon_cannon`, the mortar reuses the cannon tilted up): Kenney **Tower Defense Kit**, CC0 (kenney.nl). Copied from the public repo github.com/trandat-us/tower-defense-fortress, whose README credits "Models from Kenney - Tower Defense Kit (CC0 License)". Built with `node tools/kaykit/buildings.mjs <hexDir> assets/models <kenneyDir>`. The ballista's arrow sits in a `bolt` group; the cannon's barrel is the node `barrel`.
+- Still code-built: the magic tower's orb head.

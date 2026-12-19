@@ -722,7 +722,7 @@ TowerRegistry.register('mortar', {
     }
     if (pad.structMesh && pad.structMesh.userData.barrel) {
       const b = pad.structMesh.userData.barrel;
-      b.position.y = 2.45 - pad.recoil * 0.28;
+      b.position.y = (b.userData.baseY != null ? b.userData.baseY : 2.45) - pad.recoil * 0.28;
       b.position.z = -pad.recoil * 0.16;
       b.scale.y = (0.95 + pad.level * 0.07) * (1 - pad.recoil * 0.18);
     }
@@ -864,7 +864,7 @@ function kkTowerBody(level) {
   const box = new THREE.Box3().setFromObject(base);
   return { g, topY: box.max.y, half: (box.max.x - box.min.x) * 0.36 };
 }
-['ballista', 'cannon', 'magic', 'mortar'].forEach(id => {
+['magic'].forEach(id => {
   const def = TowerRegistry.get(id); const orig = def.buildModel;
   def.buildModel = function (level, lib) {
     const old = orig.call(this, level, lib);
@@ -910,5 +910,84 @@ function kkTowerBody(level) {
     b.scale.setScalar(2.0 + level * 0.1);
     b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const g = new THREE.Group(); g.add(b); return g;
+  };
+}
+
+// Kenney Tower Defense Kit weapons (CC0, kenney.nl) on KayKit towers: ballista, cannon, mortar.
+// Each weapon sits in a mount at the tower top; the update code moves the same userData parts as before.
+function knWeapon(name, scale) {
+  const w = kkClone(name); if (!w) return null;
+  w.scale.setScalar(scale);
+  w.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  return w;
+}
+{ // ballista: turret turns to aim, the bolt slides back on each shot
+  const def = TowerRegistry.get('ballista'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const body = kkTowerBody(level); const S = 3.3 + level * 0.25;
+    const w = body && knWeapon('kn_weapon_ballista', S); if (!w) return orig.call(this, level, lib);
+    const mount = new THREE.Group(); mount.position.y = body.topY - 0.3; body.g.add(mount);
+    const turret = new THREE.Group(); turret.add(w); mount.add(turret);
+    const arrow = w.getObjectByName('arrow');
+    const bolt = new THREE.Group(); bolt.position.z = 0.55; turret.add(bolt);
+    if (arrow) {
+      arrow.parent.remove(arrow);
+      arrow.position.set(arrow.position.x * S, arrow.position.y * S, arrow.position.z * S - 0.55); arrow.scale.setScalar(S);
+      bolt.add(arrow);
+    }
+    kkFlags(body.g, level, body.topY, body.half);
+    body.g.userData.turret = turret; body.g.userData.bolt = bolt;
+    return body.g;
+  };
+}
+{ // cannon: turret turns, kicks back when it fires
+  const def = TowerRegistry.get('cannon'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const body = kkTowerBody(level); const S = 3.4 + level * 0.3;
+    const w = body && knWeapon('kn_weapon_cannon', S); if (!w) return orig.call(this, level, lib);
+    const mount = new THREE.Group(); mount.position.y = body.topY - 0.3; body.g.add(mount);
+    const turret = new THREE.Group(); turret.add(w); mount.add(turret);
+    kkFlags(body.g, level, body.topY, body.half);
+    body.g.userData.turret = turret;
+    return body.g;
+  };
+}
+{ // mortar: the same cannon model pointed at the sky; it squashes and sinks on each shot
+  const def = TowerRegistry.get('mortar'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const body = kkTowerBody(level); const S = 3.6 + level * 0.3;
+    const w = body && knWeapon('kn_weapon_cannon', S); if (!w) return orig.call(this, level, lib);
+    const barrelNode = w.getObjectByName('barrel'); if (barrelNode) barrelNode.rotation.x = -1.0;   // muzzle up
+    const mount = new THREE.Group(); mount.position.y = body.topY - 0.3; body.g.add(mount);
+    const barrel = new THREE.Group(); barrel.userData.baseY = 0; barrel.add(w); mount.add(barrel);
+    kkFlags(body.g, level, body.topY, body.half);
+    body.g.userData.barrel = barrel;
+    return body.g;
+  };
+}
+{ // frost: KayKit tower with a floating, spinning ice crystal on top
+  const def = TowerRegistry.get('frost'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const body = kkTowerBody(level); if (!body) return orig.call(this, level, lib);
+    const crystal = new THREE.Mesh(lib.geo.iceShard, lib.mat.iceGlow);
+    crystal.scale.set(2.2 + level * 0.3, (2.2 + level * 0.3) * 1.6, 2.2 + level * 0.3);
+    crystal.position.y = body.topY + 1.3; crystal.userData.baseY = crystal.position.y; crystal.castShadow = true;
+    body.g.add(crystal);
+    kkFlags(body.g, level, body.topY, body.half);
+    body.g.userData.crystal = crystal;
+    return body.g;
+  };
+}
+{ // barricade: a wall of KayKit crates, barrels and sacks across the road; level 2 is stacked higher
+  const def = TowerRegistry.get('barricade'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const g = new THREE.Group();
+    const put = (name, x, y, z, s, ry) => { const o = kkClone(name); if (!o) return false; o.scale.setScalar(s); o.position.set(x, y, z); o.rotation.y = ry || 0; o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); g.add(o); return true; };
+    if (!put('kk_prop_crate_long_A', -1.1, 0, 0, 2.2, Math.PI / 2)) return orig.call(this, level, lib);
+    put('kk_prop_crate_long_A', 1.1, 0, 0.05, 2.2, Math.PI / 2 + 0.06);
+    put('kk_prop_barrel', -2.3, 0, 0.35, 2.0);
+    put('kk_prop_sack', 2.3, 0, -0.3, 2.2, 0.4);
+    if (level >= 2) { put('kk_prop_crate_A_big', -0.6, 0.85, 0, 1.9, 0.2); put('kk_prop_crate_A_big', 0.9, 0.85, 0.1, 1.9, -0.3); }
+    return g;
   };
 }
