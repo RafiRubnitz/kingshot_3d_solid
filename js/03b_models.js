@@ -53,4 +53,4 @@ const ModelLibrary = {
   preload(names) { names.forEach(n => this.load(n)); }
 };
 
-ModelLibrary.preload(['tower_frost', 'tower_barracks', 'enemy_shield', 'enemy_soldier', 'enemy_runner', 'enemy_sapper', 'enemy_boss']);
+ModelLibrary.preload(['king', 'tower_frost', 'tower_barracks', 'enemy_shield', 'enemy_soldier', 'enemy_runner', 'enemy_sapper', 'enemy_boss']);

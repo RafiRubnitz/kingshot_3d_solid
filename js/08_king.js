@@ -42,6 +42,18 @@ class KingActor {
 
     this.mesh.add(body, head, beard, crown, this.cape, this.xbow);
     this.mesh.scale.setScalar(1.18);
+
+    // Swap in the Blender model (assets/models/king.glb) once it has loaded; keeps the code model if it fails.
+    const swap = e => {
+      if (!e.scene) return;
+      const model = e.scene.clone(true);
+      this.mesh.children.slice().forEach(c => this.mesh.remove(c));
+      this.mesh.add(model);
+      this.cape = model.getObjectByName('cape') || this.cape;
+      this.xbow = model.getObjectByName('xbow') || this.xbow;
+    };
+    const entry = ModelLibrary.load('king');
+    if (entry.scene || entry.failed) swap(entry); else entry.waiters.push(swap);
   }
 
   reset() {
