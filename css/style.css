@@ -553,6 +553,12 @@ canvas#joystick-canvas {
   background: #fef3c7;
 }
 
+.map-card.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
 .map-card.active {
   background: linear-gradient(180deg, #eff6ff, #dbeafe);
   border-color: #2563eb;

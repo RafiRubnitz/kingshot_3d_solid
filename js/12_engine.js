@@ -53,12 +53,29 @@ class GameEngine {
     requestAnimationFrame(ts => this.loop(ts));
   }
 
+  // Daily map (like Wordle): the player's local date picks one map, cycling through all maps in order.
+  // ?map=<id> in the URL unlocks every map (for testing and the balance tools).
+  dailyMapIndex(offsetDays = 0) {
+    const maps = MapRegistry.all();
+    const now = new Date();
+    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000) + offsetDays;
+    return ((day % maps.length) + maps.length) % maps.length;
+  }
+
+  isMapLocked(mapId) {
+    if (this.allMapsUnlocked) return false;
+    return MapRegistry.all()[this.dailyMapIndex()].id !== mapId;
+  }
+
   resolveInitialMapId() {
     let candidate = 'classic_kingdom';
+    this.allMapsUnlocked = false;
     try {
+      if (typeof MapRegistry !== 'undefined') candidate = MapRegistry.all()[this.dailyMapIndex()].id;
       const param = new URLSearchParams(window.location.search).get('map');
       if (param && typeof MapRegistry !== 'undefined' && MapRegistry.has(param)) {
         candidate = param;
+        this.allMapsUnlocked = true;
       }
     } catch (_) {}
     if (typeof applyWorldMap === 'function' && typeof MapRegistry !== 'undefined' && MapRegistry.has(candidate)) {
@@ -77,13 +94,17 @@ class GameEngine {
     grid.innerHTML = maps.map(m => {
       const swatch = (m.theme && (m.theme.valleyColor || m.theme.accentColor)) || '#22c55e';
       const activeClass = m.id === this.selectedMapId ? ' active' : '';
+      const locked = this.isMapLocked(m.id);
+      const idx = maps.indexOf(m);
+      const daysAway = (idx - this.dailyMapIndex() + maps.length) % maps.length;
+      const tag = locked ? (daysAway === 1 ? '🔒 מחר' : `🔒 בעוד ${daysAway} ימים`) : (m.difficulty || 'רגיל');
       return `
-        <button type="button" class="map-card${activeClass}" data-map-id="${m.id}" title="${m.description || m.name}">
+        <button type="button" class="map-card${activeClass}${locked ? ' locked' : ''}" data-map-id="${m.id}" title="${m.description || m.name}"${locked ? ' disabled' : ''}>
           <span class="map-card-main">
             <span class="map-swatch" style="background:${swatch}"></span>
             <span class="map-card-name">${m.name}</span>
           </span>
-          <span class="map-card-diff">${m.difficulty || 'רגיל'}</span>
+          <span class="map-card-diff">${tag}</span>
         </button>
       `;
     }).join('');
@@ -112,7 +133,7 @@ class GameEngine {
   }
 
   selectMap(mapId) {
-    if (typeof MapRegistry === 'undefined' || !MapRegistry.has(mapId)) return;
+    if (typeof MapRegistry === 'undefined' || !MapRegistry.has(mapId) || this.isMapLocked(mapId)) return;
     this.selectedMapId = mapId;
     applyWorldMap(mapId);
     this.sceneMgr.applyTheme(WorldLayout.theme);

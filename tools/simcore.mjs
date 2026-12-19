@@ -21,7 +21,8 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   page.on('request', r => r.url().includes('three.min.js') && !r.url().includes('localhost') ? r.respond({status:200, contentType:'text/javascript', body:THREE_JS}) : r.continue());
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(`http://localhost:${sim.port}/`, {waitUntil:'load'});
-  await page.evaluate(i => { const c = document.querySelectorAll('#map-grid > *')[+i]; if (c) c.click(); }, mapIdx);
+  const mapId = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx);
+  await page.goto(`http://localhost:${sim.port}/?map=${mapId}`, {waitUntil:'load'});
   await page.click('#start-btn'); await new Promise(r => setTimeout(r, 800));
   const res = await page.evaluate((strategy, wantTable, hpMult) => {
     if (hpMult !== null) MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult;
