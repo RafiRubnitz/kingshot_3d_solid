@@ -16,8 +16,8 @@ What separates us from a commercial TD today:
 7. **Performance unknown on real phones** with ~40 skinned characters + bloom.
 
 ## Milestone 1 — One art style (L)
-- **1a Towers in KayKit style (M).** CC0 KayKit Medieval Hexagon pack (github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) has towers A/B/base, catapult tower, archery range, barracks, castle, in 4 team colours. Map each tower type to a model; 3 visible upgrade tiers (base → +parts → +banner/colour); muzzle/launch animation hooks.
-- **1b Castle + build pads (S).** KayKit castle; pads become stone foundations with a hologram of the tower you'd build, price on a small sign.
+- **1a Towers in KayKit style (M).** *Started 2026-12-19: bodies, catapult, barracks, level colours + flags done; frost/barricade and weapon heads remain.* CC0 KayKit Medieval Hexagon pack (github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) has towers A/B/base, catapult tower, archery range, barracks, castle, in 4 team colours. Map each tower type to a model; 3 visible upgrade tiers (base → +parts → +banner/colour); muzzle/launch animation hooks.
+- **1b Castle + build pads (S).** *2026-12-19: KayKit castle + stone hex pads done; tower hologram on pads remains.* KayKit castle; pads become stone foundations with a hologram of the tower you'd build, price on a small sign.
 - **1c Props (S).** Hexagon pack trees/rocks/fences/banners along the road, theme-tinted.
 - *Bar:* a screenshot looks like one game made by one artist; no code-built primitives left in view.
 

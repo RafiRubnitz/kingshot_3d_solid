@@ -34,6 +34,16 @@ class WorldMap {
     this.buildEnvironment();
     this.buildProps();
     this.castleParts = this.buildCastle();
+    // KayKit castle (CC0) replaces the code keep once loaded; the code keep stays if the file is missing
+    const kc = ModelLibrary.load('kk_castle_blue');
+    const swapCastle = e => {
+      if (!e.scene) return;
+      const grp = this.castleParts.group, m = e.scene.clone(true);
+      m.scale.setScalar(3.3);
+      m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      grp.children.slice().forEach(c => grp.remove(c)); grp.add(m);
+    };
+    if (kc.scene || kc.failed) swapCastle(kc); else kc.waiters.push(swapCastle);
   }
 
   sampleCurve(dist, laneOffset = 0) {

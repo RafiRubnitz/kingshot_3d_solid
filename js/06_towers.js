@@ -838,3 +838,77 @@ TowerRegistry.register('castle_upgrade', {
     if (pad.structMesh) pad.structMesh.rotation.y += dt * 1.8;
   }
 });
+// =========================================================================
+// KayKit Medieval Hexagon towers (CC0, Kay Lousberg) — one art style with the characters.
+// Weapon heads (turret, barrel, orb, …) from the models above sit on a KayKit stone tower whose look
+// tells the level: blue → red (+1 flag) → yellow/gold (+2 flags, taller). Gameplay, ranges and the
+// userData parts the update code animates are unchanged. Falls back to the old model if a file is missing.
+// =========================================================================
+const KK_TIER = { 1: 'blue', 2: 'red', 3: 'yellow' };
+function kkClone(name) { const e = ModelLibrary.load(name); return e.scene ? e.scene.clone(true) : null; }
+function kkFlags(group, level, topY, half) {
+  if (level < 2) return;
+  const spots = level === 2 ? [[half, half]] : [[half, half], [-half, -half]];
+  for (const [x, z] of spots) {
+    const f = kkClone('kk_flag_' + KK_TIER[level]); if (!f) continue;
+    f.scale.setScalar(1.6); f.position.set(x, topY - 0.1, z); group.add(f);
+  }
+}
+function kkTowerBody(level) {
+  const base = kkClone('kk_tower_base_' + KK_TIER[level]); if (!base) return null;
+  const s = 3.0, sy = s * (0.8 + 0.1 * level);
+  base.scale.set(s, sy, s);
+  base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const g = new THREE.Group(); g.add(base);
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(base);
+  return { g, topY: box.max.y, half: (box.max.x - box.min.x) * 0.36 };
+}
+['ballista', 'cannon', 'magic', 'mortar'].forEach(id => {
+  const def = TowerRegistry.get(id); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const old = orig.call(this, level, lib);
+    const body = kkTowerBody(level); if (!body) return old;
+    // weapon roots: the children of the old model that hold the parts its update() animates
+    const roots = new Set();
+    for (const v of Object.values(old.userData)) {
+      if (!v || !v.isObject3D) continue;
+      let o = v; while (o.parent && o.parent !== old) o = o.parent;
+      if (o.parent === old) roots.add(o);
+    }
+    if (!roots.size) return old;
+    old.updateMatrixWorld(true);
+    const wb = new THREE.Box3(); roots.forEach(r => wb.expandByObject(r));
+    if (wb.max.y - wb.min.y > 3.2) return old;            // weapon tangled with the body: keep the old model
+    const floor = body.topY - 0.32;
+    roots.forEach(r => { old.remove(r); r.position.y += floor - wb.min.y; body.g.add(r); });
+    kkFlags(body.g, level, body.topY, body.half);
+    body.g.userData = old.userData;
+    return body.g;
+  };
+});
+{ // catapult: KayKit's own catapult tower; its arm swings when it fires
+  const def = TowerRegistry.get('catapult'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const t = kkClone('kk_tower_catapult_' + KK_TIER[level]); if (!t) return orig.call(this, level, lib);
+    const s = 3.0, g = new THREE.Group();
+    t.scale.set(s, s * (0.8 + 0.1 * level), s);
+    t.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.add(t);
+    const arm = t.getObjectByName('catapult_arm_' + KK_TIER[level]);
+    if (arm) g.userData.arm = arm;
+    g.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(t);
+    kkFlags(g, level, box.max.y - 0.6, (box.max.x - box.min.x) * 0.34);
+    return g;
+  };
+}
+{ // barracks: KayKit barracks, colour by level
+  const def = TowerRegistry.get('barracks'); const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const b = kkClone('kk_barracks_' + KK_TIER[level]); if (!b) return orig.call(this, level, lib);
+    b.scale.setScalar(2.0 + level * 0.1);
+    b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const g = new THREE.Group(); g.add(b); return g;
+  };
+}

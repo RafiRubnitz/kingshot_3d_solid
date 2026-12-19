@@ -377,8 +377,13 @@ class GameEngine {
       const pMat = new THREE.MeshBasicMaterial({ map: pad.padTex.tex, transparent: true, depthWrite: false });
       pad.padPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), pMat);
       pad.padPlane.rotation.x = -Math.PI / 2;
-      pad.padPlane.position.y = 0.06;
+      pad.padPlane.position.y = 0.3;
       pad.group.add(pad.padPlane);
+      // stone hex foundation, in the KayKit hexagon style (towers stand on it)
+      if (!this.padStoneMat) this.padStoneMat = new THREE.MeshStandardMaterial({ color: '#8d96a3', roughness: 0.92, flatShading: true });
+      const found = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.45, 0.28, 6), this.padStoneMat);
+      found.position.y = 0.14; found.rotation.y = Math.PI / 6; found.receiveShadow = true; found.castShadow = true;
+      pad.group.add(found);
 
       const el = document.createElement('div');
       el.className = 'pad-badge';
@@ -694,6 +699,12 @@ class GameEngine {
   }
 
   update(dt) {
+    // Towers built before the KayKit tower files finished loading get rebuilt once, as soon as they are in
+    if (!this.kkTowersReady && typeof ModelLibrary !== 'undefined') {
+      const names = ['kk_tower_base_blue', 'kk_tower_base_red', 'kk_tower_base_yellow', 'kk_tower_catapult_blue', 'kk_barracks_blue'];
+      const es = names.map(n => ModelLibrary.cache.get(n));
+      if (es.every(e => e && (e.scene || e.failed))) { this.kkTowersReady = true; this.pads.forEach(p => this.rebuildPadMesh(p)); }
+    }
     this.globalTime += dt;
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;

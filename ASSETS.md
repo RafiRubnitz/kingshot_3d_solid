@@ -53,3 +53,15 @@ Each file is ~400–550 KB (the originals carry 76–95 clips and are 3.5–4.7 
 In game (`buildRiggedEnemy` in js/05_enemies.js): scaled to 1.75 × the enemy's `scale` (then × `ENEMY_VISUAL_SCALE`),
 walk speed follows a stride measured from the clip (`measureStride`, foot travel), so feet don't slide. Fallbacks: the older Blender models, then code.
 The packs have ~70 more clips (attacks, cheer, spawn-from-ground, idle) — add them to a recipe when the game needs them.
+
+## CC0 buildings (KayKit Medieval Hexagon) — towers, castle, flags
+
+Source: github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 (Kay Lousberg, **CC0**, licence in `assets/models/LICENSE-KayKit-MedievalHexagon.txt`).
+Convert: `node tools/kaykit/buildings.mjs <pack root> assets/models` → `kk_tower_base_*`, `kk_tower_catapult_*`, `kk_barracks_*`, `kk_flag_*`, `kk_castle_blue` (GLB, ~0.1–0.3 MB).
+
+- Ballista, cannon, magic, mortar: their weapon heads (the `userData` parts the update code animates) sit on a KayKit stone tower (end of js/06_towers.js).
+- Catapult: KayKit catapult tower; its `catapult_arm_*` node is the animated arm. Barracks: KayKit barracks. Castle: KayKit castle (07_world.js), code keep as fallback.
+- **Level reads at a glance:** level 1 blue, level 2 red + 1 flag, level 3 gold (yellow) + 2 flags and taller. Ranges, hit boxes and gameplay unchanged.
+- Pads: stone hex foundation + hex plate (gold rim when affordable) in 12_engine.js / 03_materials.js.
+- Towers built before the files load are rebuilt once when they arrive (`kkTowersReady` in the engine loop).
+- Not yet: frost tower and barricade still use the older models; weapon heads are still code-built (next: KayKit-style heads).

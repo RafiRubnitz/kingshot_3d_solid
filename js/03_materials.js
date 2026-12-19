@@ -177,21 +177,11 @@ class TextureLibrary {
     const { ctx, tex } = pad.padTex;
     ctx.clearRect(0, 0, 256, 256);
 
-    ctx.fillStyle = affordable ? 'rgba(22, 163, 74, 0.88)' : 'rgba(18, 72, 40, 0.72)';
-    ctx.fillRect(20, 20, 216, 216);
-
-    ctx.strokeStyle = affordable ? '#fef08a' : '#ffffff';
-    ctx.lineWidth = 12;
-    ctx.setLineDash([28, 16]);
-    ctx.strokeRect(24, 24, 208, 208);
-    ctx.setLineDash([]);
-
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 10;
-    const b = 34;
-    [[24,24,1,1],[232,24,-1,1],[24,232,1,-1],[232,232,-1,-1]].forEach(([x,y,dx,dy]) => {
-      ctx.beginPath(); ctx.moveTo(x, y + dy * b); ctx.lineTo(x, y); ctx.lineTo(x + dx * b, y); ctx.stroke();
-    });
+    // hex plate on the stone foundation: slate when you can't pay yet, gold rim when you can
+    const hex = (r) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; ctx.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } ctx.closePath(); };
+    hex(118); ctx.fillStyle = affordable ? 'rgba(30, 41, 59, 0.86)' : 'rgba(30, 41, 59, 0.62)'; ctx.fill();
+    ctx.lineWidth = 9; ctx.strokeStyle = affordable ? '#facc15' : 'rgba(226, 232, 240, 0.7)'; ctx.stroke();
+    hex(100); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)'; ctx.stroke();
 
     ctx.font = '900 84px Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -201,7 +191,7 @@ class TextureLibrary {
     ctx.fillText(String(remain), 128, 102);
 
     ctx.font = '800 26px Arial, sans-serif';
-    ctx.fillStyle = '#e2f9ea';
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillText(pad.label, 128, 162);
 
     ctx.beginPath(); ctx.arc(128, 200, 19, 0, Math.PI * 2);
