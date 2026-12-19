@@ -736,7 +736,8 @@ class GameEngine {
       this.king.facing = Math.atan2(mv.x, mv.z);
       this.king.walkPhase += dt * (sprinting ? 18 : 12);
     }
-    this.king.mesh.position.set(this.king.x, this.king.y + (moving ? Math.abs(Math.sin(this.king.walkPhase)) * 0.2 : 0), this.king.z);
+    const kingAnimated = !!this.king.anim;
+    this.king.mesh.position.set(this.king.x, this.king.y + (moving && !kingAnimated ? Math.abs(Math.sin(this.king.walkPhase)) * 0.2 : 0), this.king.z);
     this.king.mesh.rotation.y = this.king.facing;
     this.king.cape.rotation.x = moving ? 0.45 + Math.sin(this.king.walkPhase) * 0.16 : 0.22;
 
@@ -744,7 +745,10 @@ class GameEngine {
     this.king.shootCd -= dt;
     this.king.recoil = Math.max(0, this.king.recoil - dt * 5);
     const kTarget = this.findNearestEnemy(this.king.x, this.king.z, GameConfig.KING_BASE_RANGE + this.castleLevel * 2, false);
+    let kingShot = false;
+    if (kTarget && !moving && this.king.anim) this.king.facing = Math.atan2(kTarget.x - this.king.x, kTarget.z - this.king.z); // turn to aim
     if (kTarget && this.king.shootCd <= 0) {
+      kingShot = true;
       this.king.shootCd = GameConfig.KING_FIRE_RATE;
       this.king.recoil = 0.25;
       this.spawnProjectile({
@@ -755,6 +759,7 @@ class GameEngine {
       this.audio.shoot(false);
     }
     this.king.xbow.position.z = 0.4 - this.king.recoil * 0.4;
+    if (this.king.updateAnim) this.king.updateAnim(dt, moving, sprinting, kingShot);
 
     // --- 2. BUILD PADS (Walk on pad to auto-pay & build/upgrade!) ---
     this.payTickTimer -= dt;

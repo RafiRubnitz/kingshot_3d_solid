@@ -44,7 +44,7 @@ The soldier is the first rigged model: `assets/models/enemy_soldier_rig.glb`, bu
 Enemies use KayKit characters by Kay Lousberg (www.kaylousberg.com), **CC0** (public domain, commercial use OK; credit appreciated, not required).
 Licences: `assets/models/LICENSE-KayKit-*.txt`. Sources (public GitHub):
 - github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 → soldier (Skeleton_Minion + blade), shield (Skeleton_Warrior + large shield + axe), runner (Skeleton_Rogue + blade), sapper (Skeleton_Mage + smoke bomb)
-- github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 → boss (Barbarian, 1-handed axe + shield)
+- github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 → boss (Barbarian, 1-handed axe + shield), king (Knight + crossbow; clips Idle/Run/Shoot/Cheer, Shoot is layered on the upper body only, see js/08_king.js)
 
 Build: `node tools/kaykit/build.mjs tools/kaykit/recipes.json <folder with both packs cloned> assets/models` (needs `@gltf-transform/core` + `functions`).
 A recipe keeps only the clips the game uses, renamed to `Walk`, `Hit`, `Death`, drops unused prop meshes and attaches weapon models to `handslot.l/.r`.

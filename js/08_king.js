@@ -52,8 +52,45 @@ class KingActor {
       this.cape = model.getObjectByName('cape') || this.cape;
       this.xbow = model.getObjectByName('xbow') || this.xbow;
     };
-    const entry = ModelLibrary.load('king');
-    if (entry.scene || entry.failed) swap(entry); else entry.waiters.push(swap);
+    // Preferred: the KayKit knight (CC0) with Idle/Run/Shoot clips; the Blender king stays as fallback.
+    const rigged = e => {
+      if (!e.scene || !THREE.SkeletonUtils || !(e.animations || []).length) return false;
+      const model = THREE.SkeletonUtils.clone(e.scene);
+      const box = new THREE.Box3().setFromObject(e.scene);
+      model.scale.setScalar(2.3 / Math.max(0.01, box.max.y - box.min.y) / this.mesh.scale.x);
+      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      this.mesh.children.slice().forEach(c => this.mesh.remove(c));
+      this.mesh.add(model);
+      this.cape = new THREE.Object3D(); this.xbow = new THREE.Object3D();   // the engine still nudges these
+      const mixer = new THREE.AnimationMixer(model);
+      const clip = n => e.animations.find(a => a.name === n);
+      // Shoot only moves the upper body, so it layers over Run without freezing the legs
+      const upper = /^(chest|head|upperarm|lowerarm|wrist|hand|handslot)/;
+      const shootSrc = clip('Shoot');
+      const shootClip = shootSrc && new THREE.AnimationClip('ShootUpper', shootSrc.duration, shootSrc.tracks.filter(t => upper.test(t.name)));
+      const idle = mixer.clipAction(clip('Idle')), run = mixer.clipAction(clip('Run'));
+      idle.play(); run.play(); run.setEffectiveWeight(0);
+      const shoot = shootClip ? mixer.clipAction(shootClip) : null;
+      if (shoot) { shoot.setLoop(THREE.LoopOnce); shoot.clampWhenFinished = false; }
+      this.anim = { mixer, idle, run, shoot, moveW: 0 };
+      return true;
+    };
+    const kk = ModelLibrary.load('king_kk');
+    const tryKK = () => rigged(kk);
+    const fallback = () => { const entry = ModelLibrary.load('king'); if (entry.scene || entry.failed) swap(entry); else entry.waiters.push(swap); };
+    if (kk.scene) tryKK(); else if (kk.failed) fallback();
+    else kk.waiters.push(e => { if (!rigged(e)) fallback(); });
+  }
+
+  // Blend Idle↔Run by movement, speed up the run when sprinting, layer Shoot on the upper body.
+  updateAnim(dt, moving, sprinting, shotNow) {
+    const a = this.anim; if (!a) return false;
+    a.moveW += ((moving ? 1 : 0) - a.moveW) * Math.min(1, dt * 10);
+    a.run.setEffectiveWeight(a.moveW); a.idle.setEffectiveWeight(1 - a.moveW);
+    a.run.timeScale = sprinting ? 1.45 : 1.05;
+    if (shotNow && a.shoot) { a.shoot.reset().setEffectiveWeight(3).fadeIn(0.05).play(); a.shoot.fadeOut(0.35); }
+    a.mixer.update(dt);
+    return true;
   }
 
   reset() {

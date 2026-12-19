@@ -76,5 +76,29 @@
    "2H_Axe",
    "Mug"
   ]
+ },
+ {
+  "out": "king_kk.glb",
+  "src": "kaykit-character-pack-adventures-1.0/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb",
+  "clips": {
+   "Idle": "Idle",
+   "Run": "Running_A",
+   "Shoot": "1H_Ranged_Shoot",
+   "Cheer": "Cheer"
+  },
+  "drop": [
+   "1H_Sword_Offhand",
+   "Badge_Shield",
+   "Rectangle_Shield",
+   "Spike_Shield",
+   "1H_Sword",
+   "2H_Sword"
+  ],
+  "weapons": [
+   {
+    "src": "kaykit-character-pack-adventures-1.0/addons/kaykit_character_pack_adventures/Assets/gltf/crossbow_1handed.gltf",
+    "slot": "handslot.r"
+   }
+  ]
  }
 ]
