@@ -1,0 +1,4 @@
+node_modules/
+studio/three.min.js
+studio/GLTFLoader.js
+studio/GLTFExporter.js

@@ -6,7 +6,7 @@
 
 1. **אל תערוך את `dist/kingshot_3d.html` ישירות.** הוא נוצר אוטומטית על־ידי `python3 build.py`.  
 2. **כל Agent נוגע רק בקובץ שהוקצה לו.** אין לשנות חתימות של פונקציות קיימות בלי לעדכן את הקובץ הזה.  
-3. **אין תלויות חיצוניות חדשות** מלבד Three.js r128 שכבר טעון ב־`src/index.html`.  
+3. **אין תלויות חיצוניות חדשות** מלבד Three.js r128 שכבר טעון ב־`index.html`, ו־`js/vendor/GLTFLoader.js` (הטוען של three.js r128 עצמו) לטעינת מודלי GLB.  
 4. תמונות חדשות נשמרות ב־`assets/<name>.jpg` ומופנות בשם הקובץ בלבד (לדוגמה `enemy_dragon.jpg`). ה־`build.py` מטמיע אותן אוטומטית כ־base64.
 
 ---
@@ -20,6 +20,7 @@
 | `src/js/01_config.js` | `GameConfig` (`MAP_SCALE`, איזון, נתיבי תמונות), `WorldLayout`, `WAVES` | — |
 | `src/js/02_registry.js` | מחלקת `Registry` גנרית (`register`, `get`, `has`, `all`) | — |
 | `src/js/03_materials.js` | `TextureLibrary` ו־`MaterialLibrary` (חומרים וגיאומטריות משותפים) | Three.js |
+| `src/js/03b_models.js` | `ModelLibrary` (טעינת מודלי GLB מ־`assets/models/`, לפי `ASSETS.md`) | Three.js, GLTFLoader |
 | `src/js/04_audio.js` | `AudioSystem` (אפקטים קוליים Web Audio \+ השתקה) | — |
 | `src/js/05_enemies.js` | `EnemyRegistry` \+ בוני מודלים תלת־ממדיים לאויבים | `01`, `02`, `03` |
 | `src/js/06_towers.js` | `TowerRegistry` \+ מודלים והתנהגות ירי של כל מגדל | `02`, `03` |
@@ -87,6 +88,8 @@ TowerRegistry.register('unique_id', {
 ---
 
 ## בנייה ובדיקה
+
+הערה: אין כרגע `build.py` ולא תיקיית `src/`; הקבצים נמצאים ישירות ב־`index.html` וב־`js/`, והמשחק רץ כמו שהוא ב־GitHub Pages. לבדיקה: `node tools/shot_game.mjs . out` (ראו `ASSETS.md`).
 
 ```sh
 python3 build.py

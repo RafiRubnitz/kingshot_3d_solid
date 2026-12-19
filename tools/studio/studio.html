@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#9fb3c8}canvas{display:block}</style></head><body>
+<script src="/studio/three.min.js"></script><script src="/studio/GLTFLoader.js"></script><script src="/studio/GLTFExporter.js"></script>
+<script src="/js/01_config.js"></script><script src="/js/02_registry.js"></script><script src="/js/01b_maps.js"></script>
+<script src="/js/03_materials.js"></script><script>if(!THREE.GLTFLoader){}</script><script src="/js/03b_models.js"></script><script src="/js/05_enemies.js"></script><script src="/js/06_towers.js"></script>
+<script>
+// target via query: ?t=tower:cannon:2 | enemy:boss | glb:/assets/x.glb ; size per view
+window.studio = async function(target, size=384, portrait=false){
+  const [kind,id,lvl] = target.split(':');
+  const lib = new MaterialLibrary();
+  if (typeof ModelLibrary !== 'undefined') { for (let i=0;i<50 && [...ModelLibrary.cache.values()].some(e=>!e.scene && !e.failed);i++) await new Promise(r=>setTimeout(r,100)); }
+  let obj;
+  if (kind==='tower') obj = TowerRegistry.get(id).buildModel(+(lvl||1), lib);
+  else if (kind==='enemy') obj = EnemyRegistry.get(id).buildModel(lib).group;
+  else if (kind==='glb') obj = (await new Promise((res,rej)=>new THREE.GLTFLoader().load(target.slice(4),res,undefined,rej))).scene;
+  const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+  renderer.setSize(portrait?size:size*2, portrait?size:size*2); renderer.shadowMap.enabled=true;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background=new THREE.Color('#9fb3c8');
+  scene.add(new THREE.HemisphereLight('#dbeafe','#3f6212',0.9));
+  const sun=new THREE.DirectionalLight('#fff7e6',1.1); sun.position.set(8,14,6); sun.castShadow=true; scene.add(sun);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(30,48),new THREE.MeshStandardMaterial({color:'#4d7c3a',roughness:1})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  scene.add(obj); obj.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
+  const box=new THREE.Box3().setFromObject(obj), c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3());
+  const r=Math.max(s.x,s.y,s.z)*1.25+0.5;
+  const cam=new THREE.PerspectiveCamera(35,1,0.1,200);
+  const views=portrait?[[0.8,0.45,1]]:[[1,0.55,1],[-1,0.55,1],[0,0.5,-1.3],[0.6,1.6,0.6]];
+  renderer.setScissorTest(true);
+  views.forEach((v,i)=>{ const x=portrait?0:(i%2)*size, y=portrait?0:(1-Math.floor(i/2))*size;
+    renderer.setViewport(x,y,size,size); renderer.setScissor(x,y,size,size);
+    const d=new THREE.Vector3(...v).normalize().multiplyScalar(r*(portrait?1.35:1.7)); cam.position.copy(c).add(d); cam.lookAt(c); renderer.render(scene,cam); });
+  return {size:[s.x,s.y,s.z].map(n=>+n.toFixed(2)), meshes: (()=>{let n=0,tris=0;obj.traverse(o=>{if(o.isMesh){n++;const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;}});return {n,tris:Math.round(tris)}})()};
+};
+window.exportGLB = (target)=> new Promise(res=>{ const [kind,id,lvl]=target.split(':'); const lib=new MaterialLibrary();
+  const obj= kind==='tower'? TowerRegistry.get(id).buildModel(+(lvl||1),lib) : EnemyRegistry.get(id).buildModel(lib).group;
+  new THREE.GLTFExporter().parse(obj, ab=>res(Array.from(new Uint8Array(ab))), {binary:true}); });
+</script></body></html>

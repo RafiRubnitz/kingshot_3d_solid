@@ -1,0 +1,30 @@
+# ASSETS.md — how to add or improve art in Kingshot 3D
+
+Anyone (a person or an agent) can improve a model or a texture by following this file, without knowing the rest of the code.
+
+## 3D models (GLB)
+
+- **Where:** `assets/models/<name>.glb`. Names: `tower_<id>`, `enemy_<id>`, `prop_<id>` (ids as in `TowerRegistry` / `EnemyRegistry`).
+- **Format:** binary glTF 2.0 (`.glb`), Y-up, 1 unit = 1 game metre, origin at the centre of the base on the ground (y = 0).
+- **Size:** towers about 4 wide and 4–5.5 tall (a tower pad is about 4×4). Enemies about 1.5–2.2 tall; bosses up to 3.6.
+- **Budget:** up to 3,000 triangles and 300 KB per model. No textures inside the GLB for now: flat colors per material.
+- **Look:** low-poly cartoon, bevelled edges. Tower palette: sandstone `#efe3c2`, darker courses `#cbbd98`, oak `#7a4a24`, lime banners `#a3e635`, stone base `#8f8a80`. Write colors as these hex values; the loader matches them to the colors used in code.
+- **Named parts** (the game animates nodes by name):
+  - frost tower: `crystal` (spins and bobs).
+  - enemies (planned): `legL`, `legR`, `armL`, `armR`, `head`, `torso`, each with its origin at its joint.
+- **Hooking a model up:** in the model's `buildModel`, return `ModelLibrary.instance('<name>', codeFallback, onReady)` and add the name to `ModelLibrary.preload([...])` in `js/03b_models.js`. Always keep the code model as the fallback. See the frost tower in `js/06_towers.js`.
+
+## Textures
+
+- Ground textures are drawn in code at start-up: `TextureLibrary.makeGroundTex(baseHex, repeat)` in `js/03_materials.js`. A map's theme only sets the colors.
+- Image textures, if needed later: `assets/textures/<name>.png`, tileable, 256 or 512 px.
+
+## Portraits (2D)
+
+- `assets/<kind>_<id>.jpg`, 224×224, three-quarter view of the model on a plain background, stylized painted look matching the existing ones. Register them in `GameConfig.ASSETS` in `js/01_config.js`.
+
+## Tools (in `tools/`, run once `tools/setup.sh`)
+
+- `python3 tools/blender/frost_tower.py -- assets/models/tower_frost.glb` builds a model with Blender (headless) and writes the GLB. Copy it to start a new model.
+- `node tools/studio.mjs . tower:frost:2 out.png` renders any tower (`tower:<id>:<level>`), enemy (`enemy:<id>`) or file (`glb:/assets/models/x.glb`) from 4 angles. Add `--export x.glb` to export a code model to GLB, or `--portrait` for a single 224 px view.
+- `node tools/shot_game.mjs . out` starts the game in a headless browser and saves `out_menu.png` and `out_play.png`; it prints any console errors. Run it before every push: the output must show `"errs":[]`.

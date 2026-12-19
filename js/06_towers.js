@@ -733,17 +733,28 @@ TowerRegistry.register('frost', {
   label: 'מגדל קרח',
   maxLevel: 3,
   buildModel(level, lib) {
-    const m = getTowerMats(lib);
-    const g = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.72, 1.1, 10), m.sandstone);
-    base.position.y = 0.55; base.castShadow = true;
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.3 + level * 0.35, 6), lib.mat.iceBlue);
-    spire.position.y = 2.15; spire.castShadow = true;
-    const crystal = new THREE.Mesh(lib.geo.iceShard, lib.mat.iceGlow);
-    crystal.position.y = 3.55 + level * 0.25;
-    g.add(base, spire, crystal);
-    g.userData.crystal = crystal;
-    return g;
+    const codeModel = () => {
+      const m = getTowerMats(lib);
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.72, 1.1, 10), m.sandstone);
+      base.position.y = 0.55; base.castShadow = true;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.3 + level * 0.35, 6), lib.mat.iceBlue);
+      spire.position.y = 2.15; spire.castShadow = true;
+      const crystal = new THREE.Mesh(lib.geo.iceShard, lib.mat.iceGlow);
+      crystal.position.y = 3.55 + level * 0.25;
+      g.add(base, spire, crystal);
+      g.userData.crystal = crystal;
+      return g;
+    };
+    // Blender model (assets/models/tower_frost.glb); grows a little per level
+    return ModelLibrary.instance('tower_frost', codeModel, (obj, holder, fromGlb) => {
+      if (fromGlb) obj.scale.setScalar(0.88 + level * 0.05);
+      const crystal = fromGlb ? obj.getObjectByName('crystal') : obj.userData.crystal;
+      if (crystal) {
+        crystal.userData.baseY = crystal.position.y;
+        holder.userData.crystal = crystal;
+      }
+    });
   },
   updateBehavior(pad, dt, ctx) {
     const range = 19 + pad.level * 3;
@@ -752,7 +763,8 @@ TowerRegistry.register('frost', {
     const target = ctx.findNearestEnemy(pad.x, pad.z, range, true);
     if (pad.structMesh && pad.structMesh.userData.crystal) {
       pad.structMesh.userData.crystal.rotation.y += dt * 2.2;
-      pad.structMesh.userData.crystal.position.y = 3.55 + pad.level * 0.25 + Math.sin(ctx.globalTime * 4) * 0.18;
+      const cr = pad.structMesh.userData.crystal;
+      cr.position.y = cr.userData.baseY + Math.sin(ctx.globalTime * 4) * 0.18;
     }
     if (target && pad.cooldown <= 0) {
       pad.cooldown = fireRate;
