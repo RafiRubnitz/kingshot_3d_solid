@@ -281,6 +281,58 @@ class WorldMap {
       }
     }
     place(new THREE.DodecahedronGeometry(1, 0), flat(), edge, false, mix('#a8a29e', 0.75));
+
+    // Wooden rail fences along stretches of the road (art direction step 3): runs of posts with two rails,
+    // gaps between runs, never on the ramp, plateau, pads or spawn. Visual only.
+    const wood = new THREE.Color('#8a5f3a').lerp(new THREE.Color('#9a6b40'), WorldMap.goldenK(theme));
+    const posts = [], rails = [];
+    for (const side of [-1, 1]) {
+      let d = 6 + rnd() * 10;
+      while (d < this.totalLen - 8) {
+        const run = 4 + Math.floor(rnd() * 6), step = 2.1;
+        let prev = null;
+        for (let k = 0; k <= run; k++, d += step) {
+          const q = this.sampleCurve(d, side * 6.1);
+          const ok = q.y <= 0.3 && !onPlateau(q.x, q.z, 1.5) && !nearPad(q.x, q.z, 3.6) &&
+            Math.hypot(q.x - sp.x, q.z - sp.z) > 8 && !nearRoad(q.x, q.z, 5.7) &&
+            Math.abs(q.x) < hw + 2 && Math.abs(q.z) < hd + 2;
+          if (!ok) { prev = null; continue; }
+          const y = this.getHeightAt(q.x, q.z);
+          posts.push({ x: q.x, y: y + 0.5, z: q.z, ry: rnd() * 0.3, rz: (rnd() - 0.5) * 0.08, sx: 0.19, sy: 1.05, sz: 0.19 });
+          if (prev) {
+            const dx = q.x - prev.x, dz = q.z - prev.z, len = Math.hypot(dx, dz);
+            if (len < 3.2) {
+              const ry = -Math.atan2(dz, dx), my = (y + prev.y) / 2;
+              for (const h of [0.42, 0.8]) rails.push({ x: (q.x + prev.x) / 2, y: my + h, z: (q.z + prev.z) / 2, ry, rz: (rnd() - 0.5) * 0.06 + Math.atan2(y - prev.y, len), sx: len + 0.12, sy: 0.11, sz: 0.09 });
+            }
+          }
+          prev = { x: q.x, y, z: q.z };
+        }
+        d += 6 + rnd() * 16;   // gap before the next run
+      }
+    }
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    place(box, flat(), posts, true, wood);
+    place(box, flat(), rails, true, wood.clone().multiplyScalar(1.12));
+
+    // Big faceted boulders in small clusters just outside the road edge, mostly on bends
+    const boulders = [];
+    for (let t = 0; t < 400 && boulders.length < 26; t++) {
+      const d = 10 + rnd() * (this.totalLen - 20);
+      const u = d / this.totalLen, bend = this.curve.getTangentAt(Math.max(0, u - 0.02)).angleTo(this.curve.getTangentAt(Math.min(1, u + 0.02)));
+      if (bend < 0.12 && rnd() < 0.75) continue;
+      const side = rnd() < 0.5 ? -1 : 1;
+      const q = this.sampleCurve(d, side * (7.6 + rnd() * 2.2));
+      if (q.y > 0.3 || onPlateau(q.x, q.z, 2.5) || nearPad(q.x, q.z, 5) || nearRoad(q.x, q.z, 7) || Math.hypot(q.x - sp.x, q.z - sp.z) < 10) continue;
+      const n = 1 + Math.floor(rnd() * 3);
+      for (let k = 0; k < n; k++) {
+        const s = k === 0 ? 1.4 + rnd() * 1.2 : 0.6 + rnd() * 0.6;
+        const x = q.x + (k ? (rnd() - 0.5) * 3 : 0), z = q.z + (k ? (rnd() - 0.5) * 3 : 0);
+        if (nearRoad(x, z, 6.6)) continue;
+        boulders.push({ x, y: this.getHeightAt(x, z) + s * 0.2, z, ry: rnd() * 6.3, rx: rnd() * 0.4, rz: rnd() * 0.3, sx: s * (1 + rnd() * 0.4), sy: s * (0.7 + rnd() * 0.3), sz: s * (0.9 + rnd() * 0.4) });
+      }
+    }
+    place(new THREE.DodecahedronGeometry(1, 0), flat(), boulders, true, new THREE.Color('#8f7766').lerp(mix('#8b8f94', 0.72), 1 - WorldMap.goldenK(theme)));
   }
 
   // ---- Castle courtyard: cobbled paths castle→pads, torches, banners, supply piles (visual only) ----
