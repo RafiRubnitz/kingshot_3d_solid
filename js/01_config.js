@@ -139,11 +139,11 @@ const WorldLayout = {
   ],
   // Initial build pads — add new pads right here!
   initialPads: [
-    { id: 'pad_cliff_bal',   bx: 2.2,  bz: 3.5,  zone: 'plateau', type: 'ballista', level: 0, costs: [25, 45, 80] },
-    { id: 'pad_east_bal',    bx: 4.2,  bz: -2.2, zone: 'plateau', type: 'ballista', level: 1, costs: [25, 40, 75] },
-    { id: 'pad_mortar_mid',  bx: -0.6, bz: -4.5, zone: 'plateau', type: 'mortar',   level: 0, costs: [45, 75, 115] },
-    { id: 'pad_ice_ridge',   bx: 3.0,  bz: 0.6,  zone: 'plateau', type: 'frost',    level: 0, costs: [40, 65, 105] },
-    { id: 'pad_barracks',    bx: -3.8, bz: 1.6,  zone: 'plateau', type: 'barracks', level: 0, costs: [40, 70, 110] },
+    { id: 'pad_cliff_bal',   bx: -3.5,  bz: 4.5,  zone: 'plateau', type: 'ballista', level: 0, costs: [25, 45, 80] },
+    { id: 'pad_east_bal',    bx: -3.75,  bz: -1, zone: 'plateau', type: 'ballista', level: 1, costs: [25, 40, 75] },
+    { id: 'pad_mortar_mid',  bx: -2.5, bz: -3.25, zone: 'plateau', type: 'mortar',   level: 0, costs: [45, 75, 115] },
+    { id: 'pad_ice_ridge',   bx: -6,  bz: 0.25,  zone: 'plateau', type: 'frost',    level: 0, costs: [40, 65, 105] },
+    { id: 'pad_barracks',    bx: -7.25, bz: 4.5,  zone: 'plateau', type: 'barracks', level: 0, costs: [40, 70, 110] },
     { id: 'pad_barricade',   bx: -10.4,bz: -0.5, zone: 'plateau', type: 'barricade',level: 0, costs: [30, 60] },
     { id: 'pad_castle_up',   bx: -4.2, bz: -6.4, zone: 'plateau', type: 'castle_upgrade', level: 0, costs: [45, 85, 130] },
     // Outer valley forward outposts (utilize the 3x map!)
@@ -153,7 +153,7 @@ const WorldLayout = {
     // New SOLID towers wired to compressed tower portraits!
     { id: 'pad_valley_can',  bx: 6.2,  bz: 8.6,  zone: 'valley',  type: 'cannon',   level: 1, costs: [50, 80, 120] },
     { id: 'pad_east_cat',    bx: 9.2,  bz: -8.6, zone: 'valley',  type: 'catapult', level: 1, costs: [65, 100, 145] },
-    { id: 'pad_north_mag',   bx: 0.4,  bz: -0.6, zone: 'plateau', type: 'magic',    level: 1, costs: [55, 90, 135] }
+    { id: 'pad_north_mag',   bx: -2.5,  bz: 1.25, zone: 'plateau', type: 'magic',    level: 1, costs: [55, 90, 135] }
   ]
 };
 

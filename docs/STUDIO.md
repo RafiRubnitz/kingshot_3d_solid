@@ -23,6 +23,7 @@ Code: `js/01_config.js` numbers · `01b_maps.js` maps · `05_enemies.js` enemies
 
 1. `sh tools/setup.sh` once per fresh container (Chromium + bpy), and `ln -sfn /opt/kstools/node_modules tools/node_modules` if the tools need it. Remove that symlink before committing.
 2. `node tools/shot_game.mjs . /tmp/chk 3000` → must print `{"errs":[]}`.
+3. If you moved pads or changed ranges: `node tools/check_pads.mjs .` → no `BAD` line (every tower pad covers 25 m+ of road at level 1).
 3. If you touched sound: `node tools/audio_check.mjs .` → `errs:[]`, 16 decoded, music true.
 4. `node tools/check_today.mjs .` → today's map with 3 bots. Expected: `nothing` and `single` LOSE in wave 1, `active` WIN. The `active` castle number is noisy (seen 8–250): compare ranges, not one run.
 4. Commit, then `git fetch origin main && git rebase origin/main` (other threads push too). If `index.html` conflicts, it is only `?v=` stamps: take either side.

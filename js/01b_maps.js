@@ -5,7 +5,7 @@
 const MapRegistry = new Registry('maps');
 
 // Free plateau spot for the gold mine (map units): as far as possible from other pads, the castle and the ramp top.
-function goldMineSpot(def) {
+function goldMineSpot(def, clear = 2.2) {
   const p = def.plateau, c = def.castle, r = def.ramp, m = 1.7;
   const cx = (p.minX + p.maxX) / 2, cz = (p.minZ + p.maxZ) / 2;
   let best = null, bestScore = Infinity;
@@ -15,10 +15,10 @@ function goldMineSpot(def) {
       d = Math.min(d, Math.hypot(x - r.xCenter, z - r.zTop) - 2.2);
       for (const pd of def.initialPads) d = Math.min(d, Math.hypot(x - pd.bx, z - pd.bz) - 1.6);
       const score = Math.hypot(x - cx, z - cz); // clear spot nearest the plateau centre, so it's seen
-      if (d >= 2.2 && score < bestScore) { bestScore = score; best = [Math.round(x * 4) / 4, Math.round(z * 4) / 4]; }
+      if (d >= clear && score < bestScore) { bestScore = score; best = [Math.round(x * 4) / 4, Math.round(z * 4) / 4]; }
     }
   }
-  return best;
+  return best || (clear > 1.3 ? goldMineSpot(def, clear - 0.3) : null);
 }
 
 // Each map's fixed wave plan (WAVE_PLANS in js/01_config.js); maps not listed use 'classic'.
@@ -69,7 +69,7 @@ MapRegistry.register('classic_kingdom', {
   name: 'הממלכה הקלאסית',
   description: 'מפת הבסיס הקלאסית — עמק ירוק, רמת טירה מרכזית וכביש מתפתל.',
   difficulty: 'רגיל',
-  hpMult: 2.37,
+  hpMult: 3.38,
   theme: {
     valleyColor: '#1f8641',
     plateauColor: '#26a84f',
@@ -112,7 +112,7 @@ MapRegistry.register('map_01_frost_peaks', {
   "name": "פסגות הכפור",
   "description": "מעבר הרים מושלג עם פיתול כפול רחב ועמדות ארטילריה גבוהות.",
   "difficulty": "בינוני",
-  "hpMult": 1.87,
+  "hpMult": 2.2,
   "theme": {
     "valleyColor": "#c9dce8",
     "plateauColor": "#e6f2f8",
@@ -201,8 +201,8 @@ MapRegistry.register('map_01_frost_peaks', {
   "initialPads": [
     {
       "id": "fp_bal_1",
-      "bx": 2.4,
-      "bz": 2.5,
+      "bx": -3.25,
+      "bz": -1.25,
       "zone": "plateau",
       "type": "ballista",
       "level": 1,
@@ -214,8 +214,8 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_ice_1",
-      "bx": 3.2,
-      "bz": -2.0,
+      "bx": 3,
+      "bz": -7.5,
       "zone": "plateau",
       "type": "frost",
       "level": 1,
@@ -240,8 +240,8 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_bar_1",
-      "bx": -4.0,
-      "bz": 1.2,
+      "bx": -5.5,
+      "bz": 0.25,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -304,8 +304,8 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_mag_1",
-      "bx": 0.4,
-      "bz": 0.0,
+      "bx": -2,
+      "bz": 1,
       "zone": "plateau",
       "type": "magic",
       "level": 0,
@@ -471,8 +471,8 @@ MapRegistry.register('map_02_desert_dunes', {
     },
     {
       "id": "dd_bar_1",
-      "bx": -4.2,
-      "bz": 1.4,
+      "bx": -6,
+      "bz": 0.5,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -717,8 +717,8 @@ MapRegistry.register('map_03_volcano_ridge', {
     },
     {
       "id": "vr_ice_1",
-      "bx": -0.8,
-      "bz": -4.4,
+      "bx": -4.5,
+      "bz": -1,
       "zone": "plateau",
       "type": "frost",
       "level": 0,
@@ -730,8 +730,8 @@ MapRegistry.register('map_03_volcano_ridge', {
     },
     {
       "id": "vr_bar_1",
-      "bx": -3.6,
-      "bz": 1.8,
+      "bx": -3.75,
+      "bz": 3.75,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -813,7 +813,7 @@ MapRegistry.register('map_04_emerald_valley', {
   "name": "עמק הברקת",
   "description": "יער עתיק וירוק עם דרך ארוכה ומפותלת המאפשרת שליטה היקפית.",
   "difficulty": "קל",
-  "hpMult": 1.87,
+  "hpMult": 2.03,
   "theme": {
     "valleyColor": "#3e7045",
     "plateauColor": "#538c5a",
@@ -948,7 +948,7 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_mor_1",
-      "bx": -0.6,
+      "bx": 0.25,
       "bz": -4.5,
       "zone": "plateau",
       "type": "mortar",
@@ -961,8 +961,8 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_ice_1",
-      "bx": 3.0,
-      "bz": 0.6,
+      "bx": 4.25,
+      "bz": 0.75,
       "zone": "plateau",
       "type": "frost",
       "level": 0,
@@ -974,8 +974,8 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_bar_1",
-      "bx": -3.8,
-      "bz": 1.6,
+      "bx": -5.75,
+      "bz": 0.5,
       "zone": "plateau",
       "type": "barracks",
       "level": 1,
@@ -1025,8 +1025,8 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_mag_1",
-      "bx": 0.4,
-      "bz": -0.6,
+      "bx": 1.5,
+      "bz": 0.75,
       "zone": "plateau",
       "type": "magic",
       "level": 0,
@@ -1044,7 +1044,7 @@ MapRegistry.register('map_05_crystal_canyon', {
   "name": "קניון הגבישים",
   "description": "מעבר צר זרוע גבישים זוהרים — אידיאלי למגדלי קסם וכפור.",
   "difficulty": "בינוני",
-  "hpMult": 2.37,
+  "hpMult": 2.54,
   "theme": {
     "valleyColor": "#36456b",
     "plateauColor": "#4f6294",
@@ -1150,8 +1150,8 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_ice_1",
-      "bx": 4.0,
-      "bz": -2.2,
+      "bx": 4.5,
+      "bz": 4.25,
       "zone": "plateau",
       "type": "frost",
       "level": 1,
@@ -1163,8 +1163,8 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_bal_1",
-      "bx": -0.6,
-      "bz": -4.5,
+      "bx": -3.5,
+      "bz": -1.75,
       "zone": "plateau",
       "type": "ballista",
       "level": 0,
@@ -1189,8 +1189,8 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_bar_1",
-      "bx": -3.8,
-      "bz": 1.6,
+      "bx": -5.5,
+      "bz": 2.75,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -1259,7 +1259,7 @@ MapRegistry.register('map_06_iron_harbor', {
   "name": "נמל הברזל",
   "description": "מזח אבן תעשייתי עם קו ירי ישר ומהיר במיוחד בחזית הדרומית.",
   "difficulty": "קשה",
-  "hpMult": 4.06,
+  "hpMult": 3.89,
   "theme": {
     "valleyColor": "#455a64",
     "plateauColor": "#607d8b",
@@ -1378,8 +1378,8 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_bal_1",
-      "bx": -0.6,
-      "bz": -4.5,
+      "bx": -1,
+      "bz": -6.25,
       "zone": "plateau",
       "type": "ballista",
       "level": 0,
@@ -1391,8 +1391,8 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_ice_1",
-      "bx": 3.0,
-      "bz": 0.6,
+      "bx": 3.75,
+      "bz": 0.5,
       "zone": "plateau",
       "type": "frost",
       "level": 0,
@@ -1404,8 +1404,8 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_bar_1",
-      "bx": -3.8,
-      "bz": 1.6,
+      "bx": -6,
+      "bz": 0.75,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -1455,8 +1455,8 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_mag_1",
-      "bx": 0.4,
-      "bz": -0.6,
+      "bx": 1.5,
+      "bz": -1,
       "zone": "plateau",
       "type": "magic",
       "level": 0,
@@ -1474,7 +1474,7 @@ MapRegistry.register('map_07_autumn_highlands', {
   "name": "רמות השלכת",
   "description": "גבעות זהב וארגמן עם מסלול ארוך המקיף את המבצר משלושה כיוונים.",
   "difficulty": "קל",
-  "hpMult": 1.87,
+  "hpMult": 3.22,
   "theme": {
     "valleyColor": "#a66335",
     "plateauColor": "#bf7a41",
@@ -1587,8 +1587,8 @@ MapRegistry.register('map_07_autumn_highlands', {
   "initialPads": [
     {
       "id": "ah_bal_1",
-      "bx": 2.2,
-      "bz": 3.5,
+      "bx": -4.5,
+      "bz": 4,
       "zone": "plateau",
       "type": "ballista",
       "level": 1,
@@ -1600,8 +1600,8 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_mor_1",
-      "bx": 4.2,
-      "bz": -2.2,
+      "bx": 3.5,
+      "bz": -4.25,
       "zone": "plateau",
       "type": "mortar",
       "level": 0,
@@ -1626,8 +1626,8 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_ice_1",
-      "bx": 3.0,
-      "bz": 0.6,
+      "bx": -4.25,
+      "bz": -1,
       "zone": "plateau",
       "type": "frost",
       "level": 0,
@@ -1639,8 +1639,8 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_bar_1",
-      "bx": -3.8,
-      "bz": 1.6,
+      "bx": -6.25,
+      "bz": 1,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -1690,8 +1690,8 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_mag_1",
-      "bx": 0.4,
-      "bz": -0.6,
+      "bx": -2,
+      "bz": 0.25,
       "zone": "plateau",
       "type": "magic",
       "level": 0,
@@ -1709,7 +1709,7 @@ MapRegistry.register('map_08_twin_bridges', {
   "name": "הגשרים התאומים",
   "description": "מעבר מעל נהר כפול עם פיצול דרמטי במרכז העמק.",
   "difficulty": "קשה",
-  "hpMult": 2.37,
+  "hpMult": 2.71,
   "theme": {
     "valleyColor": "#3e6b73",
     "plateauColor": "#598991",
@@ -1827,8 +1827,8 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_can_1",
-      "bx": 4.2,
-      "bz": -2.2,
+      "bx": 4.5,
+      "bz": -3.25,
       "zone": "plateau",
       "type": "cannon",
       "level": 1,
@@ -1840,8 +1840,8 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_mor_1",
-      "bx": -0.6,
-      "bz": -4.5,
+      "bx": 0,
+      "bz": -5,
       "zone": "plateau",
       "type": "mortar",
       "level": 1,
@@ -1853,8 +1853,8 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_ice_1",
-      "bx": 3.0,
-      "bz": 0.6,
+      "bx": 4.5,
+      "bz": 4.5,
       "zone": "plateau",
       "type": "frost",
       "level": 0,
@@ -1866,8 +1866,8 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_bar_1",
-      "bx": -3.8,
-      "bz": 1.6,
+      "bx": -6,
+      "bz": 0.75,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
@@ -1917,8 +1917,8 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_mag_1",
-      "bx": 0.4,
-      "bz": -0.6,
+      "bx": -1,
+      "bz": 1,
       "zone": "plateau",
       "type": "magic",
       "level": 1,
@@ -1936,7 +1936,7 @@ MapRegistry.register('map_09_shadow_citadel', {
   "name": "מצודת הצללים",
   "description": "שדה קרב אפי ולילי עם רצף גלים מהיר — אתגר הקצה של Kingshot 3D.",
   "difficulty": "אפי",
-  "hpMult": 1.87,
+  "hpMult": 3.89,
   "theme": {
     "valleyColor": "#1e1b2e",
     "plateauColor": "#2d2847",
@@ -2021,8 +2021,8 @@ MapRegistry.register('map_09_shadow_citadel', {
   "initialPads": [
     {
       "id": "sc_mag_1",
-      "bx": 2.4,
-      "bz": 3.6,
+      "bx": -3.5,
+      "bz": 4.25,
       "zone": "plateau",
       "type": "magic",
       "level": 1,
@@ -2034,8 +2034,8 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_cat_1",
-      "bx": 4.4,
-      "bz": -2.4,
+      "bx": 3,
+      "bz": -3.25,
       "zone": "plateau",
       "type": "catapult",
       "level": 1,
@@ -2047,8 +2047,8 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_can_1",
-      "bx": -0.6,
-      "bz": -4.6,
+      "bx": -1.25,
+      "bz": -6.75,
       "zone": "plateau",
       "type": "cannon",
       "level": 1,
@@ -2060,8 +2060,8 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_ice_1",
-      "bx": 3.2,
-      "bz": 0.6,
+      "bx": -4.75,
+      "bz": -0.75,
       "zone": "plateau",
       "type": "frost",
       "level": 1,
@@ -2073,8 +2073,8 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_bar_1",
-      "bx": -3.8,
-      "bz": 1.6,
+      "bx": -6.75,
+      "bz": 1,
       "zone": "plateau",
       "type": "barracks",
       "level": 0,
