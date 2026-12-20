@@ -817,6 +817,8 @@ class GameEngine {
     document.getElementById('stat-gold').textContent = String(this.totalGold);
     document.getElementById('endless-btn').style.display = win ? 'block' : 'none';
     document.getElementById('end-overlay').classList.remove('hidden');
+    // Daily result (stars, best, streak, share): only for the first end of a day run, not endless
+    if (!this.endlessMode && typeof DailyResult !== 'undefined') { try { DailyResult.show(this, win); } catch (_) {} }
     try {
       const prev = Number(localStorage.getItem(GameConfig.BEST_KEY) || 0);
       if (this.waveIndex + 1 > prev) localStorage.setItem(GameConfig.BEST_KEY, String(this.waveIndex + 1));
