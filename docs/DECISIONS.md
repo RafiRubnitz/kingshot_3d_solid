@@ -20,3 +20,4 @@ One line each, newest at the bottom. These come from Rafi's own words; don't und
 - 2026-12-19 — Characters are CC0 KayKit (skeleton enemies, knight king with crown and purple cape). Open question to him: skeletons or human enemies.
 - 2026-12-20: the game stays free (no money, no ads), so non-commercial assets (Higgsfield free tier, Hunyuan3D) are OK in it. (Rafi: "לא, רק חינמי")
 - 2026-12-20: the camera follows only the king, never the enemies. (Rafi: "המצלמה חייבת לעקוב רק אחרי המלך")
+- 2026-12-20: gold mine pad (Rafi picked it, "simple, in two steps"): one extra pad per map, placed automatically on a free plateau spot; it doesn't shoot, it pays gold at the start of every wave (L1 18, L2 38, L3 60; costs 50/75/120 after the economy multipliers). Claude's design choice, tested with bots: buying it in wave 1 tends to lose, in wave 2 it pays off, L3 is a trap. That is the skill: how much greed you can survive. Early wave call stays as it was.

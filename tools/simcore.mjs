@@ -15,7 +15,7 @@ export async function openSim(repo) {
 }
 
 // strategy: 'nothing' | 'single' | 'greedy' | 'active' (greedy + uses the king's abilities). hpMult: overrides the map's hpMult when given.
-export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false }) {
+export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0 }) {
   const page = await sim.browser.newPage();
   await page.setRequestInterception(true);
   page.on('request', r => r.url().includes('three.min.js') && !r.url().includes('localhost') ? r.respond({status:200, contentType:'text/javascript', body:THREE_JS}) : r.continue());
@@ -24,7 +24,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   const mapId = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx);
   await page.goto(`http://localhost:${sim.port}/?map=${mapId}`, {waitUntil:'load'});
   await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); }); await new Promise(r => setTimeout(r, 800));
-  const res = await page.evaluate((strategy, wantTable, hpMult) => {
+  const res = await page.evaluate((strategy, wantTable, hpMult, mineLevel) => {
     if (hpMult !== null) MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult;
 
     const e = window.__engine; e.loop = () => {};
@@ -46,9 +46,12 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
         if (v > best) { best = v; singlePad = p; }
       }
     }
+    const [mineTo, mineFrom] = String(mineLevel || 0).split('@').map(Number), mine = e.pads.find(p => p.type === 'goldmine');
     const buy = () => {
       if (strategy === 'nothing') return;
       let a;
+      if (mine && mine.level < mineTo && e.waveIndex + 1 >= (mineFrom || 1) && e.coins >= mine.costs[mine.level]) { e.coins -= mine.costs[mine.level]; mine.level += 1; e.rebuildPadMesh(mine); log.push(`w${e.waveIndex + 1}:mine->L${mine.level}`); }
+      if (mine && mine.level < mineTo && e.waveIndex + 1 >= (mineFrom || 1)) return; // greedy player saves for the mine first
       if (strategy === 'single') a = singlePad.level < singlePad.maxLevel ? { p: singlePad, cost: singlePad.costs[singlePad.level] } : null;
       else a = actions().sort((x, y) => y.value - x.value)[0];
       if (a && e.coins >= a.cost) { e.coins -= a.cost; a.p.level += 1; e.rebuildPadMesh(a.p); log.push(`w${e.waveIndex + 1}:${a.p.id}->L${a.p.level}`); }
@@ -86,7 +89,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
     return { map: `${m.name} / ${m.difficulty} hpMult ${MapRegistry.get(e.selectedMapId).hpMult}`, state: e.state, wave: e.state === 'victory' ? WAVES.length : e.waveIndex + 1,
       castle: Math.round(e.castleHp), hpAtWave, goldAtWave, log, table, maxPower,
       abilityUses: stats, finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
-  }, strategy, wantTable, hpMult);
+  }, strategy, wantTable, hpMult, mineLevel);
   await page.close();
   res.errs = errs;
   return res;

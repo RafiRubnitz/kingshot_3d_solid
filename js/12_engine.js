@@ -635,6 +635,12 @@ class GameEngine {
       this.coins += b; this.totalGold += b;
       this.spawnFloat(this.king.x, this.king.y + 3, this.king.z, `+${b} בונוס!`, '#fde047', 18);
     }
+    for (const pad of this.pads) {
+      if (pad.type !== 'goldmine' || pad.level <= 0) continue;
+      const inc = GameConfig.GOLD_MINE.income[pad.level];
+      this.coins += inc; this.totalGold += inc;
+      this.spawnFloat(pad.x, pad.y + 3.2, pad.z, `+${inc} ⛏️`, '#fde047', 18);
+    }
     this.waveState = 'active';
     this.spawnQueue = this.buildWaveQueue(this.waveIndex);
     this.spawnTimer = 0.1;

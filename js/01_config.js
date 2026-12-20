@@ -34,6 +34,9 @@ const GameConfig = Object.freeze({
     meteor: { cooldown: 20, delay: 0.7, radius: 6, dmgHpMult: 1.0, edgeDmg: 0.5 }, // aimed by tap/click; dmg = 1x a shield's HP this wave at the centre
     freeze: { cooldown: 30, freeze: 1.0 }                                           // every enemy stops for 1 second
   }),
+  // Gold mine pad (Rafi Dec 20: a greed choice — gold now vs gold later). Built like any pad; at the start of
+  // every wave it pays income[level]. Early it pays back, late it never does. See docs/DECISIONS.md.
+  GOLD_MINE: Object.freeze({ costs: [40, 70, 110], income: [0, 18, 38, 60] }),
   CASTLE_BASE_HP: 250,
   BEST_KEY: 'kingshot_solid_best_wave',
   ASSETS: {

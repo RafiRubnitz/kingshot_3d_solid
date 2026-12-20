@@ -4,6 +4,23 @@
 // =========================================================================
 const MapRegistry = new Registry('maps');
 
+// Free plateau spot for the gold mine (map units): as far as possible from other pads, the castle and the ramp top.
+function goldMineSpot(def) {
+  const p = def.plateau, c = def.castle, r = def.ramp, m = 1.7;
+  const cx = (p.minX + p.maxX) / 2, cz = (p.minZ + p.maxZ) / 2;
+  let best = null, bestScore = Infinity;
+  for (let x = p.minX + m; x <= p.maxX - m; x += 0.25) {
+    for (let z = p.minZ + m; z <= p.maxZ - m; z += 0.25) {
+      let d = Math.hypot(x - c.x, z - c.z) - (c.collisionRadius / SCALE + 0.4);
+      d = Math.min(d, Math.hypot(x - r.xCenter, z - r.zTop) - 2.2);
+      for (const pd of def.initialPads) d = Math.min(d, Math.hypot(x - pd.bx, z - pd.bz) - 1.6);
+      const score = Math.hypot(x - cx, z - cz); // clear spot nearest the plateau centre, so it's seen
+      if (d >= 2.2 && score < bestScore) { bestScore = score; best = [Math.round(x * 4) / 4, Math.round(z * 4) / 4]; }
+    }
+  }
+  return best;
+}
+
 function applyWorldMap(mapId) {
   const def = MapRegistry.get(mapId);
   WorldLayout.activeMapId = def.id;
@@ -31,6 +48,10 @@ function applyWorldMap(mapId) {
   };
   WorldLayout.roadWaypointsBase = def.roadWaypointsBase.map(([x, z]) => [x, z]);
   WorldLayout.initialPads = def.initialPads.map(p => ({ ...p, costs: [...p.costs] }));
+  if (!WorldLayout.initialPads.some(p => p.type === 'goldmine')) {
+    const spot = goldMineSpot(def);
+    if (spot) WorldLayout.initialPads.push({ id: 'pad_goldmine', bx: spot[0], bz: spot[1], zone: 'plateau', type: 'goldmine', level: 0, costs: [...GameConfig.GOLD_MINE.costs] });
+  }
   return def;
 }
 

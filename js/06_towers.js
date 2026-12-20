@@ -827,6 +827,52 @@ TowerRegistry.register('barricade', {
   updateBehavior() {}
 });
 
+TowerRegistry.register('goldmine', {
+  label: 'מכרה זהב',
+  role: 'לא יורה. בתחילת כל גל מכניס זהב (רמה 1: 12, רמה 2: 26, רמה 3: 42). מוקדם משתלם, מאוחר לא.',
+  maxLevel: 3,
+  buildModel(level, lib) {
+    const m = getTowerMats(lib);
+    const g = new THREE.Group();
+    if (!m.mineRock) m.mineRock = new THREE.MeshStandardMaterial({ color: '#6e6255', roughness: 0.95, flatShading: true });
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 0), m.mineRock);
+    rock.scale.set(1.15, 0.62 + level * 0.06, 0.9); rock.position.set(0, 0.7, -0.45); rock.castShadow = true; g.add(rock);
+    const hole = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.2), new THREE.MeshBasicMaterial({ color: '#120c08' }));
+    hole.position.set(0, 0.78, 0.98); g.add(hole);
+    const beam = (w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m.oak); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
+    beam(0.2, 1.5, 0.22, -0.68, 0.85, 1.02); beam(0.2, 1.5, 0.22, 0.68, 0.85, 1.02); beam(1.7, 0.22, 0.26, 0, 1.62, 1.02);
+    const gold = lib.mat.gold;
+    const n = 3 + level * 4;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39, r = 0.25 + 0.11 * Math.sqrt(i);
+      const nug = new THREE.Mesh(new THREE.OctahedronGeometry(0.2 + (i % 3) * 0.05, 0), gold);
+      nug.position.set(1.2 + Math.cos(a) * r * 0.8, 0.32 + (n - i) * 0.018, 1.15 + Math.sin(a) * r * 0.6);
+      nug.rotation.set(i, i * 0.7, 0); nug.castShadow = true; g.add(nug);
+    }
+    if (level >= 2) { // mine cart full of gold
+      const cart = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 0.65), m.iron);
+      cart.position.set(-1.25, 0.55, 1.25); cart.castShadow = true; g.add(cart);
+      for (const wx of [-0.32, 0.32]) for (const wz of [-0.34, 0.34]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 10), m.oakDark);
+        w.rotation.x = Math.PI / 2; w.position.set(-1.25 + wx, 0.22, 1.25 + wz); g.add(w);
+      }
+      const load = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), gold);
+      load.scale.y = 0.55; load.position.set(-1.25, 0.84, 1.25); g.add(load);
+    }
+    if (level >= 3) { // winch on top of the hill
+      beam(0.18, 1.3, 0.18, -0.45, 1.85, -0.4); beam(0.18, 1.3, 0.18, 0.45, 1.85, -0.4); beam(1.15, 0.16, 0.16, 0, 2.5, -0.4);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.75, 10), m.oakDark);
+      drum.rotation.z = Math.PI / 2; drum.position.set(0, 2.3, -0.4); g.add(drum); g.userData.drum = drum;
+    }
+    g.scale.setScalar(1.35);
+    return g;
+  },
+  updateBehavior(pad, dt) {
+    const d = pad.structMesh && pad.structMesh.userData && pad.structMesh.userData.drum;
+    if (d) d.rotation.x += dt * 1.5;
+  }
+});
+
 TowerRegistry.register('castle_upgrade', {
   label: 'שדרוג טירה',
   maxLevel: 3,
