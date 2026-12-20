@@ -54,6 +54,7 @@ What separates us from a commercial TD today:
 
 ## Milestone 6 — UI, feedback and onboarding (M)
 *2026-12-20 (unpushed hourly work): range preview — GameEngine.updateRangeRing in js/12_engine.js: when the king stands within 4.2 of a tower pad, a cyan ring + faint fill shows the range the next purchase gives, a white ring the current range; drawn at ground height along the ring (lines up with the road), depthTest off so hills never hide it, fades in/out. Visual only, check_today unchanged. Left: DPS preview, tier pips, damage numbers, cooldown clarity, onboarding.*
+- *2026-12-20 23:00: floating damage numbers live in js/18_damage_numbers.js (hits summed per enemy for 0.3 s, orange = big hit, red = boss, max 14 per flush, "123" button next to 🔊 turns them off, remembered). Visual only.*
 - Range ring + DPS preview when standing on a pad; upgrade tier pips; floating damage numbers (optional toggle); clearer meteor/freeze cooldowns.
 - First-day onboarding in 3 short prompts instead of the help bar. Hebrew-first typography, consistent icon set.
 - *Bar:* a new player wins day 1 without reading anything.
