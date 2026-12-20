@@ -440,6 +440,35 @@ class GameEngine {
     return m;
   }
 
+  // Boss war stomp (GameConfig.BOSS_STOMP): wind-up with a red warning ring, then nearby towers are stunned.
+  // Called only while the boss isn't frozen, so the king's freeze pauses (or cancels) it.
+  updateBossStomp(e, dt) {
+    const S = GameConfig.BOSS_STOMP; if (!S) return;
+    if (e.stompT === undefined) { e.stompT = S.firstAt; e.windT = 0; }
+    if (e.windT > 0) {
+      e.windT -= dt;
+      if (e.windT > 0) return;
+      const hit = this.pads.filter(p => p.level > 0 && Math.hypot(p.x - e.x, p.z - e.z) <= S.radius);
+      hit.forEach(p => {
+        p.stunT = S.stun;
+        if (!p.stunEl) { p.stunEl = document.createElement('div'); p.stunEl.className = 'stun-tag'; p.stunEl.textContent = '💫'; this.labelsLayer.appendChild(p.stunEl); }
+        p.stunEl.style.display = 'block';
+        if (this.fx) this.fx.ring(p.x, (p.y || 0) + 0.3, p.z, 3.2, '#fbbf24', 0.5);
+      });
+      if (this.fx) { this.fx.ring(e.x, e.y + 0.2, e.z, S.radius, '#ef4444', 0.6); this.fx.pulse(e.x, e.y + 1, e.z, 1, '#f97316'); }
+      this.sceneMgr.shake = Math.max(this.sceneMgr.shake || 0, 1.2);
+      if (this.audio) this.audio.boom();
+      if (hit.length) this.showBanner(`רקיעת הבוס! ${hit.length} מגדלים המומים`, 1.4);
+      e.stompT = S.every;
+      return;
+    }
+    e.stompT -= dt;
+    if (e.stompT <= 0) {
+      e.windT = S.windup;
+      if (this.fx) this.fx.ring(e.x, e.y + 0.2, e.z, S.radius, '#b91c1c', S.windup);
+    }
+  }
+
   rebuildPadMesh(pad) {
     if (pad.structMesh) { pad.group.remove(pad.structMesh); pad.structMesh = null; }
     if (pad.holoMesh) { pad.group.remove(pad.holoMesh); pad.holoMesh.userData.holoMats.forEach(x => x.dispose()); pad.holoMesh = null; }
@@ -972,7 +1001,13 @@ class GameEngine {
         pad.badgeEl.style.display = 'none';
       }
 
-      if (pad.level > 0) {
+      if (pad.level > 0 && pad.stunT > 0) {
+        // Stunned by the boss stomp: the tower wobbles and doesn't fire
+        pad.stunT -= dt;
+        if (pad.structMesh) pad.structMesh.rotation.z = pad.stunT > 0 ? Math.sin(this.globalTime * 26) * 0.06 * Math.min(1, pad.stunT) : 0;
+        if (pad.stunT <= 0 && pad.stunEl) pad.stunEl.style.display = 'none';
+        else if (pad.stunEl) { const sc = this.projectToScreen(pad.x, (pad.y || 0) + 7, pad.z); pad.stunEl.style.left = `${sc.x}px`; pad.stunEl.style.top = `${sc.y}px`; }
+      } else if (pad.level > 0) {
         TowerRegistry.get(pad.type).updateBehavior(pad, dt, {
           lib: this.lib, audio: this.audio, globalTime: this.globalTime,
           allies: this.allies,
@@ -1022,6 +1057,7 @@ class GameEngine {
       let slowMult = e.slowTimer > 0 ? 0.52 : 1;
       if (e.slowTimer > 0) e.slowTimer -= dt;
       if (e.freezeTimer > 0) { e.freezeTimer -= dt; slowMult = 0; }
+      if (e.def.isBoss && slowMult > 0) this.updateBossStomp(e, dt);
 
       e.dist += e.speed * slowMult * dt;
       const p = this.worldMap.sampleCurve(e.dist, e.lane);

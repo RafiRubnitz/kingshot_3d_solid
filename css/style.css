@@ -914,3 +914,6 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
 .plan-row.boss { border-color: #b91c1c; background: #fee2e2; }
 .plan-row .pr-units { display: flex; gap: 6px; flex-wrap: wrap; }
 .plan-row img { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #92400e; object-fit: cover; vertical-align: middle; }
+/* Boss stomp: stunned tower marker */
+.stun-tag { position: absolute; transform: translate(-50%, -50%); font-size: 22px; pointer-events: none; animation: stun-spin 0.6s linear infinite; text-shadow: 0 0 6px #000; }
+@keyframes stun-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }

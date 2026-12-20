@@ -29,6 +29,9 @@ const GameConfig = Object.freeze({
     // Each map's own enemy HP multiplier is the map's `hpMult` (js/01b_maps.js), set by
     // tools/calibrate.mjs so an efficient player ends each map with a set share of castle HP.
   }),
+  // Boss war stomp (Milestone 5): every `every` s the boss raises its foot for `windup` s (red ring warns), then stuns
+  // towers whose pad is within `radius` for `stun` s. Freezing the boss (king's freeze) pauses the stomp: that's the answer.
+  BOSS_STOMP: { firstAt: 5, every: 10, windup: 1.1, radius: 14, stun: 1.6 },
   // King abilities (buttons / keys 1 and 2). See docs/BALANCE.md.
   ABILITIES: Object.freeze({
     meteor: { cooldown: 20, delay: 0.7, radius: 6, dmgHpMult: 1.0, edgeDmg: 0.5 }, // aimed by tap/click; dmg = 1x a shield's HP this wave at the centre
