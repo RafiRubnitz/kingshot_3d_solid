@@ -159,7 +159,7 @@ class SceneManager {
     const desiredLook = isTitle
       ? new THREE.Vector3(4 * SCALE, 1.5, 2 * SCALE)
       : new THREE.Vector3(targetX, targetY + 0.5, targetZ);
-    const desiredPos = desiredLook.clone().addScaledVector(base, this.zoom * (isTitle ? 1 : (this.autoZoom || 1)));
+    const desiredPos = desiredLook.clone().addScaledVector(base, this.zoom);
     if (isTitle) {
       desiredPos.x += Math.sin(performance.now() * 0.0003) * 14;
       desiredPos.z += 12;

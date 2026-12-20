@@ -19,3 +19,4 @@ One line each, newest at the bottom. These come from Rafi's own words; don't und
 - 2026-12-19 — Don't tune small details for him; aim for big leaps toward a top-tier game ("משחק ברמה מטורפת"), with the repo as the place where work state lives.
 - 2026-12-19 — Characters are CC0 KayKit (skeleton enemies, knight king with crown and purple cape). Open question to him: skeletons or human enemies.
 - 2026-12-20: the game stays free (no money, no ads), so non-commercial assets (Higgsfield free tier, Hunyuan3D) are OK in it. (Rafi: "לא, רק חינמי")
+- 2026-12-20: the camera follows only the king, never the enemies. (Rafi: "המצלמה חייבת לעקוב רק אחרי המלך")
