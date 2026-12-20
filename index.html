@@ -57,6 +57,7 @@
           <div class="pill" style="font-size:11px;padding:3px 10px;">
             <span><span id="map-name-badge">הממלכה הקלאסית</span> (×<span id="map-scale-badge">3</span>) • אויבים: <span id="enemy-count">0</span></span>
           </div>
+          <button id="plan-btn" class="pill plan-pill" title="תוכנית הגלים של היום"><span>📜 <span id="plan-name"></span></span><span id="plan-strip"></span></button>
         </div>
       </div>
 
@@ -112,6 +113,16 @@
         <div class="tag-3d" style="margin-top:8px;">TOWER REGISTRY — מגדלי הגנה חדשים</div>
         <div id="towers-grid" class="bestiary-grid"></div>
         <button id="close-bestiary-btn" class="primary-btn">חזור לקרב</button>
+      </div>
+    </div>
+
+    <!-- Today's wave plan (fixed per map, same for everyone) -->
+    <div id="plan-overlay" class="overlay hidden">
+      <div class="card wide">
+        <h1 id="plan-title">הגלים של היום</h1>
+        <p id="plan-desc" class="subtitle"></p>
+        <div id="plan-rows" class="plan-rows"></div>
+        <button id="close-plan-btn" class="primary-btn">לקרב!</button>
       </div>
     </div>
 

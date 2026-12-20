@@ -901,3 +901,16 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
 .overlay.end-art {
   background: linear-gradient(rgba(40, 24, 14, 0.35), rgba(40, 24, 14, 0.55)), url('../assets/art/keyart.jpg') center / cover no-repeat;
 }
+
+/* Today's wave plan: pill with 9 cells (skull = giant wave) + overlay rows */
+.plan-pill { display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 3px 10px; cursor: pointer; pointer-events: auto; color: inherit; font: inherit; }
+#plan-strip { display: inline-flex; gap: 2px; direction: rtl; }
+#plan-strip i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255,255,255,0.18); font-style: normal; font-size: 9px; line-height: 12px; text-align: center; }
+#plan-strip i.boss { background: rgba(220,38,38,0.55); }
+#plan-strip i.done { opacity: 0.35; }
+#plan-strip i.now { outline: 2px solid #fde047; }
+.plan-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; text-align: right; max-height: 52vh; overflow-y: auto; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff9eb; border: 2px solid #c5ab7b; border-radius: 12px; padding: 5px 10px; font-size: 12.5px; font-weight: 800; color: #5b4632; }
+.plan-row.boss { border-color: #b91c1c; background: #fee2e2; }
+.plan-row .pr-units { display: flex; gap: 6px; flex-wrap: wrap; }
+.plan-row img { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #92400e; object-fit: cover; vertical-align: middle; }

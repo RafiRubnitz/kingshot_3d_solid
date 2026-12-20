@@ -46,7 +46,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
         if (v > best) { best = v; singlePad = p; }
       }
     }
-    const [mineTo, mineFrom] = String(mineLevel || 0).split('@').map(Number), mine = e.pads.find(p => p.type === 'goldmine');
+    const [mineTo, mineFrom] = String(mineLevel || (strategy === 'strong' ? '1@2' : 0)).split('@').map(Number), mine = e.pads.find(p => p.type === 'goldmine');
     const buy = () => {
       if (strategy === 'nothing') return;
       let a;
@@ -64,10 +64,11 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
       if (!alive.length) return;
       // human-ish: waits ~1.5 s after the meteor is ready, and misses the aim point by up to 2.5 units
       if (e.abilities.ready('meteor')) meteorReadyFor += dt; else meteorReadyFor = 0;
-      if (e.abilities.ready('meteor') && meteorReadyFor >= 1.5) {
+      const strong = strategy === 'strong'; // strong human: casts at once, aims true, uses it on smaller groups too, takes the gold mine in wave 2
+      if (e.abilities.ready('meteor') && (strong || meteorReadyFor >= 1.5)) {
         let best = null, bestN = 0;
         for (const a of alive) { const n = alive.filter(b => Math.hypot(a.x - b.x, a.z - b.z) <= MR * 0.7).length + (a.def.isBoss ? 5 : 0); if (n > bestN) { bestN = n; best = a; } }
-        if (best && bestN >= 6) { const a = Math.random() * Math.PI * 2, r = Math.random() * 2.5; e.abilities.castMeteorAt(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r); stats.meteor++; }
+        if (best && bestN >= (strong ? 4 : 6)) { const a = Math.random() * Math.PI * 2, r = strong ? 0 : Math.random() * 2.5; e.abilities.castMeteorAt(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r); stats.meteor++; }
       }
       if (e.abilities.ready('freeze')) {
         const near = alive.filter(x => x.dist > L * 0.65).length, boss = alive.some(x => x.def.isBoss && x.dist > L * 0.6);
@@ -80,7 +81,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
     const dt = 0.05; let t = 0; let lastWave = 0;
     while (t < 2000 && e.state === 'playing') {
       buy();
-      if (strategy === 'active') useAbilities();
+      if (strategy === 'active' || strategy === 'strong') useAbilities();
       e.update(dt); t += dt;
       if (e.waveIndex > lastWave) { hpAtWave.push(Math.round(e.castleHp)); goldAtWave.push(e.totalGold); lastWave = e.waveIndex; }
     }

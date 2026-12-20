@@ -271,6 +271,17 @@ class GameEngine {
     document.getElementById('bestiary-btn').addEventListener('click', openBestiary);
     document.getElementById('wave-preview').addEventListener('click', openBestiary);
     document.getElementById('close-bestiary-btn').addEventListener('click', closeBestiary);
+    const openPlan = () => {
+      this.renderPlan();
+      document.getElementById('plan-overlay').classList.remove('hidden');
+      if (this.state === 'playing') this.state = 'paused';
+    };
+    const closePlan = () => {
+      document.getElementById('plan-overlay').classList.add('hidden');
+      if (this.state === 'paused' && document.getElementById('pause-overlay').classList.contains('hidden')) this.state = 'playing';
+    };
+    document.getElementById('plan-btn').addEventListener('click', openPlan);
+    document.getElementById('close-plan-btn').addEventListener('click', closePlan);
 
     // Sprint button (touch friendly)
     const sprintBtn = document.getElementById('sprint-btn');
@@ -650,6 +661,29 @@ class GameEngine {
     this.updateHud();
   }
 
+  // Today's fixed wave plan: full list in the overlay, 9-cell strip in the HUD (skull = wave with a giant)
+  renderPlan() {
+    const plan = WorldLayout.wavePlan; if (!plan) return;
+    document.getElementById('plan-title').textContent = `הגלים של היום: ${plan.name}`;
+    document.getElementById('plan-desc').textContent = plan.desc || '';
+    document.getElementById('plan-rows').innerHTML = WAVES.map((w, i) => {
+      const counts = {};
+      for (const g of w.groups) counts[g.type] = (counts[g.type] || 0) + g.count;
+      const units = Object.entries(counts).map(([t, n]) => { const d = EnemyRegistry.get(t); return `<span><img src="${d.portrait}" alt="${d.name}" />×${n}</span>`; }).join('');
+      return `<div class="plan-row${counts.boss ? ' boss' : ''}"><span>${w.label}</span><span class="pr-units">${units}</span></div>`;
+    }).join('');
+  }
+
+  updatePlanStrip() {
+    const plan = WorldLayout.wavePlan; if (!plan) return;
+    const key = `${plan.name}-${this.waveIndex}`; if (key === this.planKey) return; this.planKey = key;
+    document.getElementById('plan-name').textContent = plan.name;
+    document.getElementById('plan-strip').innerHTML = WAVES.map((w, i) => {
+      const boss = w.groups.some(g => g.type === 'boss');
+      return `<i class="${boss ? 'boss' : ''}${i < this.waveIndex ? ' done' : ''}${i === this.waveIndex ? ' now' : ''}">${boss ? '💀' : ''}</i>`;
+    }).join('');
+  }
+
   showBanner(text, dur = 2.0) {
     const el = document.getElementById('wave-banner');
     el.textContent = text;
@@ -660,6 +694,7 @@ class GameEngine {
   updateHud() {
     document.getElementById('coin-count').textContent = String(this.coins);
     document.getElementById('wave-num').textContent = String(this.waveIndex + 1);
+    this.updatePlanStrip();
     document.getElementById('hp-text').textContent = `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`;
     document.getElementById('enemy-count').textContent = String(this.enemies.filter(e => !e.dead).length);
     const mapBadge = document.getElementById('map-name-badge');

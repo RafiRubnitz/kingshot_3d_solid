@@ -168,3 +168,43 @@ const WAVES = [
   { label: 'גל 8 — צבא המלכים',     groups: [{ type: 'runner', count: 34, interval: 0.12 }, { type: 'shield', count: 48, interval: 0.13 }, { type: 'soldier', count: 52, interval: 0.1 }, { type: 'boss', count: 2, interval: 2.0 }] },
   { label: 'גל 9 — המתקפה האחרונה!', groups: [{ type: 'sapper', count: 16, interval: 0.42 }, { type: 'runner', count: 38, interval: 0.11 }, { type: 'shield', count: 56, interval: 0.11 }, { type: 'boss', count: 3, interval: 1.8 }] }
 ];
+
+// Designed wave plans (Rafi Dec 20: same rules every day, new content; nothing random). Each map has one fixed plan
+// (MAP_WAVE_PLAN in js/01b_maps.js); applyWorldMap copies it into WAVES. Total enemy HP per wave is the same as the
+// classic plan, so maps differ in what comes and when the giants come, and each map's hpMult is recalibrated.
+const WAVE_PLANS = {
+  classic: { name: 'הקרב הקלאסי', desc: 'קצת מכל דבר. הענק הראשון מגיע בגל 5.', waves: WAVES.map(w => ({ label: w.label, groups: w.groups.map(g => ({ ...g })) })) },
+  rush: { name: 'פשיטה מהירה', desc: 'רצים מהירים לאורך כל הקרב. ענק בגל 8 וארבעה בגל האחרון.', waves: [
+    { label: 'גל 1 — רוכבי הסיור', groups: [{ type: 'runner', count: 47, interval: 0.15 }, { type: 'soldier', count: 26, interval: 0.18 }] },
+    { label: 'גל 2 — זאבי הדרך', groups: [{ type: 'runner', count: 53, interval: 0.14 }, { type: 'soldier', count: 19, interval: 0.17 }] },
+    { label: 'גל 3 — מטח השועלים', groups: [{ type: 'runner', count: 47, interval: 0.14 }, { type: 'soldier', count: 23, interval: 0.16 }, { type: 'shield', count: 8, interval: 0.22 }] },
+    { label: 'גל 4 — סערת חבלנים', groups: [{ type: 'runner', count: 52, interval: 0.13 }, { type: 'sapper', count: 19, interval: 0.52 }, { type: 'soldier', count: 17, interval: 0.16 }] },
+    { label: 'גל 5 — הדהירה', groups: [{ type: 'runner', count: 79, interval: 0.12 }, { type: 'shield', count: 23, interval: 0.2 }] },
+    { label: 'גל 6 — חבלני הבזק', groups: [{ type: 'sapper', count: 26, interval: 0.46 }, { type: 'runner', count: 55, interval: 0.12 }, { type: 'soldier', count: 20, interval: 0.14 }] },
+    { label: 'גל 7 — נחשול', groups: [{ type: 'runner', count: 83, interval: 0.11 }, { type: 'soldier', count: 56, interval: 0.13 }] },
+    { label: 'גל 8 — מפקד הפושטים', groups: [{ type: 'runner', count: 114, interval: 0.1 }, { type: 'shield', count: 29, interval: 0.16 }, { type: 'sapper', count: 28, interval: 0.41 }, { type: 'boss', count: 1, interval: 1.6 }] },
+    { label: 'גל 9 — הסערה האחרונה!', groups: [{ type: 'runner', count: 105, interval: 0.1 }, { type: 'sapper', count: 21, interval: 0.38 }, { type: 'soldier', count: 29, interval: 0.12 }, { type: 'boss', count: 4, interval: 1.6 }] }
+  ] },
+  siege: { name: 'מצור כבד', desc: 'מגינים משוריינים וחבלנים. ענק כבר בגל 3!', waves: [
+    { label: 'גל 1 — חומת מגינים', groups: [{ type: 'shield', count: 27, interval: 0.24 }, { type: 'soldier', count: 13, interval: 0.18 }] },
+    { label: 'גל 2 — שריון כבד', groups: [{ type: 'shield', count: 28, interval: 0.23 }, { type: 'sapper', count: 7, interval: 0.57 }] },
+    { label: 'גל 3 — הענק מגיע מוקדם!', groups: [{ type: 'shield', count: 22, interval: 0.22 }, { type: 'soldier', count: 18, interval: 0.16 }, { type: 'boss', count: 1, interval: 1.6 }] },
+    { label: 'גל 4 — חבלני המצור', groups: [{ type: 'sapper', count: 22, interval: 0.52 }, { type: 'shield', count: 29, interval: 0.21 }] },
+    { label: 'גל 5 — לגיון הברזל', groups: [{ type: 'shield', count: 46, interval: 0.2 }, { type: 'soldier', count: 22, interval: 0.15 }] },
+    { label: 'גל 6 — שני ענקים', groups: [{ type: 'shield', count: 25, interval: 0.19 }, { type: 'sapper', count: 15, interval: 0.46 }, { type: 'boss', count: 2, interval: 1.6 }] },
+    { label: 'גל 7 — איל הניגוח', groups: [{ type: 'shield', count: 39, interval: 0.18 }, { type: 'sapper', count: 37, interval: 0.44 }] },
+    { label: 'גל 8 — חומה זזה', groups: [{ type: 'shield', count: 83, interval: 0.16 }, { type: 'soldier', count: 28, interval: 0.12 }, { type: 'boss', count: 1, interval: 1.6 }] },
+    { label: 'גל 9 — המצור הגדול!', groups: [{ type: 'shield', count: 50, interval: 0.15 }, { type: 'sapper', count: 47, interval: 0.38 }, { type: 'boss', count: 3, interval: 1.6 }] }
+  ] },
+  swarm: { name: 'נחיל', desc: 'המון חיילים חלשים בבת אחת. ענק בגל 6 וארבעה בגל האחרון.', waves: [
+    { label: 'גל 1 — המון', groups: [{ type: 'soldier', count: 58, interval: 0.14 }, { type: 'runner', count: 8, interval: 0.11 }] },
+    { label: 'גל 2 — עוד המון', groups: [{ type: 'soldier', count: 50, interval: 0.13 }, { type: 'shield', count: 6, interval: 0.23 }] },
+    { label: 'גל 3 — נחיל', groups: [{ type: 'soldier', count: 54, interval: 0.12 }, { type: 'runner', count: 28, interval: 0.1 }] },
+    { label: 'גל 4 — נחיל עם חבלנים', groups: [{ type: 'soldier', count: 60, interval: 0.12 }, { type: 'sapper', count: 19, interval: 0.52 }] },
+    { label: 'גל 5 — ים של חרבות', groups: [{ type: 'soldier', count: 87, interval: 0.11 }, { type: 'shield', count: 11, interval: 0.2 }] },
+    { label: 'גל 6 — ענק בתוך הנחיל', groups: [{ type: 'soldier', count: 63, interval: 0.1 }, { type: 'runner', count: 26, interval: 0.09 }, { type: 'boss', count: 1, interval: 1.6 }] },
+    { label: 'גל 7 — גאות', groups: [{ type: 'soldier', count: 75, interval: 0.1 }, { type: 'shield', count: 13, interval: 0.18 }, { type: 'sapper', count: 18, interval: 0.44 }] },
+    { label: 'גל 8 — מבול', groups: [{ type: 'soldier', count: 142, interval: 0.09 }, { type: 'runner', count: 74, interval: 0.08 }] },
+    { label: 'גל 9 — הנחיל של המלכים!', groups: [{ type: 'soldier', count: 101, interval: 0.09 }, { type: 'sapper', count: 16, interval: 0.38 }, { type: 'runner', count: 26, interval: 0.07 }, { type: 'boss', count: 4, interval: 1.6 }] }
+  ] }
+};
