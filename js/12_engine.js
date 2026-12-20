@@ -456,6 +456,52 @@ class GameEngine {
     pad.lastKey = '';
   }
 
+  // Range preview: when the king stands near a tower pad, a glowing ring on the ground shows the
+  // range the next purchase gives (solid cyan) and, for a built tower, its current range (faint white).
+  // Drawn over the terrain (depthTest off) so hills never hide it; fades in/out. Visual only.
+  updateRangeRing(dt) {
+    if (!this.rangeRing) {
+      const g = new THREE.Group();
+      const mk = (color, op) => {
+        const m = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 96, 1),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+        m.rotation.x = -Math.PI / 2; m.renderOrder = 5; m.raycast = () => {}; m.userData.op = op; g.add(m); return m;
+      };
+      const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 96),
+        new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.07, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      fill.rotation.x = -Math.PI / 2; fill.renderOrder = 4; fill.raycast = () => {}; fill.userData.op = 0.07; g.add(fill);
+      this.rangeRing = { g, next: mk('#67e8f9', 0.85), cur: mk('#ffffff', 0.35), fill, a: 0, pad: null };
+      g.visible = false;
+      this.entityLayer.add(g);
+    }
+    const R = this.rangeRing;
+    let best = null, bd = 4.2;
+    for (const pad of this.pads) {
+      if (!TOWER_STATS[pad.type]) continue;
+      const d = Math.hypot(this.king.x - pad.x, this.king.z - pad.z);
+      if (d < bd) { bd = d; best = pad; }
+    }
+    if (best) R.pad = best;
+    R.a = Math.max(0, Math.min(1, R.a + (best ? 5 : -4) * dt));
+    R.g.visible = R.a > 0.01 && !!R.pad;
+    if (!R.g.visible) return;
+    const pad = R.pad;
+    const lvlNext = Math.min(pad.maxLevel, pad.level + 1);
+    const rNext = towerStat(pad.type, 'range', lvlNext);
+    const rCur = pad.level > 0 ? towerStat(pad.type, 'range', pad.level) : 0;
+    const pulse = 1 + 0.015 * Math.sin((this.holoT || 0) * 3);
+    // sit at the height of the ground along the ring (the road below the plateau), so it lines up with enemies
+    let gy = 0;
+    for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; gy += this.worldMap.getHeightAt(pad.x + Math.cos(t) * rNext, pad.z + Math.sin(t) * rNext); }
+    R.g.position.set(pad.x, Math.min(pad.y, gy / 8) + 0.3, pad.z);
+    R.next.scale.setScalar(rNext * pulse);
+    R.fill.scale.setScalar(rNext);
+    R.cur.visible = rCur > 0 && pad.level < pad.maxLevel;
+    if (R.cur.visible) R.cur.scale.setScalar(rCur);
+    if (pad.level >= pad.maxLevel) R.next.scale.setScalar(towerStat(pad.type, 'range', pad.level) * pulse);
+    for (const m of [R.next, R.cur, R.fill]) m.material.opacity = m.userData.op * R.a;
+  }
+
   // Area damage: full at the centre, falling to SPLASH_EDGE_DMG at the edge, nearest targets first
   splashDamage(x, z, radius, dmg, slowDur) {
     const D = GameConfig.DIFFICULTY;
@@ -932,6 +978,8 @@ class GameEngine {
         });
       }
     }
+
+    this.updateRangeRing(dt);
 
     // --- 3. WAVES & SPAWNING ---
     if (this.waveState === 'prep') {
