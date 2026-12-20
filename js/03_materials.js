@@ -22,7 +22,7 @@ class TextureLibrary {
 
   // Richer tileable ground: soft light/dark patches plus short grass blades
   // (blades only for green-ish bases). Same colors API as makeNoiseTex.
-  static makeGroundTex(baseHex, repeat = 6) {
+  static makeGroundTex(baseHex, repeat = 6, grass) {
     const S = 256;
     const c = document.createElement('canvas');
     c.width = S; c.height = S;
@@ -34,7 +34,7 @@ class TextureLibrary {
       return '#' + col.getHexString();
     };
     const hsl = {}; base.getHSL(hsl);
-    const isGreen = hsl.h > 0.17 && hsl.h < 0.45 && hsl.s > 0.25;
+    const isGreen = grass !== undefined ? !!grass : (hsl.h > 0.17 && hsl.h < 0.45 && hsl.s > 0.25);
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, S, S);
     // draw with wrap-around so the texture tiles seamlessly

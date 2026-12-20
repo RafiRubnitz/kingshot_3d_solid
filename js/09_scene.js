@@ -50,14 +50,21 @@ class SceneManager {
     this.camera.position.copy(this.camPos);
   }
 
+  // Golden-hour grade (art direction Dec 20): peach zenith, pale-gold horizon, warm haze.
+  // goldenK per map: green maps take it fully, dark/snow maps only a touch.
   applyTheme(theme) {
+    const g = typeof WorldMap !== 'undefined' && WorldMap.goldenK ? WorldMap.goldenK(theme) : 1;
+    this.golden = g;
     const fogHex = (theme && theme.fogColor) || '#9cd0f0';
     const skyHex = (theme && theme.skyColor) || fogHex;
-    const horizon = new THREE.Color(fogHex);
+    const fog = new THREE.Color(fogHex).lerp(new THREE.Color('#e8c08a'), g * 0.9);
+    const horizon = new THREE.Color(fogHex).lerp(new THREE.Color('#f8d395'), g * 0.9);
     const zenith = new THREE.Color(skyHex).lerp(new THREE.Color('#2f6fb8'), 0.35);
     zenith.offsetHSL(0, 0.08, -0.06);
+    zenith.lerp(new THREE.Color('#d39a7e'), g * 0.95);
     this.scene.background = horizon.clone();
-    this.scene.fog = new THREE.Fog(fogHex, 80, 250);
+    // golden maps: haze starts nearer so far hills go pale gold
+    this.scene.fog = new THREE.Fog(fog, 80 - g * 22, 250 - g * 50);
     // Gradient sky dome (horizon = fog color, so far hills melt into the sky)
     if (!this.sky) {
       this.sky = new THREE.Mesh(
@@ -81,11 +88,21 @@ class SceneManager {
   applyLightTheme(theme) {
     const valley = new THREE.Color((theme && theme.valleyColor) || '#267f3b');
     const fog = new THREE.Color((theme && theme.fogColor) || '#9cd0f0');
-    this.hemi.color.set('#dbeafe').lerp(fog, 0.35);
-    this.hemi.groundColor.set('#5b4a2e').lerp(valley, 0.4);
+    const g = this.golden || 0;
+    this.hemi.color.set('#dbeafe').lerp(fog, 0.35).lerp(new THREE.Color('#ffdcae'), g * 0.7);
+    this.hemi.groundColor.set('#5b4a2e').lerp(valley, 0.4 * (1 - g)).lerp(new THREE.Color('#674a3d'), g * 0.5);
     const hsl = {}; valley.getHSL(hsl);
     // dark maps: a bit more bounce so the field stays readable
     this.hemi.intensity = hsl.l < 0.25 ? 0.78 : 0.56;
+    // low warm sun from behind-left of the camera: longer shadows, warm rim; shadows stay warm brown
+    if (this.sun) {
+      const hi = new THREE.Vector3(38, 62, 30), lo = new THREE.Vector3(-34, 40, 52);
+      this.sunOffset.copy(hi).lerp(lo, g);
+      this.sun.color.set('#ffe7bf').lerp(new THREE.Color('#ffcf94'), g);
+      this.sun.intensity = 1.18 + g * 0.34;
+      this.fill.color.set('#9fc3ff').lerp(new THREE.Color('#d8a27a'), g);
+      this.fill.position.set(-50, 30, -40).lerp(new THREE.Vector3(46, 26, -44), g);
+    }
   }
 
   // ---- Post-processing: soft bloom + color grade + vignette. Quality: ?q=low|high (saved),

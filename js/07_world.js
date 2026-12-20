@@ -250,7 +250,7 @@ class WorldMap {
       const s = 0.6 + rnd() * 0.6;
       tufts.push({ x, y, z, ry: rnd() * 6.3, sx: s, sy: s * (0.8 + rnd() * 0.5), sz: s });
     }
-    place(tuftGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), tufts, false, this.foliage.kind === 'green' ? mix('#6fae4a', 0.6) : base.clone().lerp(this.foliage.mid, 0.5).offsetHSL(0, 0, 0.06));
+    place(tuftGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }), tufts, false, this.foliage.kind === 'green' ? this.foliage.top.clone().lerp(new THREE.Color('#b59a52'), 0.5) : base.clone().lerp(this.foliage.mid, 0.5).offsetHSL(0, 0, 0.06));
 
     // Plateau rim: a low stone border along the top edge (gaps where the road and pads are)
     const rim = [];
@@ -455,20 +455,36 @@ class WorldMap {
 
   // Foliage colors per map theme: green maps keep the classic look; snow gets frosted pines,
   // desert/rock/dark maps get muted leaves pulled toward the ground color.
+  // Map mood class from the theme's valley color (shared by foliage and the golden-hour grade)
+  static themeKind(theme) {
+    if (!theme || theme.isClassic || !theme.valleyColor) return 'green';
+    const hsl = {}; new THREE.Color(theme.valleyColor).getHSL(hsl);
+    if (hsl.l > 0.7 && hsl.s < 0.5) return 'snow';
+    if (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.25) return 'green';
+    if (hsl.l < 0.25) return 'dark';
+    if (hsl.h < 0.14 && hsl.s > 0.3) return 'dry';
+    return 'muted';
+  }
+  // How strongly a map takes the warm golden-hour look (art direction Dec 20): green maps fully,
+  // dark/snow maps only a touch so they keep their own mood.
+  static goldenK(theme) {
+    return { green: 1, dry: 0.6, muted: 0.4, snow: 0.22, dark: 0.12 }[WorldMap.themeKind(theme)];
+  }
+
   themeFoliage() {
     const theme = WorldLayout.theme;
     const orig = { deep: '#2d6a1e', mid: '#4c9a2a', top: '#74c425' };
     const out = {};
     for (const k in orig) out[k] = new THREE.Color(orig[k]);
-    if (!theme || theme.isClassic || !theme.valleyColor) return { ...out, kind: 'green' };
-    const v = new THREE.Color(theme.valleyColor), hsl = {};
-    v.getHSL(hsl);
-    let kind;
-    if (hsl.l > 0.7 && hsl.s < 0.5) kind = 'snow';
-    else if (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.25) kind = 'green';
-    else if (hsl.l < 0.25) kind = 'dark';
-    else if (hsl.h < 0.14 && hsl.s > 0.3) kind = 'dry';
-    else kind = 'muted';
+    const kind = WorldMap.themeKind(theme);
+    const v = new THREE.Color(theme && theme.valleyColor ? theme.valleyColor : '#267f3b');
+    if (kind === 'green') {
+      // golden-hour olive: dark olive pines, warmer olive-gold crowns (art direction palette)
+      const olive = { deep: '#3c4520', mid: '#535c28', top: '#757838' };
+      const keep = theme && !theme.isClassic ? 0.3 : 0;   // custom green maps keep a little of their hue
+      for (const k in olive) out[k].set(olive[k]).lerp(v, keep);
+      return { ...out, kind };
+    }
     if (kind === 'snow') {
       out.deep.set('#24503a'); out.mid.set('#3d6e52').lerp(new THREE.Color('#e8f1f6'), 0.25);
       out.top.set('#eef5f9');
@@ -500,20 +516,21 @@ class WorldMap {
       WorldMap.grayLeafTex = t;
     }
     const leafMat = c => { const m = this.lib.mat.treeLeafMid.clone(); m.map = WorldMap.grayLeafTex; m.color.copy(c); return m; };
-    const leaf = this.foliage.kind === 'green' && !(WorldLayout.theme && !WorldLayout.theme.isClassic)
-      ? { deep: this.lib.mat.treeLeafDeep, mid: this.lib.mat.treeLeafMid, top: this.lib.mat.treeLeafTop }
-      : { deep: leafMat(this.foliage.deep), mid: leafMat(this.foliage.mid), top: leafMat(this.foliage.top) };
+    const leaf = { deep: leafMat(this.foliage.deep), mid: leafMat(this.foliage.mid), top: leafMat(this.foliage.top) };
     const w = WorldLayout.halfW * 2 + 28;
     const d = WorldLayout.halfD * 2 + 28;
     const theme = WorldLayout.theme;
     const useCustomTheme = !!(theme && !theme.isClassic);
 
-    const valleyTex = useCustomTheme && theme.valleyColor
-      ? TextureLibrary.makeGroundTex(theme.valleyColor, 9)
-      : this.lib.valleyTex;
-    const plateauTex = useCustomTheme && theme.plateauColor
-      ? TextureLibrary.makeGroundTex(theme.plateauColor, 6)
-      : this.lib.grassTex;
+    // Green maps: olive-gold grass instead of saturated green (golden-hour art direction)
+    const golden = this.foliage.kind === 'green';
+    const goldGrass = (hex, target) => '#' + new THREE.Color(hex).lerp(new THREE.Color(target), useCustomTheme ? 0.7 : 1).getHexString();
+    const valleyTex = golden
+      ? TextureLibrary.makeGroundTex(goldGrass(theme && theme.valleyColor || '#267f3b', '#5c662b'), 9, true)
+      : useCustomTheme && theme.valleyColor ? TextureLibrary.makeGroundTex(theme.valleyColor, 9) : this.lib.valleyTex;
+    const plateauTex = golden
+      ? TextureLibrary.makeGroundTex(goldGrass(theme && theme.plateauColor || '#26a84f', '#77783a'), 6, true)
+      : useCustomTheme && theme.plateauColor ? TextureLibrary.makeGroundTex(theme.plateauColor, 6) : this.lib.grassTex;
     const roadTex = useCustomTheme && theme.roadColor
       ? TextureLibrary.makeNoiseTex(theme.roadColor, '#ffffff', '#000000', 22, 3)
       : this.lib.dirtTex;
@@ -546,7 +563,7 @@ class WorldMap {
     const cx = (p.minX + p.maxX) * 0.5;
     const cz = (p.minZ + p.maxZ) * 0.5;
 
-    const cliffMat = new THREE.MeshStandardMaterial({ map: this.lib.stoneTex, color: '#64748b', roughness: 0.9 });
+    const cliffMat = new THREE.MeshStandardMaterial({ map: this.lib.stoneTex, color: new THREE.Color('#64748b').lerp(new THREE.Color('#9a8270'), WorldMap.goldenK(theme)), roughness: 0.9 });
     const cliff = new THREE.Mesh(new THREE.BoxGeometry(pw + 1.2, p.y, pd + 1.2), cliffMat);
     cliff.position.set(cx, p.y * 0.5, cz);
     cliff.castShadow = true; cliff.receiveShadow = true;
@@ -564,7 +581,7 @@ class WorldMap {
     const r = WorldLayout.ramp;
     const rampLen = r.zBottom - r.zTop;
     const rampGeo = new THREE.BoxGeometry(r.halfWidth * 2, 0.55, Math.hypot(rampLen, p.y));
-    const rampMesh = new THREE.Mesh(rampGeo, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9 }));
+    const rampMesh = new THREE.Mesh(rampGeo, new THREE.MeshStandardMaterial({ map: roadTex, color: golden && !useCustomTheme ? '#a8875a' : '#ffffff', roughness: 0.9 }));
     rampMesh.position.set(r.xCenter, p.y * 0.48, (r.zTop + r.zBottom) * 0.5);
     rampMesh.rotation.x = Math.atan2(p.y, rampLen);
     rampMesh.receiveShadow = true;
@@ -575,8 +592,9 @@ class WorldMap {
       this.group.add(this.createRoadRibbon(9.4, -0.02, '#475569'));
       this.group.add(this.createRoadRibbon(7.6, 0.04, '#ffffff', roadTex));
     } else {
-      this.group.add(this.createRoadRibbon(9.4, -0.02, '#b9a67c'));
-      this.group.add(this.createRoadRibbon(7.6, 0.04, '#f3ead2', roadTex));
+      // dusty ochre road (golden-hour palette ~#937939..#977444 after light)
+      this.group.add(this.createRoadRibbon(9.4, -0.02, '#6b5430'));
+      this.group.add(this.createRoadRibbon(7.6, 0.04, '#a8875a', roadTex));
     }
 
     // Enemy Siege Camp Portal at spawn start
