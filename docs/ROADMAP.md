@@ -29,6 +29,7 @@ What separates us from a commercial TD today:
 - *Bar:* sound on, eyes closed, you can tell what's happening.
 
 ## Milestone 3 — Camera and battlefield (M)
+*2026-12-20 (step 1): camera look-ahead — Engine.updateCameraFocus pulls view up to 7·SCALE toward nearby enemies (distance-weighted), eases zoom out up to +30% for a spread crowd; scene uses autoZoom. Gentle because the plateau is huge; far road enemies still off screen. Next: shrink/dress plateau so the road runs close, then boss/wave-clear camera moments.*
 - Camera that frames the road and the fight (follow the king with look-ahead toward the nearest enemies), smooth zoom by wave, short camera moments for boss arrival and wave clear.
 - Rework the plateau: smaller, dressed (flags, stalls, torches), road passes close so towers sit next to the action.
 - *Bar:* at any moment in a wave, most enemies are on screen and the screen centre is never empty floor.

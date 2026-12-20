@@ -675,6 +675,34 @@ class GameEngine {
     }).join('');
   }
 
+  // Camera look-ahead: pull the view toward nearby enemies and ease zoom out for a spread crowd.
+  updateCameraFocus(dt) {
+    if (!this.camFocus) this.camFocus = { x: 0, z: 0, zoom: 1 };
+    const kx = this.king.x, kz = this.king.z, R = 11 * SCALE;
+    let sw = 0, cx = 0, cz = 0, far = 0;
+    for (const e of this.enemies) {
+      if (e.dead || !e.mesh) continue;
+      const dx = e.mesh.position.x - kx, dz = e.mesh.position.z - kz;
+      const d = Math.hypot(dx, dz);
+      if (d > 4 * R) continue;
+      const w = Math.exp(-d / (1.4 * R));
+      sw += w; cx += dx * w; cz += dz * w;
+      if (d < 3 * R) far = Math.max(far, d);
+    }
+    let tx = 0, tz = 0, tzoom = 1;
+    if (sw > 0) {
+      const pull = Math.min(0.6, 0.35 + sw * 0.06);
+      tx = (cx / sw) * pull; tz = (cz / sw) * pull;
+      const len = Math.hypot(tx, tz), max = 7 * SCALE;
+      if (len > max) { tx *= max / len; tz *= max / len; }
+      tzoom = 1 + Math.min(0.3, Math.max(0, far - 0.8 * R) / (5 * R));
+    }
+    const k = 1 - Math.exp(-2.2 * dt);
+    const f = this.camFocus;
+    f.x += (tx - f.x) * k; f.z += (tz - f.z) * k; f.zoom += (tzoom - f.zoom) * k * 0.6;
+    return f;
+  }
+
   projectToScreen(x, y, z) {
     const v = new THREE.Vector3(x, y, z).project(this.sceneMgr.camera);
     return {
@@ -1070,7 +1098,9 @@ class GameEngine {
       if (f.life <= 0) { f.el.remove(); this.floats.splice(i, 1); }
     }
 
-    this.sceneMgr.updateCamera(dt, this.king.x, this.king.y, this.king.z, false);
+    const focus = this.updateCameraFocus(dt);
+    this.sceneMgr.autoZoom = focus.zoom;
+    this.sceneMgr.updateCamera(dt, this.king.x + focus.x, this.king.y, this.king.z + focus.z, false);
     this.minimap.render(this.king, this.enemies, this.pads);
     this.input.drawJoystick();
     this.updateHud();
