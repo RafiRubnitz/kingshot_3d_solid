@@ -303,6 +303,8 @@ const KAYKIT_ENEMIES = { soldier: 'enemy_soldier_kk', shield: 'enemy_shield_kk',
   const def = EnemyRegistry.get(id);
   const codeBuild = def.buildModel;
   def.buildModel = function (lib) {
+    // Boss: the AI model made from Rafi's boss image (docs/AI_ASSETS.md); horns make it ~15% taller. KayKit barbarian is the fallback.
+    if (id === 'boss') { const ai = buildRiggedEnemy('enemy_boss_ai', 1, null, 1.75 * (def.scale || 1) * 1.3); if (ai) return ai; }
     const kk = buildRiggedEnemy(KAYKIT_ENEMIES[id], 1, null, 1.75 * (def.scale || 1));
     if (kk) return kk;
     if (id === 'soldier') { const rigged = buildRiggedEnemy('enemy_soldier_rig', def.scale || 1, 3.94); if (rigged) return rigged; }

@@ -1,12 +1,16 @@
 # Blender: clean + decimate the AI mesh, stand it on the ground at game height, UV unwrap, export OBJ.
 import bpy, sys, bmesh, math
 from mathutils import Vector
-src, dst, target = sys.argv[sys.argv.index('--') + 1:][:3]
+args = sys.argv[sys.argv.index('--') + 1:]
+src, dst, target = args[:3]
+yaw = float(args[3]) if len(args) > 3 else 0.0   # degrees, from fit_yaw.py: turns the mesh so the concept image is its front
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 ob = [o for o in bpy.context.scene.objects if o.type == 'MESH'][0]
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+if yaw:
+    ob.rotation_mode = 'XYZ'; ob.rotation_euler = (0, 0, math.radians(yaw)); bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=0.0005); bpy.ops.object.mode_set(mode='OBJECT')
 d = ob.modifiers.new('dec', 'DECIMATE'); d.ratio = int(target) / len(ob.data.polygons); bpy.ops.object.modifier_apply(modifier='dec')
 # stand on ground (Blender Z up), centre in X/Y, height 1.85

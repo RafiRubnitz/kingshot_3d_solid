@@ -44,3 +44,20 @@ Hunyuan3D-2 / 2mini weights are under Tencent's licence: **non-commercial**, and
 Fine for Rafi's own game now; if the game is ever monetised, these models must be regenerated with a commercially licensed tool.
 DreamShaper XL is openrail++ (commercial use allowed).
 Concept used: ![concept](ai_soldier_concept.jpg)
+
+## Boss from a concept image (2026-12-20)
+Made `assets/models/enemy_boss_ai.glb` from Rafi's Higgsfield boss image, all free and on CPU, then put it on the KayKit barbarian's rig so it keeps real Walk / Hit / Death clips.
+
+**Free image→3D options checked (2026-12-20):** Hugging Face Spaces (TRELLIS, Hunyuan3D-2/2.1) are free but need ZeroGPU quota: without an account the shared quota from this container is used up ("exceeded your ZeroGPU runs limit"); a free HF account token would give daily quota. Tripo, Meshy and Tencent's Hunyuan3D web app have free credits but need an account. Higgsfield 3D needs credits (0). So the route that works with no account is the local one below.
+
+1. **Cut out** `rembg` with `birefnet-general` (pip `rembg[cpu]`, models download from GitHub releases): clean alpha even on a busy background. Square-pad to 1024 → `boss_in.png`.
+2. **Shape** `shape.py boss_in.png shape.glb 8` (Hunyuan3D-2mini turbo, ~5 min). It now keeps every piece bigger than 2% of the largest (a boot came out as its own piece and was dropped before).
+3. **Yaw** `fit_yaw.py boss.obj boss_in.png` → the mesh was turned 15° from the image (3/4 view). Pass it to prep: `python3 prep.py -- shape.glb boss.obj 18000 15`.
+4. **Back view**: SDXL img2img kept painting a face on the back, so the back is the mirrored front with the face painted over by the helmet's iron (see the snippet in the 2026-12-20 notes; `back.py` also takes a prompt as its 2nd argument now).
+5. **Texture** `bake.py boss.obj boss_in.png boss_back_rgba.png tex_raw.jpg`, then +15% contrast and saturation. Glow map: pixels where green > red+50 and > blue+50 → `emis.png` (eyes, axe runes). ModelLibrary sets emissive maps linear and intensity 2.2 so the bloom catches them.
+6. **Rig** `python3 tools/blender/boss_ai_rig.py -- boss.obj tex.jpg emis.png joints.json assets/models/enemy_boss_ai.glb`:
+   samples the barbarian's clips, makes Walk frame 0 the rest pose, moves the joints onto the AI body (joint points read off the concept image as fractions of its silhouette box, `joints.json`), replays each bone's local motion on the new rest (legs/arms softened to 50–70%), weights by distance to the bones (bone heat fails on these meshes), and holds the axe (polygon + shaft + pommel from `joints.json`) rigid on `hand.l`.
+   Debug: `RIG_DEBUG=w.json` dumps each vertex's bone for a 2D plot.
+7. **Check** `node tools/anim_strip.mjs .. /assets/models/enemy_boss_ai.glb out.png 6 Walk` and in game `ENEMY=boss AT=0.3 node tools/shot_enemy.mjs . out.png` (spawns it and parks the king beside it).
+
+In game the boss uses `enemy_boss_ai` at 1.3× the barbarian's height and falls back to `enemy_boss_kk`. Balance is unchanged (same hp, speed, radius).
