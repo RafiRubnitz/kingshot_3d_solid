@@ -872,3 +872,32 @@ canvas#joystick-canvas {
 .ability-btn .ability-key { position: absolute; bottom: 1px; right: 7px; z-index: 2; font-size: 11px; font-weight: 900; opacity: 0.85; }
 .ability-btn.aiming { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239,68,68,0.45), 0 5px 14px rgba(0,0,0,0.45); }
 body.aiming-meteor #canvas-host { cursor: crosshair; }
+
+/* Loading screen with the key art (assets/art/keyart.jpg) */
+#loading-screen {
+  position: fixed; inset: 0; z-index: 1000;
+  background: #2a1d14 url('../assets/art/keyart.jpg') center / cover no-repeat;
+  display: flex; align-items: flex-end; justify-content: center;
+  transition: opacity 0.6s ease;
+}
+@media (max-width: 700px) { #loading-screen { background-image: url('../assets/art/keyart_small.jpg'); } }
+#loading-screen.done { opacity: 0; pointer-events: none; }
+#loading-screen .loading-bottom {
+  width: min(520px, 86vw); margin-bottom: 7vh; text-align: center;
+  padding: 14px 18px 12px; border-radius: 18px;
+  background: rgba(40, 24, 14, 0.62); border: 2px solid rgba(232, 184, 132, 0.7);
+}
+#loading-screen .loading-title {
+  font-weight: 900; font-size: clamp(26px, 6vw, 44px); letter-spacing: 4px;
+  color: #fad491; text-shadow: 0 3px 0 #724833, 0 0 18px rgba(250, 212, 145, 0.5);
+}
+#loading-screen .loading-bar {
+  height: 12px; margin: 10px 0 6px; border-radius: 8px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(232, 184, 132, 0.6);
+}
+#loading-fill { height: 100%; width: 4%; background: linear-gradient(90deg, #bf8848, #fad491); transition: width 0.25s; }
+#loading-screen .loading-text { color: #f3e8cb; font-size: 14px; }
+/* End screen sits on the key art */
+.overlay.end-art {
+  background: linear-gradient(rgba(40, 24, 14, 0.35), rgba(40, 24, 14, 0.55)), url('../assets/art/keyart.jpg') center / cover no-repeat;
+}

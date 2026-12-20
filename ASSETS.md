@@ -68,3 +68,8 @@ Convert: `node tools/kaykit/buildings.mjs <pack root> assets/models` → `kk_tow
 - Weapon heads (`kn_weapon_ballista`, `kn_weapon_cannon`, the mortar reuses the cannon tilted up): Kenney **Tower Defense Kit**, CC0 (kenney.nl). Copied from the public repo github.com/trandat-us/tower-defense-fortress, whose README credits "Models from Kenney - Tower Defense Kit (CC0 License)". Built with `node tools/kaykit/buildings.mjs <hexDir> assets/models <kenneyDir>`. The ballista's arrow sits in a `bolt` group; the cannon's barrel is the node `barrel`.
 - Magic tower: KayKit body + Kenney `detail-crystal-large` (`kn_crystal_large.glb`) recoloured with the game's green glow, plus three small shards circling it.
 - Sounds and music: see docs/AUDIO.md.
+
+## Key art (assets/art)
+- `keyart.jpg` (1600×900) and `keyart_small.jpg` (800×450, phones): the loading screen while the 3D models load, and the backdrop of the end screen.
+- Source: Higgsfield image Rafi picked on 2026-12-20 (key art v1, original in /mnt/project-files/kingshot/refs/higgsfield/keyart_v1.png). Higgsfield free tier output is non-commercial; Rafi keeps the game free (DECISIONS.md, 2026-12-20).
+- Check: `node tools/shot_loading.mjs . /tmp/ld` (screenshots the loading and end screens).

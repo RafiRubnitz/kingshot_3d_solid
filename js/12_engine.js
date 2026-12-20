@@ -1106,9 +1106,29 @@ class GameEngine {
     this.updateHud();
   }
 
+  // Returns true while the key-art loading screen is up. Hides once every model loaded (or failed),
+  // after at least 1.2 s, or after 12 s at most. Headless tools (navigator.webdriver) skip it.
+  updateLoadingScreen(ts) {
+    if (this.loadingDone) return false;
+    const el = document.getElementById('loading-screen');
+    if (!el || navigator.webdriver) { if (el) el.remove(); this.loadingDone = true; return false; }
+    if (this.loadingT0 == null) this.loadingT0 = ts;
+    const t = (ts - this.loadingT0) / 1000;
+    const p = typeof ModelLibrary !== 'undefined' ? ModelLibrary.progress() : 1;
+    document.getElementById('loading-fill').style.width = Math.round(4 + 96 * Math.min(p, t / 1.5)) + '%';
+    if ((p >= 1 && t >= 1.5) || t >= 12) {
+      this.loadingDone = true; this.lastFrame = null;
+      el.classList.add('done'); setTimeout(() => el.remove(), 700);
+      return false;
+    }
+    return true;
+  }
+
   loop(ts) {
     const dt = Math.min(0.05, Math.max(0.001, (ts - (this.lastFrame || ts)) / 1000));
     this.lastFrame = ts;
+    // Loading screen: the battle waits (no game time passes) until the 3D models are in.
+    if (this.updateLoadingScreen(ts)) { this.sceneMgr.render(dt); requestAnimationFrame(n => this.loop(n)); return; }
     this.update(dt);
     this.sceneMgr.render(dt);
     requestAnimationFrame(nextTs => this.loop(nextTs));
