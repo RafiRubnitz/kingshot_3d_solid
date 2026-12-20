@@ -33,6 +33,7 @@ class WorldMap {
     this.buildRelief();
     this.buildEnvironment();
     this.buildProps();
+    this.buildCourtyard();
     this.castleParts = this.buildCastle();
     // KayKit castle (CC0) replaces the code keep once loaded; the code keep stays if the file is missing
     const kc = ModelLibrary.load('kk_castle_blue');
@@ -280,6 +281,125 @@ class WorldMap {
       }
     }
     place(new THREE.DodecahedronGeometry(1, 0), flat(), edge, false, mix('#a8a29e', 0.75));
+  }
+
+  // ---- Castle courtyard: cobbled paths castle→pads, torches, banners, supply piles (visual only) ----
+  // Fills the empty plateau so the screen centre reads as a lived-in fort. Nothing here blocks the king,
+  // pads or meteor aiming (raycast off). KayKit props are CC0 and already in assets/models.
+  buildCourtyard() {
+    const rnd = WorldMap.rng(this.seed ^ 0x51ed270b);
+    const p = WorldLayout.plateau, c = WorldLayout.castle, r = WorldLayout.ramp;
+    const Y = p.y + 0.06;
+    const yard = new THREE.Group(); this.group.add(yard);
+    const noRay = o => o.traverse(m => { m.raycast = () => {}; });
+    const onPl = (x, z, inset = 0) => x >= p.minX + inset && x <= p.maxX - inset && z >= p.minZ + inset && z <= p.maxZ - inset;
+    const pads = WorldLayout.initialPads.map(pd => ({ x: pd.bx * SCALE, z: pd.bz * SCALE })).filter(q => onPl(q.x, q.z, -1));
+    const gate = { x: c.x + 2.5, z: c.z + 5.2 };                 // castle front (faces the camera)
+    const rampTop = { x: r.xCenter + r.halfWidth + 1.2, z: r.zTop + 1.5 };
+
+    // Cobble texture (canvas, tinted per theme through the material colour)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g2 = cv.getContext('2d');
+    g2.fillStyle = '#5b5650'; g2.fillRect(0, 0, 128, 128);
+    const trng = WorldMap.rng(77);
+    for (let yy = 0; yy < 128; yy += 16) for (let xx = (yy / 16) % 2 ? -8 : 0; xx < 128; xx += 16) {
+      const v = 150 + Math.floor(trng() * 50);
+      g2.fillStyle = `rgb(${v},${v - 6},${v - 14})`;
+      g2.beginPath(); g2.ellipse(xx + 8, yy + 8, 7 - trng() * 1.5, 6.5 - trng() * 1.5, trng() * 3, 0, Math.PI * 2); g2.fill();
+    }
+    const cobTex = new THREE.CanvasTexture(cv); cobTex.wrapS = cobTex.wrapT = THREE.RepeatWrapping;
+    const pathMat = new THREE.MeshStandardMaterial({ map: cobTex, color: '#d8d2c6', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
+
+    const segs = [];
+    const lay = (a, b, w, cutA, cutB) => {
+      const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+      if (L < cutA + cutB + 1) return;
+      const ux = dx / L, uz = dz / L, len = L - cutA - cutB;
+      const mx = a.x + ux * (cutA + len / 2), mz = a.z + uz * (cutA + len / 2);
+      const tex = cobTex.clone(); tex.needsUpdate = true; tex.repeat.set(w / 1.6, len / 1.6);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), pathMat.clone()); m.material.map = tex;
+      m.rotation.set(-Math.PI / 2, 0, 0); m.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), Math.atan2(dx, dz));
+      m.position.set(mx, Y, mz); m.receiveShadow = true; yard.add(m);
+      segs.push({ ax: a.x + ux * cutA, az: a.z + uz * cutA, bx: b.x - ux * cutB, bz: b.z - uz * cutB, ux, uz, w });
+    };
+    const hub = { x: gate.x + 3, z: gate.z + 4 };                // little square in front of the gate
+    lay(gate, hub, 3.2, 0, 0);
+    lay(rampTop, hub, 3.0, 0, 1.6);
+    pads.forEach(q => lay(hub, q, 2.3, 1.6, 2.9));
+    const sq = new THREE.Mesh(new THREE.CircleGeometry(2.9, 20), pathMat); sq.material = pathMat.clone(); sq.material.map = cobTex.clone(); sq.material.map.needsUpdate = true; sq.material.map.repeat.set(3.5, 3.5);
+    sq.rotation.x = -Math.PI / 2; sq.position.set(hub.x, Y + 0.005, hub.z); sq.receiveShadow = true; yard.add(sq);
+
+    const distSeg = (x, z) => segs.reduce((m, s) => {
+      const t = Math.max(0, Math.min(1, ((x - s.ax) * (s.bx - s.ax) + (z - s.az) * (s.bz - s.az)) / ((s.bx - s.ax) ** 2 + (s.bz - s.az) ** 2 || 1)));
+      return Math.min(m, Math.hypot(x - (s.ax + (s.bx - s.ax) * t), z - (s.az + (s.bz - s.az) * t)) - s.w / 2);
+    }, Infinity);
+    const free = (x, z, d) => onPl(x, z, 1.6) && distSeg(x, z) > d && Math.hypot(x - hub.x, z - hub.z) > 3.4 + d &&
+      pads.every(q => Math.hypot(x - q.x, z - q.z) > 3.6 + d) && Math.hypot(x - c.x, z - c.z) > 7.5 + d &&
+      Math.hypot(x - rampTop.x, z - rampTop.z) > 4 + d;
+
+    // Torches: a pair at every pad path end and around the square; flames glow through the bloom pass
+    const torchSpots = [];
+    segs.slice(2).forEach(s => { const nx = -s.uz, nz = s.ux; [-1, 1].forEach(k => torchSpots.push({ x: s.bx + nx * k * 1.7, z: s.bz + nz * k * 1.7 })); });
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4; torchSpots.push({ x: hub.x + Math.cos(a) * 3.4, z: hub.z + Math.sin(a) * 3.4 }); }
+    const ts = torchSpots.filter(t => onPl(t.x, t.z, 0.6) && Math.hypot(t.x - c.x, t.z - c.z) > 6);
+    if (ts.length) {
+      const dummy = new THREE.Object3D(), TS = 1.6;
+      const mk = (geo, mat, y, sy) => {
+        const im = new THREE.InstancedMesh(geo, mat, ts.length);
+        ts.forEach((t, i) => { dummy.position.set(t.x, Y + y * TS, t.z); dummy.rotation.set(0, i, 0); dummy.scale.set(TS, TS * (sy || 1), TS); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
+        im.castShadow = !sy; yard.add(im); return im;
+      };
+      mk(new THREE.CylinderGeometry(0.09, 0.13, 1.9, 6), new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 0.9 }), 0.95);
+      mk(new THREE.CylinderGeometry(0.26, 0.12, 0.26, 7, 1, true), new THREE.MeshStandardMaterial({ color: '#2d2d33', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }), 1.98);
+      const flames = mk(new THREE.ConeGeometry(0.2, 0.62, 7), new THREE.MeshBasicMaterial({ color: '#ffb54a' }), 2.33, 1);
+      flames.castShadow = false;
+      const core = mk(new THREE.ConeGeometry(0.11, 0.38, 6), new THREE.MeshBasicMaterial({ color: '#fff3c4' }), 2.24, 1);
+      core.castShadow = false;
+      this.torchFlames = { flames, core, ts, Y, TS };
+    }
+
+    // Supply piles: KayKit crates, barrels and sacks in free corners of the yard
+    const kit = ['kk_prop_barrel', 'kk_prop_crate_A_big', 'kk_prop_sack', 'kk_prop_crate_long_A'];
+    let piles = 0;
+    for (let t = 0; t < 400 && piles < 8; t++) {
+      const x = p.minX + 2 + rnd() * (p.maxX - p.minX - 4), z = p.minZ + 2 + rnd() * (p.maxZ - p.minZ - 4);
+      if (!free(x, z, 1.4)) continue;
+      piles++;
+      const n = 2 + Math.floor(rnd() * 3), rot = rnd() * 6.3;
+      for (let k = 0; k < n; k++) {
+        const name = kit[Math.floor(rnd() * kit.length)];
+        const h = ModelLibrary.instance(name, () => new THREE.Group(), noRay);
+        const a = rot + k * 2.1, d = k ? 1.6 + rnd() * 0.5 : 0;
+        h.position.set(x + Math.cos(a) * d, Y - 0.05, z + Math.sin(a) * d);
+        h.rotation.y = rnd() * 6.3; h.scale.setScalar(6 + rnd() * 1.2);
+        yard.add(h);
+      }
+    }
+
+    // Banners along the back and right walls of the fort
+    const flags = [];
+    for (let x = p.minX + 4; x < p.maxX - 2; x += 7.5) flags.push({ x, z: p.minZ + 0.9 });
+    for (let z = p.minZ + 5; z < p.maxZ - 2; z += 7.5) flags.push({ x: p.maxX - 0.9, z });
+    flags.filter(f => free(f.x, f.z, -1.2) || (Math.hypot(f.x - c.x, f.z - c.z) > 7 && pads.every(q => Math.hypot(f.x - q.x, f.z - q.z) > 3.2))).forEach((f, i) => {
+      const h = ModelLibrary.instance('kk_flag_blue', () => new THREE.Group(), noRay);
+      h.position.set(f.x, Y, f.z); h.rotation.y = (i % 2 ? 0.3 : -0.3); h.scale.setScalar(10); yard.add(h);
+    });
+
+    yard.traverse(o => { o.raycast = () => {}; });   // GLB parts are covered by noRay when they arrive
+    this.courtyard = yard;
+  }
+
+  // Torch flicker (called from the engine loop; cheap: two instanced meshes)
+  updateCourtyard(time) {
+    const tf = this.torchFlames; if (!tf) return;
+    if (!this._fd) this._fd = new THREE.Object3D();
+    const d = this._fd;
+    tf.ts.forEach((t, i) => {
+      const f = 1 + Math.sin(time * 11 + i * 2.3) * 0.12 + Math.sin(time * 23 + i) * 0.07;
+      d.position.set(t.x, tf.Y + 2.33 * tf.TS, t.z); d.rotation.set(0, i + time * 0.7, 0); d.scale.set(tf.TS, tf.TS * f, tf.TS); d.updateMatrix(); tf.flames.setMatrixAt(i, d.matrix);
+      d.position.y = tf.Y + 2.24 * tf.TS; d.scale.set(tf.TS, tf.TS * (2 - f), tf.TS); d.updateMatrix(); tf.core.setMatrixAt(i, d.matrix);
+    });
+    tf.flames.instanceMatrix.needsUpdate = true; tf.core.instanceMatrix.needsUpdate = true;
   }
 
   // King can walk EVERYWHERE across the full 3x map!

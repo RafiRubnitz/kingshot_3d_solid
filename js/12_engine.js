@@ -750,6 +750,7 @@ class GameEngine {
       if (es.every(e => e && (e.scene || e.failed))) { this.kkTowersReady = true; this.pads.forEach(p => this.rebuildPadMesh(p)); }
     }
     this.globalTime += dt;
+    if (this.worldMap && this.worldMap.updateCourtyard) this.worldMap.updateCourtyard(this.globalTime);
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) document.getElementById('wave-banner').classList.remove('show');
