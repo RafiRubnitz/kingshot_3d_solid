@@ -45,6 +45,78 @@ class WorldMap {
       grp.children.slice().forEach(c => grp.remove(c)); grp.add(m);
     };
     if (kc.scene || kc.failed) swapCastle(kc); else kc.waiters.push(swapCastle);
+    this.cloudK = { green: 0.26, dry: 0.24, muted: 0.2, snow: 0.16, dark: 0.12 }[WorldMap.themeKind(WorldLayout.theme)];
+    this.patchClouds();
+  }
+
+  // Drifting cloud shadows (art direction: golden-hour diorama). One shared tileable
+  // soft-blob texture, sampled in world XZ inside the fragment shader of every world
+  // material and scrolled by the wind; darkens toward warm brown. Visual only.
+  static cloudTex() {
+    if (WorldMap._cloudTex) return WorldMap._cloudTex;
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N);
+    const rnd = WorldMap.rng(9137);
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 7; k++) {                       // 7 clouds, each a cluster of puffs
+      const cx = rnd() * N, cy = rnd() * N, n = 5 + Math.floor(rnd() * 5);
+      for (let j = 0; j < n; j++) {
+        const x = cx + (rnd() - 0.5) * 70, y = cy + (rnd() - 0.5) * 38, r = 16 + rnd() * 26;
+        for (let ox = -N; ox <= N; ox += N) for (let oy = -N; oy <= N; oy += N) {   // wrap so it tiles
+          const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+          gr.addColorStop(0, 'rgba(255,255,255,0.42)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+        }
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    WorldMap._cloudTex = t;
+    WorldMap.cloudU = { uCloudMap: { value: t }, uCloudOff: { value: new THREE.Vector2() }, uCloudK: { value: 0.24 } };
+    return t;
+  }
+
+  static patchCloudMat(mat) {
+    if (!mat || mat.userData.cloud || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial)) return;
+    if (mat.transparent && mat.opacity < 0.95) return;   // holograms, glows, water
+    mat.userData.cloud = true;
+    WorldMap.cloudTex();
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      Object.assign(sh.uniforms, WorldMap.cloudU);
+      sh.vertexShader = 'varying vec2 vCloudXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 cWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          cWp = instanceMatrix * cWp;
+        #endif
+        cWp = modelMatrix * cWp; vCloudXZ = cWp.xz;`);
+      sh.fragmentShader = 'uniform sampler2D uCloudMap; uniform vec2 uCloudOff; uniform float uCloudK; varying vec2 vCloudXZ;\n' +
+        sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { float cd = texture2D(uCloudMap, vCloudXZ * 0.0085 + uCloudOff).r;
+          cd = smoothstep(0.32, 0.72, cd) * uCloudK;
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.58, 0.56), cd / 0.4); }`);
+    };
+    mat.customProgramCacheKey = () => 'cloud' + (prev ? prev.toString().length : 0);
+    mat.needsUpdate = true;
+  }
+
+  // Patch every material under the world group (GLB props arrive later, so the
+  // engine loop calls this again for a while).
+  patchClouds() {
+    this.group.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(WorldMap.patchCloudMat);
+    });
+  }
+
+  updateClouds(time) {
+    if (!WorldMap.cloudU) return;
+    WorldMap.cloudU.uCloudK.value = this.cloudK || 0.2;
+    WorldMap.cloudU.uCloudOff.value.set(time * 0.0085 * 1.3, time * 0.0085 * 0.55);   // ~1.4 units/s breeze
+    if (time - (this._cloudPatchT || -9) > 1 && (this._cloudPatches = (this._cloudPatches || 0) + 1) < 20) {
+      this._cloudPatchT = time; this.patchClouds();
+    }
   }
 
   sampleCurve(dist, laneOffset = 0) {
