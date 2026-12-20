@@ -410,9 +410,44 @@ class GameEngine {
     });
   }
 
+  // Hologram of the tower an empty pad will become: the real level-1 model with its own
+  // materials cloned as translucent, cyan-lit glass (keeps shading so the shape reads), no shadows,
+  // pulsing and growing with payment progress in the pad loop.
+  makePadHologram(pad) {
+    const def = TowerRegistry.get(pad.type);
+    if (!def || pad.type === 'castle_upgrade') return null;
+    const m = def.buildModel(1, this.lib);
+    if (!m) return null;
+    const cache = new Map(), mats = [];
+    const holo = src => {
+      if (cache.has(src)) return cache.get(src);
+      const c = src.clone();
+      c.transparent = true; c.opacity = 0.5; c.depthWrite = false;
+      if (c.emissive) { c.emissive.set('#22d3ee'); c.emissiveIntensity = 0.55; }
+      else if (c.color) c.color.lerp(new THREE.Color('#67e8f9'), 0.6);
+      cache.set(src, c); mats.push(c); return c;
+    };
+    m.traverse(o => {
+      if (o.isMesh) {
+        o.material = Array.isArray(o.material) ? o.material.map(holo) : holo(o.material);
+        o.castShadow = false; o.receiveShadow = false; o.raycast = () => {}; o.renderOrder = 2;
+      }
+      if (o.isLight) o.visible = false;
+    });
+    m.userData.baseScale = m.scale.clone();
+    m.userData.holoMats = mats;
+    m.position.z = -1.15;   // stand at the back of the pad so the price label in front stays readable
+    return m;
+  }
+
   rebuildPadMesh(pad) {
     if (pad.structMesh) { pad.group.remove(pad.structMesh); pad.structMesh = null; }
+    if (pad.holoMesh) { pad.group.remove(pad.holoMesh); pad.holoMesh.userData.holoMats.forEach(x => x.dispose()); pad.holoMesh = null; }
     pad.padPlane.visible = pad.level === 0;
+    if (pad.level === 0) {
+      pad.holoMesh = this.makePadHologram(pad);
+      if (pad.holoMesh) pad.group.add(pad.holoMesh);
+    }
     if (pad.level > 0) {
       const def = TowerRegistry.get(pad.type);
       pad.structMesh = def.buildModel(pad.level, this.lib);
@@ -823,7 +858,17 @@ class GameEngine {
 
     // --- 2. BUILD PADS (Walk on pad to auto-pay & build/upgrade!) ---
     this.payTickTimer -= dt;
+    this.holoT = (this.holoT || 0) + dt;
+    const holoA = 0.42 + 0.12 * Math.sin(this.holoT * 2.4);
     for (const pad of this.pads) {
+      if (pad.holoMesh) {
+        // ghost rises with payment progress so the player sees the tower "forming"
+        const cost = pad.costs[0] || 1;
+        const k = 0.35 + 0.65 * Math.min(1, pad.paid / cost);
+        pad.holoMesh.position.y = 0.15 + 0.12 * Math.sin(this.holoT * 1.7 + pad.x);
+        pad.holoMesh.userData.holoMats.forEach(x => { x.opacity = holoA + 0.25 * (k - 0.35); });
+        pad.holoMesh.scale.copy(pad.holoMesh.userData.baseScale).multiplyScalar(0.62 * (0.85 + 0.15 * k));
+      }
       pad.cooldown = Math.max(0, pad.cooldown - dt);
       pad.recoil = Math.max(0, pad.recoil - dt * 3);
 
