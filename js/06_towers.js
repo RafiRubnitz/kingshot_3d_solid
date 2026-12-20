@@ -1065,3 +1065,65 @@ function knWeapon(name, scale) {
     return body.g;
   };
 }
+
+// =========================================================================
+// Waving pennants (art direction step 2): every tower gets a tall pole with a red or blue pennant
+// that ripples in the wind. One shared material per colour; the wave runs in the vertex shader
+// (uniform time, phase from the tower's world position), so a full map costs no per-frame CPU.
+// Pole runs up through the tower so only its top shows; the pennant blows toward +x everywhere.
+// =========================================================================
+const PENNANT = (() => {
+  const uTime = { value: 0 };
+  const LEN = 2.8, H = 1.15;
+  const geo = new THREE.PlaneGeometry(LEN, H, 10, 2);
+  geo.translate(LEN / 2, -H / 2, 0);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {            // taper to a point: triangle pennant
+    const k = p.getX(i) / LEN;
+    p.setY(i, -H / 2 + (p.getY(i) + H / 2) * (1 - 0.88 * k));
+  }
+  geo.computeVertexNormals();
+  const mk = hex => {
+    const m = new THREE.MeshLambertMaterial({ color: hex, side: THREE.DoubleSide });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uTime = uTime;
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+        `vec3 transformed = vec3( position );
+         float kx = clamp(position.x / ${LEN.toFixed(2)}, 0.0, 1.0);
+         float ph = modelMatrix[3][0] * 0.37 + modelMatrix[3][2] * 0.23;
+         transformed.z += sin(kx * 6.0 - uTime * 6.5 + ph) * 0.24 * kx;
+         transformed.y += sin(kx * 4.0 - uTime * 4.3 + ph) * 0.07 * kx;`);
+    };
+    m.customProgramCacheKey = () => 'pennant';
+    return m;
+  };
+  const mats = { red: mk(0xc4473a), blue: mk(0x3d63b0) };
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x5a3e2b });
+  const knobMat = new THREE.MeshLambertMaterial({ color: 0xd9a24e, emissive: 0x3a2408 });
+  const knobGeo = new THREE.SphereGeometry(0.13, 8, 6);
+  function attach(group, colour, scale) {
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(group);
+    if (!isFinite(box.max.y)) return;
+    const w = Math.min(box.max.x - box.min.x, box.max.z - box.min.z);
+    const cx = (box.max.x + box.min.x) / 2, cz = (box.max.z + box.min.z) / 2;
+    const top = box.max.y + 1.0 * scale, bottom = Math.max(0.3, box.max.y * 0.35);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, top - bottom, 6), poleMat);
+    const px = cx + w * 0.28, pz = cz + w * 0.28;
+    pole.position.set(px, (top + bottom) / 2, pz); pole.castShadow = true;
+    const knob = new THREE.Mesh(knobGeo, knobMat); knob.position.set(px, top + 0.08, pz);
+    const flag = new THREE.Mesh(geo, mats[colour]);
+    flag.position.set(px + 0.05, top - 0.12, pz); flag.scale.setScalar(scale);
+    group.add(pole, knob, flag);
+  }
+  return { uTime, attach };
+})();
+['ballista', 'cannon', 'catapult', 'magic', 'mortar', 'frost', 'barracks'].forEach((id, i) => {
+  const def = TowerRegistry.get(id); if (!def) return;
+  const orig = def.buildModel;
+  def.buildModel = function (level, lib) {
+    const g = orig.call(this, level, lib);
+    try { PENNANT.attach(g, i % 2 ? 'blue' : 'red', 0.85 + 0.15 * level); } catch (e) { /* keep tower without flag */ }
+    return g;
+  };
+});
