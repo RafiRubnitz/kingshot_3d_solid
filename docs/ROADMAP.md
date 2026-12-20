@@ -63,3 +63,5 @@ What separates us from a commercial TD today:
 
 ## Later
 Tower specialisations at max level, more maps per theme, weather per map, hero skins, achievements, publishing (needs Rafi's yes per post/account).
+
+*Milestone 6 onboarding, first pass (2026-12-20 hourly run): `js/15_onboarding.js`, shown once per device. A gold arrow over the nearest empty pad + "walk the king there"; then the meteor button pulses until fired; then "guard the castle" + freeze tip. The keyboard help bar hides while it runs. `?onboard=1` forces it. Self-contained (patches GameEngine.prototype.update), no game numbers touched.*
