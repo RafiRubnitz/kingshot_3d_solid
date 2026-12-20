@@ -20,6 +20,79 @@ class TextureLibrary {
     return t;
   }
 
+  // Dirt road strip (art direction step 3b): canvas x = along the road (tiles), y = across (0..1,
+  // no tiling). Soft patches, two darker wheel ruts with a lighter packed crown between them,
+  // edges that darken and fray, pebbles with a lit top and a shadow, and faint hoof prints.
+  static makeRoadTex(baseHex) {
+    const W = 256, H = 128;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    const base = new THREE.Color(baseHex);
+    const shade = k => { const col = base.clone(); col.offsetHSL(0, k < 0 ? 0.03 : -0.02, k); return '#' + col.getHexString(); };
+    ctx.fillStyle = baseHex; ctx.fillRect(0, 0, W, H);
+    const wrapX = (x, r, fn) => { for (const ox of [-W, 0, W]) if (x + ox + r >= 0 && x + ox - r <= W) fn(x + ox); };
+    for (let i = 0; i < 34; i++) {   // soft light/dark patches
+      const x = Math.random() * W, y = Math.random() * H, r = 14 + Math.random() * 34;
+      const col = shade(Math.random() > 0.5 ? 0.07 : -0.08);
+      wrapX(x, r, px => {
+        const g = ctx.createRadialGradient(px, y, 0, px, y, r);
+        g.addColorStop(0, col); g.addColorStop(1, col + '00');
+        ctx.globalAlpha = 0.65; ctx.fillStyle = g; ctx.fillRect(px - r, y - r, r * 2, r * 2);
+      });
+    }
+    // across-road profile: ruts at 30% / 70%, lighter crown in the middle, dark frayed edges
+    const prof = ctx.createLinearGradient(0, 0, 0, H);
+    const dk = shade(-0.13), rut = shade(-0.1), lt = shade(0.06);
+    [[0, dk, 0.75], [0.1, dk, 0], [0.24, rut, 0], [0.3, rut, 0.55], [0.36, rut, 0], [0.5, lt, 0.4],
+     [0.64, rut, 0], [0.7, rut, 0.55], [0.76, rut, 0], [0.9, dk, 0], [1, dk, 0.75]].forEach(([o, col, a]) => {
+      const hx = Math.round(a * 255).toString(16).padStart(2, '0');
+      prof.addColorStop(o, col + hx);
+    });
+    ctx.globalAlpha = 1; ctx.fillStyle = prof; ctx.fillRect(0, 0, W, H);
+    // rut streaks: thin wavy darker lines along the ruts
+    ctx.lineWidth = 1.2;
+    for (const cy of [0.3, 0.7]) for (let k = 0; k < 7; k++) {
+      const y0 = H * cy + (Math.random() - 0.5) * 9, amp = 0.6 + Math.random() * 1.4, ph = Math.random() * 6.3;
+      ctx.strokeStyle = Math.random() > 0.35 ? shade(-0.17) : shade(0.08);
+      ctx.globalAlpha = 0.18 + Math.random() * 0.2;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 4) {
+        const y = y0 + Math.sin(x / W * Math.PI * 2 * 2 + ph) * amp;   // 2 full waves per tile -> seamless
+        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // frayed grass-brown edges: little bites in from both sides
+    for (let i = 0; i < 70; i++) {
+      const x = Math.random() * W, top = Math.random() > 0.5, d = 3 + Math.random() * 9, r = 2 + Math.random() * 5;
+      ctx.globalAlpha = 0.35 + Math.random() * 0.3; ctx.fillStyle = shade(-0.18);
+      wrapX(x, r, px => { ctx.beginPath(); ctx.ellipse(px, top ? d * 0.5 : H - d * 0.5, r * 1.6, d * 0.5, 0, 0, Math.PI * 2); ctx.fill(); });
+    }
+    // hoof prints / small dents along the crown
+    for (let i = 0; i < 26; i++) {
+      const x = Math.random() * W, y = H * (0.42 + Math.random() * 0.16);
+      ctx.globalAlpha = 0.2; ctx.fillStyle = shade(-0.12);
+      wrapX(x, 3, px => { ctx.beginPath(); ctx.ellipse(px, y, 2.6, 1.8, 0, 0, Math.PI * 2); ctx.fill(); });
+    }
+    // pebbles: shadow, body, lit top-left
+    for (let i = 0; i < 150; i++) {
+      const x = Math.random() * W, y = 6 + Math.random() * (H - 12), r = 0.7 + Math.random() * 1.9;
+      wrapX(x, r + 2, px => {
+        ctx.globalAlpha = 0.35; ctx.fillStyle = shade(-0.22);
+        ctx.beginPath(); ctx.arc(px + r * 0.45, y + r * 0.45, r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.85; ctx.fillStyle = Math.random() > 0.5 ? shade(0.1) : shade(-0.02);
+        ctx.beginPath(); ctx.arc(px, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.5; ctx.fillStyle = shade(0.22);
+        ctx.beginPath(); ctx.arc(px - r * 0.3, y - r * 0.3, r * 0.45, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+    t.anisotropy = 4;
+    return t;
+  }
+
   // Richer tileable ground: soft light/dark patches plus short grass blades
   // (blades only for green-ish bases). Same colors API as makeNoiseTex.
   static makeGroundTex(baseHex, repeat = 6, grass) {

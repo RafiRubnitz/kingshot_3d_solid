@@ -471,8 +471,9 @@ class WorldMap {
     return { x: nx, z: nz };
   }
 
-  createRoadRibbon(width, yBias, colorHex, mapTex = null) {
+  createRoadRibbon(width, yBias, colorHex, mapTex = null, tileLen = 0) {
     const segs = 120;
+    const uLen = tileLen ? this.curve.getLength() / tileLen : 14;   // tileLen: world units per texture tile
     const pos = [];
     const uvs = [];
     const idx = [];
@@ -486,7 +487,7 @@ class WorldMap {
       const oz = (nz / nl) * (width * 0.5);
       pos.push(p.x - ox, p.y + yBias, p.z - oz);
       pos.push(p.x + ox, p.y + yBias, p.z + oz);
-      uvs.push(u * 14, 0, u * 14, 1);
+      uvs.push(u * uLen, 0, u * uLen, 1);
       if (i < segs) {
         const b = i * 2;
         idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
@@ -640,13 +641,17 @@ class WorldMap {
     this.group.add(rampMesh);
 
     // Winding road ribbon
+    // Road strip texture with wheel ruts, frayed edges and pebbles, ~1 tile per 9 units of road
+    const stripTex = TextureLibrary.makeRoadTex(useCustomTheme && theme.roadColor ? theme.roadColor : '#977849');
     if (useCustomTheme && theme.roadColor) {
-      this.group.add(this.createRoadRibbon(9.4, -0.02, '#475569'));
-      this.group.add(this.createRoadRibbon(7.6, 0.04, '#ffffff', roadTex));
+      // shoulder: the road color darkened (was slate gray, read as a curb on warm maps)
+      const shoulder = new THREE.Color(theme.roadColor); shoulder.offsetHSL(0, 0.02, -0.14);
+      this.group.add(this.createRoadRibbon(9.4, -0.02, '#' + shoulder.getHexString()));
+      this.group.add(this.createRoadRibbon(7.6, 0.04, '#ffffff', stripTex, 9));
     } else {
       // dusty ochre road (golden-hour palette ~#937939..#977444 after light)
       this.group.add(this.createRoadRibbon(9.4, -0.02, '#6b5430'));
-      this.group.add(this.createRoadRibbon(7.6, 0.04, '#a8875a', roadTex));
+      this.group.add(this.createRoadRibbon(7.6, 0.04, '#ffffff', stripTex, 9));
     }
 
     // Enemy Siege Camp Portal at spawn start
