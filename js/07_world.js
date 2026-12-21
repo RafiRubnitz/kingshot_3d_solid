@@ -337,7 +337,11 @@ class WorldMap {
         rim.push({ x, y: p.y + h * 0.5, z, ry: (alongX ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.12, sx: 0.5 + rnd() * 0.08, sy: h, sz: 0.32 });
       }
     }
-    place(new THREE.BoxGeometry(2, 1, 2), flat(), rim, true, new THREE.Color('#9aa3ad'));
+    // Fort wall (art direction step 2: warm stone battlements + corner turrets); ?wall=0 = old low stone border.
+    // Same gaps as the old border (road, pads, castle); own rng so every other prop keeps its place.
+    if (/[?&]wall=0/.test(location.search)) place(new THREE.BoxGeometry(2, 1, 2), flat(), rim, true, new THREE.Color('#9aa3ad'));
+    else this.buildFortWall(p, (x, z) => !(nearRoad(x, z, 5.2) || nearPad(x, z, 2.6) || Math.hypot(x - c.x, z - c.z) < 7),
+      (x, z) => !(nearRoad(x, z, 5.6) || nearPad(x, z, 3.4) || Math.hypot(x - c.x, z - c.z) < 8));
 
     // Road-edge stones: a loose border on both sides of the path
     const edge = [];
@@ -408,6 +412,88 @@ class WorldMap {
   }
 
   // ---- Castle courtyard: cobbled paths castle→pads, torches, banners, supply piles (visual only) ----
+  // Battlement wall along the plateau edge: stone blocks with a cap and merlons, pillars at the ends of each run,
+  // round turrets with conical red/teal roofs on free corners. Visual only (raycast off, no obstacles).
+  buildFortWall(p, ok, okCorner) {
+    const rnd = WorldMap.rng(this.seed ^ 0x2f6a1c37);
+    const theme = WorldLayout.theme, g = WorldMap.goldenK(theme);
+    const stone = new THREE.Color('#9aa3ad').lerp(new THREE.Color('#b39478'), g);
+    const capC = stone.clone().multiplyScalar(0.78), pillarC = stone.clone().multiplyScalar(0.92);
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, flatShading: true });
+    const dummy = new THREE.Object3D(), col = new THREE.Color();
+    const inst = (geo, list, tint, shadow) => {
+      if (!list.length) return;
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((it, k) => {
+        dummy.position.set(it.x, it.y, it.z); dummy.rotation.set(0, it.ry, 0); dummy.scale.set(it.sx, it.sy, it.sz);
+        dummy.updateMatrix(); im.setMatrixAt(k, dummy.matrix);
+        col.copy(tint).multiplyScalar(0.86 + rnd() * 0.24); im.setColorAt(k, col);
+      });
+      im.castShadow = shadow; im.receiveShadow = true; im.raycast = () => {};
+      this.group.add(im);
+    };
+    const STEP = 1.15, IN = 0.32, H = 0.82, T = 0.44, Y = p.y;
+    const blocks = [], caps = [], merlons = [], pillars = [], tops = [];
+    const pillar = (x, z, ry) => {
+      pillars.push({ x, y: Y + 0.72, z, ry, sx: 0.74, sy: 1.44, sz: 0.74 });
+      tops.push({ x, y: Y + 1.44 + 0.2, z, ry: ry + Math.PI / 4, sx: 0.6, sy: 0.4, sz: 0.6 });
+    };
+    for (const side of [0, 1, 2, 3]) {
+      const alongX = side < 2, ry = alongX ? 0 : Math.PI / 2;
+      const a0 = alongX ? p.minX : p.minZ, a1 = alongX ? p.maxX : p.maxZ;
+      const at = a => alongX ? { x: a, z: side === 0 ? p.minZ + IN : p.maxZ - IN } : { x: side === 2 ? p.minX + IN : p.maxX - IN, z: a };
+      let run = [];
+      const flush = () => {
+        if (run.length >= 2) {
+          for (const a of run) {
+            const q = at(a);
+            blocks.push({ x: q.x, y: Y + H / 2, z: q.z, ry, sx: STEP + 0.02, sy: H, sz: T });
+            caps.push({ x: q.x, y: Y + H + 0.05, z: q.z, ry, sx: STEP + 0.02, sy: 0.1, sz: T + 0.12 });
+            merlons.push({ x: q.x, y: Y + H + 0.1 + 0.18, z: q.z, ry, sx: 0.52, sy: 0.36, sz: T });
+          }
+          const s = at(run[0] - STEP / 2), e = at(run[run.length - 1] + STEP / 2);
+          pillar(s.x, s.z, ry); pillar(e.x, e.z, ry);
+        }
+        run = [];
+      };
+      for (let a = a0 + 0.6; a <= a1 - 0.6; a += STEP) {
+        const q = at(a);
+        if (ok(q.x, q.z)) run.push(a); else flush();
+      }
+      flush();
+    }
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    inst(box, blocks, stone, true); inst(box, caps, capC, false); inst(box, merlons, stone, true);
+    inst(box, pillars, pillarC, true); inst(new THREE.ConeGeometry(1, 1, 4), tops, capC, false);
+
+    // Corner turrets
+    const roofs = ['#c57560', '#3f8f97'];
+    let k = 0;
+    for (const [x, z] of [[p.minX, p.minZ], [p.maxX, p.minZ], [p.minX, p.maxZ], [p.maxX, p.maxZ]]) {
+      const cx = x + (x === p.minX ? 0.7 : -0.7), cz = z + (z === p.minZ ? 0.7 : -0.7);
+      if (!okCorner(cx, cz)) { k++; continue; }
+      const t = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.08, 2.3, 8), new THREE.MeshStandardMaterial({ color: pillarC, roughness: 0.92, flatShading: true }));
+      body.position.y = 1.15;
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.14, 0.14, 8), new THREE.MeshStandardMaterial({ color: capC, roughness: 0.92, flatShading: true }));
+      ring.position.y = 2.36;
+      t.add(body, ring);
+      for (let i = 0; i < 8; i++) {
+        const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: stone, roughness: 0.92, flatShading: true }));
+        const an = (i + 0.5) / 8 * Math.PI * 2;
+        m.position.set(Math.cos(an) * 0.98, 2.6, Math.sin(an) * 0.98); m.rotation.y = -an; m.scale.set(0.3, 0.36, 0.4);
+        t.add(m);
+      }
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.5, 8), new THREE.MeshStandardMaterial({ color: new THREE.Color(roofs[k % 2]).lerp(new THREE.Color('#8a6a5a'), 0.15 * (1 - g)), roughness: 0.8, flatShading: true }));
+      roof.position.y = 3.15;
+      t.add(roof);
+      t.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.raycast = () => {}; } });
+      t.position.set(cx, Y, cz);
+      this.group.add(t);
+      k++;
+    }
+  }
+
   // Fills the empty plateau so the screen centre reads as a lived-in fort. Nothing here blocks the king,
   // pads or meteor aiming (raycast off). KayKit props are CC0 and already in assets/models.
   buildCourtyard() {
