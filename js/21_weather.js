@@ -1,0 +1,123 @@
+// Weather per map (Roadmap "Later: weather per map"): a light particle layer around what the camera looks at.
+// Snow on frost, blowing sand on desert, rising embers on lava, pollen on green maps, sparkles in the crystal
+// canyon, drizzle in the harbor, tumbling leaves in the autumn highlands, ash on the shadow citadel.
+// Visual only: patches GameEngine.update after load, never touches game numbers. ?q=low halves the counts.
+(function () {
+  if (typeof GameEngine === 'undefined' || typeof THREE === 'undefined') return;
+
+  const W = 84, H = 30; // box around the camera target, wraps so the view is always filled
+  const KINDS = {
+    snow:    { n: 900, color: '#ffffff', size: 0.85, fall: 2.2, sway: 0.9, wind: 0.6, op: 0.9 },
+    sand:    { n: 650, color: '#e8c98f', size: 0.32, fall: 0.6, sway: 0.4, wind: 9.0, op: 0.55, low: true },
+    embers:  { n: 260, color: '#ff8a2a', size: 0.5, fall: -2.4, sway: 1.2, wind: 0.4, op: 1.0, add: true, flicker: true },
+    pollen:  { n: 220, color: '#fff3b8', size: 0.34, fall: 0.25, sway: 1.1, wind: 0.8, op: 0.75, add: true, low: true },
+    sparkle: { n: 240, color: '#9ff4ff', size: 0.42, fall: -0.3, sway: 0.6, wind: 0.2, op: 1.0, add: true, flicker: true },
+    ash:     { n: 420, color: '#7d7488', size: 0.42, fall: 1.1, sway: 1.0, wind: 1.0, op: 0.7 },
+    rain:    { n: 1000, color: '#c9d6e3', fall: 26, wind: 3.5, op: 0.5, lines: true },
+    leaves:  { n: 220, low: true, colors: ['#c8541f', '#e08a2a', '#a3361c', '#d9a13a'], fall: 1.6, sway: 1.6, wind: 1.8, leaf: true }
+  };
+  const BY_MAP = {
+    classic_kingdom: 'pollen', map_01_frost_peaks: 'snow', map_02_desert_dunes: 'sand', map_03_volcano_ridge: 'embers',
+    map_04_emerald_valley: 'pollen', map_05_crystal_canyon: 'sparkle', map_06_iron_harbor: 'rain',
+    map_07_autumn_highlands: 'leaves', map_08_twin_bridges: 'pollen', map_09_shadow_citadel: 'ash'
+  };
+
+  let dotTex = null;
+  function dot() {
+    if (dotTex) return dotTex;
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    return (dotTex = new THREE.CanvasTexture(c));
+  }
+
+  class Weather {
+    constructor(sceneMgr, kind) {
+      this.sm = sceneMgr; this.k = KINDS[kind]; this.kind = kind; this.t = 0;
+      const low = sceneMgr.quality === 'low';
+      const n = this.n = Math.round(this.k.n * (low ? 0.5 : 1));
+      this.p = new Float32Array(n * 3); this.ph = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        this.p[i * 3] = Math.random() * W; this.p[i * 3 + 1] = Math.random() * H; this.p[i * 3 + 2] = Math.random() * W;
+        this.ph[i] = Math.random() * 6.28;
+      }
+      const k = this.k;
+      if (k.leaf) {
+        const geo = new THREE.PlaneGeometry(0.42, 0.26);
+        const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: true });
+        this.obj = new THREE.InstancedMesh(geo, mat, n);
+        const col = new THREE.Color();
+        for (let i = 0; i < n; i++) { col.set(k.colors[i % k.colors.length]).convertSRGBToLinear(); this.obj.setColorAt(i, col); }
+        this.obj.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.m = new THREE.Object3D();
+      } else if (k.lines) {
+        this.geo = new THREE.BufferGeometry();
+        this.lp = new Float32Array(n * 6);
+        this.geo.setAttribute('position', new THREE.BufferAttribute(this.lp, 3));
+        this.obj = new THREE.LineSegments(this.geo, new THREE.LineBasicMaterial({ color: k.color, transparent: true, opacity: k.op, depthWrite: false }));
+      } else {
+        this.geo = new THREE.BufferGeometry();
+        this.wp = new Float32Array(n * 3);
+        this.geo.setAttribute('position', new THREE.BufferAttribute(this.wp, 3));
+        this.mat = new THREE.PointsMaterial({ color: k.color, size: k.size, map: dot(), transparent: true, opacity: k.op, depthWrite: false,
+          blending: k.add ? THREE.AdditiveBlending : THREE.NormalBlending, sizeAttenuation: true, fog: !k.add });
+        this.obj = new THREE.Points(this.geo, this.mat);
+      }
+      this.obj.frustumCulled = false; this.obj.renderOrder = 5; this.obj.name = 'weather_' + kind;
+      sceneMgr.scene.add(this.obj);
+    }
+    dispose() {
+      this.sm.scene.remove(this.obj);
+      if (this.obj.geometry) this.obj.geometry.dispose();
+      if (this.obj.material) this.obj.material.dispose();
+    }
+    update(dt) {
+      const k = this.k, p = this.p, n = this.n, look = this.sm.camLook || { x: 0, y: 0, z: 0 };
+      this.t += dt; const t = this.t;
+      const ox = look.x - W / 2, oz = look.z - W / 2, oy = (k.low ? -2 : -1) + (look.y || 0);
+      const h = k.low ? H * 0.45 : H * 0.8;
+      for (let i = 0; i < n; i++) {
+        const j = i * 3, ph = this.ph[i];
+        p[j] += (k.wind + Math.sin(t * 0.7 + ph) * (k.sway || 0)) * dt;
+        p[j + 1] -= k.fall * (0.75 + 0.5 * ((i * 7919) % 100) / 100) * dt;
+        p[j + 2] += Math.cos(t * 0.6 + ph * 1.3) * (k.sway || 0) * 0.6 * dt;
+        if (p[j + 1] < 0) p[j + 1] += h; else if (p[j + 1] > h) p[j + 1] -= h;
+        // wrap x/z relative to the moving camera target
+        const wx = ((p[j] + W * 1000 - ox) % W), wz = ((p[j + 2] + W * 1000 - oz) % W);
+        const x = ox + wx, y = oy + p[j + 1], z = oz + wz;
+        if (k.leaf) {
+          this.m.position.set(x, y, z);
+          this.m.rotation.set(t * 2.1 + ph, t * 1.3 + ph * 2, t * 1.7 + ph);
+          this.m.updateMatrix(); this.obj.setMatrixAt(i, this.m.matrix);
+        } else if (k.lines) {
+          const lp = this.lp, q = i * 6, len = 1.5;
+          lp[q] = x; lp[q + 1] = y; lp[q + 2] = z;
+          lp[q + 3] = x - k.wind / k.fall * len; lp[q + 4] = y + len; lp[q + 5] = z;
+        } else {
+          this.wp[j] = x; this.wp[j + 1] = y; this.wp[j + 2] = z;
+        }
+      }
+      if (k.leaf) this.obj.instanceMatrix.needsUpdate = true;
+      else this.obj.geometry.attributes.position.needsUpdate = true;
+      if (k.flicker && this.mat) this.mat.opacity = k.op * (0.75 + 0.25 * Math.sin(t * 9));
+    }
+  }
+
+  const params = new URLSearchParams(location.search);
+  const off = params.get('weather') === '0';
+  const orig = GameEngine.prototype.update;
+  GameEngine.prototype.update = function (dt) {
+    orig.call(this, dt);
+    if (off || !this.sceneMgr) return;
+    const mapId = (typeof WorldLayout !== 'undefined' && WorldLayout.activeMapId) || 'classic_kingdom';
+    const kind = params.get('weather') || BY_MAP[mapId] || 'pollen';
+    if (!this._weather || this._weather.kind !== kind || this._weatherMap !== mapId) {
+      if (this._weather) this._weather.dispose();
+      this._weather = KINDS[kind] ? new Weather(this.sceneMgr, kind) : null;
+      this._weatherMap = mapId;
+    }
+    if (this._weather) this._weather.update(dt);
+  };
+  window.KingshotWeather = { KINDS, BY_MAP };
+})();
