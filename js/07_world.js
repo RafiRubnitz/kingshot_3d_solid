@@ -511,6 +511,7 @@ class WorldMap {
 
     yard.traverse(o => { o.raycast = () => {}; });   // GLB parts are covered by noRay when they arrive
     this.courtyard = yard;
+    this.yardFree = free; this.yardY = Y;   // used by js/35_yard_detail.js
   }
 
   // Torch flicker (called from the engine loop; cheap: two instanced meshes)
