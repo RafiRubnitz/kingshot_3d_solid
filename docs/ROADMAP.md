@@ -49,6 +49,7 @@ What separates us from a commercial TD today:
 ## Milestone 5 — Enemy depth (M)
 *2026-12-20 (step 1): boss war stomp — every 10 s the boss winds up 1.1 s (red ring), then towers within 14 units are stunned 1.6 s (wobble + 💫). Freezing the boss pauses it: the player's answer is the king's freeze. Tuning in GameConfig.BOSS_STOMP; kept mild so today's balance didn't move (active WIN castle 250). Next: shield block, mage raise.*
 - Use the KayKit clips already in the packs: mage raises fallen skeletons (Spawn_Ground clip), shield warrior blocks frontal arrows (Block clip), runner dodges, boss cheers and stomps (stun towers briefly), armoured/flying variants.
+- *2026-12-21: runners dodge (js/22_runner_dodge.js, RUNNER_DODGE): a runner sidesteps one tower bolt (ballista, magic) every 4.5 s, never the king's crossbow, never while slowed or frozen; splash always lands. Banner explains it the first time. Answer to rush waves = frost/splash/freeze. Rush maps recalibrated with the strong bot: twin bridges 2.71→1.87, emerald valley 2.03→1.53, desert unchanged 2.37.*
 - Wave designs with a theme and a telegraph (banner + sound) before special waves. Recalibrate per map after (BALANCE.md).
 - *Bar:* each enemy type asks for a different answer from the player.
 

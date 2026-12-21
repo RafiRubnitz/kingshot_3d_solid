@@ -813,7 +813,7 @@ MapRegistry.register('map_04_emerald_valley', {
   "name": "עמק הברקת",
   "description": "יער עתיק וירוק עם דרך ארוכה ומפותלת המאפשרת שליטה היקפית.",
   "difficulty": "קל",
-  "hpMult": 2.03,
+  "hpMult": 1.53,
   "theme": {
     "valleyColor": "#3e7045",
     "plateauColor": "#538c5a",
@@ -1709,7 +1709,7 @@ MapRegistry.register('map_08_twin_bridges', {
   "name": "הגשרים התאומים",
   "description": "מעבר מעל נהר כפול עם פיצול דרמטי במרכז העמק.",
   "difficulty": "קשה",
-  "hpMult": 2.71,
+  "hpMult": 1.87,
   "theme": {
     "valleyColor": "#3e6b73",
     "plateauColor": "#598991",
