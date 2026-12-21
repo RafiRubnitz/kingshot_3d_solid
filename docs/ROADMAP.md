@@ -66,6 +66,7 @@ What separates us from a commercial TD today:
 - *2026-12-21 hourly: power preview (js/32_power_preview.js): standing at a tower pad shows a card under the range ring with damage per second (splash/chain targets counted) and metres of road covered, current → next level, plus the special (splash size, chain count, slow time). Helps a good player pick the best value pad. UI only, `?power=0` off.*
 - Range ring + DPS preview when standing on a pad; upgrade tier pips; floating damage numbers (optional toggle); clearer meteor/freeze cooldowns.
 - First-day onboarding in 3 short prompts instead of the help bar. Hebrew-first typography, consistent icon set.
+- *2026-12-21: build moment (js/34_build_rise.js): a bought tower rises out of a dust cloud with a squash-and-stretch bounce, a gold light column and thrown stone/plank chips; an upgrade pops the tower and spirals gold sparks up it. Visual only, `?buildfx=0` off.*
 - *Bar:* a new player wins day 1 without reading anything.
 
 ## Milestone 7 — Performance and phones (S–M)
