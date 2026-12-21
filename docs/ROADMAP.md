@@ -42,7 +42,7 @@ What separates us from a commercial TD today:
 - *Bar:* at any moment in a wave, most enemies are on screen and the screen centre is never empty floor.
 
 ## Milestone 4 — Daily loop and progression (M)
-*2026-12-20 (step 1): end screen shows 0–3 stars from castle HP (80%+ = 3, 40%+ = 2, win = 1), today's best and a win streak kept in localStorage (`kingshot_daily_v1`, js/14_daily_result.js), and a share button (phone share sheet, else copy) with Wordle-style text. Not in endless mode. Left: time, share image, a hint on the battle HUD of today's best.*
+*2026-12-20 (step 1): end screen shows 0–3 stars from castle HP (80%+ = 3, 40%+ = 2, win = 1), today's best and a win streak kept in localStorage (`kingshot_daily_v1`, js/14_daily_result.js), and a share button (phone share sheet, else copy) with Wordle-style text. Not in endless mode. Left: share image.* *2026-12-21 13:30 hourly: js/29_best_hint.js — a 🎯 pill under the map badge shows today's best (stars + castle %, or the wave you fell on, plus fastest win time); green while this run can still beat it, red once the castle is below the best %. End screen and share text add the run time (only 'playing' time). Local only, `?besthint=0` off.*
 - End-of-day result: stars (castle HP), time, gold left; streak; Wordle-style share text/image; best score per day stored locally.
 - Optional (later, needs Rafi): daily leaderboard via the existing Supabase project.
 - *Bar:* a player who wins today knows their score and has a reason to return tomorrow.
