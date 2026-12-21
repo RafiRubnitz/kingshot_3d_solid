@@ -69,7 +69,7 @@ MapRegistry.register('classic_kingdom', {
   name: 'הממלכה הקלאסית',
   description: 'מפת הבסיס הקלאסית — עמק ירוק, רמת טירה מרכזית וכביש מתפתל.',
   difficulty: 'רגיל',
-  hpMult: 3.38,
+  hpMult: 3.22,
   theme: {
     valleyColor: '#1f8641',
     plateauColor: '#26a84f',
@@ -1259,7 +1259,7 @@ MapRegistry.register('map_06_iron_harbor', {
   "name": "נמל הברזל",
   "description": "מזח אבן תעשייתי עם קו ירי ישר ומהיר במיוחד בחזית הדרומית.",
   "difficulty": "קשה",
-  "hpMult": 3.89,
+  "hpMult": 3.22,
   "theme": {
     "valleyColor": "#455a64",
     "plateauColor": "#607d8b",
@@ -1474,7 +1474,7 @@ MapRegistry.register('map_07_autumn_highlands', {
   "name": "רמות השלכת",
   "description": "גבעות זהב וארגמן עם מסלול ארוך המקיף את המבצר משלושה כיוונים.",
   "difficulty": "קל",
-  "hpMult": 3.22,
+  "hpMult": 3.55,
   "theme": {
     "valleyColor": "#a66335",
     "plateauColor": "#bf7a41",
@@ -1936,7 +1936,7 @@ MapRegistry.register('map_09_shadow_citadel', {
   "name": "מצודת הצללים",
   "description": "שדה קרב אפי ולילי עם רצף גלים מהיר — אתגר הקצה של Kingshot 3D.",
   "difficulty": "אפי",
-  "hpMult": 3.89,
+  "hpMult": 2.37,
   "theme": {
     "valleyColor": "#1e1b2e",
     "plateauColor": "#2d2847",
