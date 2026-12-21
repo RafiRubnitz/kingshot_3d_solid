@@ -69,6 +69,7 @@ What separates us from a commercial TD today:
 ## Milestone 7 — Performance and phones (S–M)
 *2026-12-21: auto quality ladder (js/27_perf.js): measures real wall-clock fps (09's check used capped dt, so very slow phones never stepped down) and steps bloom → post pass → pixel ratio 1.5 → 1 + 1024 shadows → no shadows after two slow 4 s windows; remembers the step per device (`?q=auto` resets, `?perf=N` forces, `?fps=1` meter). Left: measure on a real mid phone.*
 - Measure fps on a mid phone profile; instancing or shared skeleton updates for crowds, LOD (skip animation far away), texture atlas sizes, `?q=low` defaults on weak GPUs.
+- *2026-12-21 hourly: animation LOD (js/31_anim_lod.js): an enemy off screen updates its AnimationMixer ~5x/s with the summed time instead of every frame (pose catches up exactly when it walks into view); on screen, the king and frozen enemies untouched. Test: 40 enemies on twin bridges, 28 off screen, mixer time per frame 1.24 -> 0.64 ms. `?animlod=0` off. Visual only.*
 - *Bar:* 50+ fps on a mid-range phone in the heaviest wave.
 
 ## Later
