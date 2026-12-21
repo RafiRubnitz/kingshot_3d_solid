@@ -66,6 +66,7 @@ What separates us from a commercial TD today:
 - *Bar:* a new player wins day 1 without reading anything.
 
 ## Milestone 7 — Performance and phones (S–M)
+*2026-12-21: auto quality ladder (js/27_perf.js): measures real wall-clock fps (09's check used capped dt, so very slow phones never stepped down) and steps bloom → post pass → pixel ratio 1.5 → 1 + 1024 shadows → no shadows after two slow 4 s windows; remembers the step per device (`?q=auto` resets, `?perf=N` forces, `?fps=1` meter). Left: measure on a real mid phone.*
 - Measure fps on a mid phone profile; instancing or shared skeleton updates for crowds, LOD (skip animation far away), texture atlas sizes, `?q=low` defaults on weak GPUs.
 - *Bar:* 50+ fps on a mid-range phone in the heaviest wave.
 
