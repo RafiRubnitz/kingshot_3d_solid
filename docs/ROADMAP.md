@@ -36,6 +36,7 @@ What separates us from a commercial TD today:
 *Rule (Rafi, 2026-12-20): the camera follows only the king, never enemies. The look-ahead from 2026-12-20 was removed.*
 *2026-12-20 (step 2, unpushed hourly work): plateau dressed as a courtyard — WorldMap.buildCourtyard in js/07_world.js: cobbled paths from a central square to every plateau pad and the ramp, flickering torch pairs at path ends (instanced, updateCourtyard from the engine loop), KayKit crate/barrel/sack piles in free spots, blue KayKit banners on the back and right walls. Visual only (raycast off, no obstacles), check_today unchanged. Next: shrink the plateau so the road runs close.*
 *2026-12-20 (hourly): boss arrival moment instead of a camera move: purple screen edges + lavender haze for ~3 s, deep boom, shake, banner "💀 הבוס הגיע!", and a red skull arrow at the screen edge pointing to the nearest boss while it is off screen. js/16_boss_arrival.js, visual only.*
+*2026-12-21: wave-clear moment (js/23_wave_clear.js): fireworks around the king, short fanfare, then a grade banner ("perfect wave" when the castle took no damage, else HP lost). Visual only; ?fireworks=0 turns the rockets off.*
 - Camera that frames the road and the fight (follow the king with look-ahead toward the nearest enemies), smooth zoom by wave, short camera moments for boss arrival and wave clear.
 - Rework the plateau: smaller, dressed (flags, stalls, torches), road passes close so towers sit next to the action.
 - *Bar:* at any moment in a wave, most enemies are on screen and the screen centre is never empty floor.
