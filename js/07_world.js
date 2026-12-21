@@ -596,6 +596,58 @@ class WorldMap {
     return { green: 1, dry: 0.6, muted: 0.4, snow: 0.22, dark: 0.12 }[WorldMap.themeKind(theme)];
   }
 
+  // Instanced KayKit trees: two shapes, recoloured in the shader so the leaves take the map's foliage
+  // gradient (olive on green maps, frosted on snow, rust on autumn...), trunks keep the atlas brown.
+  buildKKTrees(list, fallback) {
+    const names = ['kk_tree_A', 'kk_tree_B', 'kk_castle_blue'];
+    const entries = names.map(n => ModelLibrary.load(n));
+    const tryBuild = () => {
+      if (entries.some(e => !e.scene && !e.failed)) return;
+      if (entries.some(e => e.failed)) { list.forEach(t => fallback(t.x, t.z, t.s)); return; }
+      let atlas = null;
+      entries[2].scene.traverse(o => { if (!atlas && o.isMesh && o.material && o.material.map) atlas = o.material.map; });
+      const f = this.foliage;
+      const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.92, metalness: 0 });
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.uLeafDeep = { value: f.deep.clone() };
+        sh.uniforms.uLeafTop = { value: f.top.clone() };
+        sh.uniforms.uLeafMid = { value: f.mid.clone() };
+        sh.fragmentShader = 'uniform vec3 uLeafDeep;\nuniform vec3 uLeafMid;\nuniform vec3 uLeafTop;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          { vec3 c = diffuseColor.rgb;
+            float leafy = smoothstep(0.03, 0.12, c.g - max(c.r, c.b));
+            float l = clamp((dot(c, vec3(0.3, 0.59, 0.11)) - 0.15) / 0.45, 0.0, 1.0);
+            vec3 leaf = mix(uLeafDeep, uLeafMid, l) + (uLeafTop - uLeafMid) * smoothstep(0.75, 1.0, l) * 0.5;
+            diffuseColor.rgb = mix(c, leaf, leafy); }`);
+      };
+      mat.customProgramCacheKey = () => 'kktree';
+      const geos = entries.slice(0, 2).map(e => {
+        let g = null; e.scene.updateMatrixWorld(true);
+        e.scene.traverse(o => { if (!g && o.isMesh) g = o.geometry.clone().applyMatrix4(o.matrixWorld); });
+        return g;
+      });
+      const groups = [[], []];
+      list.forEach((t, i) => groups[(i * 7 + Math.floor(t.x * 3)) & 1].push(t));
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), sc = new THREE.Vector3(), pos = new THREE.Vector3();
+      groups.forEach((g, k) => {
+        if (!g.length || !geos[k]) return;
+        const im = new THREE.InstancedMesh(geos[k], mat, g.length);
+        g.forEach((t, i) => {
+          const s = t.s * (k ? 4.0 : 4.4) * (0.9 + Math.random() * 0.25);
+          sc.set(s * (0.92 + Math.random() * 0.16), s * (0.9 + Math.random() * 0.25), s * (0.92 + Math.random() * 0.16));
+          q.setFromAxisAngle(up, Math.random() * Math.PI * 2);
+          pos.set(t.x, this.getHeightAt(t.x, t.z) - 0.05, t.z);
+          im.setMatrixAt(i, m4.compose(pos, q, sc));
+        });
+        im.castShadow = true; im.receiveShadow = true;
+        im.raycast = () => {};
+        this.group.add(im);
+      });
+      if (WorldMap.patchCloudMat) WorldMap.patchCloudMat(mat);
+    };
+    entries.forEach(e => { if (!e.scene && !e.failed) e.waiters.push(tryBuild); });
+    tryBuild();
+  }
+
   themeFoliage() {
     const theme = WorldLayout.theme;
     const orig = { deep: '#2d6a1e', mid: '#4c9a2a', top: '#74c425' };
@@ -758,8 +810,15 @@ class WorldMap {
     };
 
     // Perimeter deciduous forest across the 3x world
+    // KayKit low-poly trees (same atlas as the castle/towers) unless ?trees=code; the code tree is the fallback.
+    const kkTrees = [];
+    const useKK = !/[?&]trees=code/.test(location.search);
     const addTree = (x, z, s = 1) => {
       if (!isClearForTree(x, z)) return;
+      if (useKK) { kkTrees.push({ x, z, s }); return; }
+      addCodeTree(x, z, s);
+    };
+    const addCodeTree = (x, z, s = 1) => {
       const y = this.getHeightAt(x, z);
       const t = new THREE.Group();
       t.position.set(x, y, z);
@@ -850,6 +909,8 @@ class WorldMap {
         addTree(cx0 + (Math.random() - 0.5) * 8, cz0 + (Math.random() - 0.5) * 8, 0.8 + Math.random() * 0.45);
       }
     }
+
+    if (kkTrees.length) this.buildKKTrees(kkTrees, addCodeTree);
 
     // World border wooden fence posts so 3x boundary is visually readable
     const borderMat = new THREE.MeshStandardMaterial({ color: '#6b4423', roughness: 0.9 });

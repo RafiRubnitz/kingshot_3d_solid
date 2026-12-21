@@ -15,6 +15,7 @@ for (const c of ['blue', 'red', 'yellow']) {
   jobs.push([`${B}/decoration/props/flag_${c}.gltf`, `kk_flag_${c}.glb`]);
 }
 jobs.push([`${B}/buildings/blue/building_castle_blue.gltf`, 'kk_castle_blue.glb']);
+for (const [t, o] of [['tree_single_A', 'kk_tree_A'], ['tree_single_B', 'kk_tree_B']]) jobs.push([`${B}/decoration/nature/${t}.gltf`, `${o}.glb`]);
 for (const p of ['crate_long_A', 'crate_A_big', 'barrel', 'sack']) jobs.push([`${B}/decoration/props/${p}.gltf`, `kk_prop_${p}.glb`]);
 if (kenneyDir) {
   for (const w of ['ballista', 'cannon']) jobs.push([path.relative(root, path.join(kenneyDir, `weapon-${w}.glb`)), `kn_weapon_${w}.glb`]);
@@ -25,7 +26,9 @@ for (const [src, out] of jobs) {
   const p = path.join(root, src);
   if (!fs.existsSync(p)) { console.log('missing', src); continue; }
   const doc = await io.read(p);
-  await doc.transform(dedup(), prune(), unpartition());
+  // trees ship without the atlas texture: the game borrows it from the castle (keeps the files ~5 KB)
+  if (out.startsWith('kk_tree_')) doc.getRoot().listTextures().forEach(t => t.dispose());
+  await doc.transform(dedup(), prune({ keepAttributes: true }), unpartition());
   await io.write(path.join(outDir, out), doc);
   console.log(out, Math.round(fs.statSync(path.join(outDir, out)).size / 1024) + 'KB');
 }

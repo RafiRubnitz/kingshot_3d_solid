@@ -57,7 +57,7 @@ The packs have ~70 more clips (attacks, cheer, spawn-from-ground, idle) — add 
 ## CC0 buildings (KayKit Medieval Hexagon) — towers, castle, flags
 
 Source: github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 (Kay Lousberg, **CC0**, licence in `assets/models/LICENSE-KayKit-MedievalHexagon.txt`).
-Convert: `node tools/kaykit/buildings.mjs <pack root> assets/models` → `kk_tower_base_*`, `kk_tower_catapult_*`, `kk_barracks_*`, `kk_flag_*`, `kk_castle_blue` (GLB, ~0.1–0.3 MB).
+Convert: `node tools/kaykit/buildings.mjs <pack root> assets/models` → `kk_tower_base_*`, `kk_tower_catapult_*`, `kk_barracks_*`, `kk_flag_*`, `kk_castle_blue` (GLB, ~0.1–0.3 MB), and `kk_tree_A/B` (pines from decoration/nature, shipped without the atlas texture, ~5 KB; js/07_world.js borrows the castle atlas).
 
 - Ballista, cannon, magic, mortar: their weapon heads (the `userData` parts the update code animates) sit on a KayKit stone tower (end of js/06_towers.js).
 - Catapult: KayKit catapult tower; its `catapult_arm_*` node is the animated arm. Barracks: KayKit barracks. Castle: KayKit castle (07_world.js), code keep as fallback.
