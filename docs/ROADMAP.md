@@ -27,6 +27,7 @@ What separates us from a commercial TD today:
 - **1h Yard detail (S).** *2026-12-21 (unpushed hourly work): js/35_yard_detail.js fills the open fort floor (Milestone 3 bar: centre never empty floor): worn-earth and dark-grass patches, swaying tall-grass clumps (vertex shader), pebble clusters, and per theme wildflowers (green/dry/muted), snow drifts (snow) or glowing mushrooms (dark). Placed with buildCourtyard's own free() test (WorldMap.yardFree), built lazily from updateCourtyard once per courtyard. Visual only, no raycast. `?yard=0` off.*
 - **1c Props (S).** Hexagon pack trees/rocks/fences/banners along the road, theme-tinted.
 - *Bar:* a screenshot looks like one game made by one artist; no code-built primitives left in view.
+- *2026-12-21 21:00 (hourly): castle damage look (js/37_castle_damage.js): each hit on the gate throws dust and sparks; below 75% / 50% / 25% castle life a fire breaks out on the castle roofs (found by casting rays on the real model) with a rising smoke column, darker smoke and more sparks at the last stage; a new game clears it. Pooled sprites (56 smoke, 26 on `?q=low`). `?castlefx=0` off. Visual only.*
 
 ## Milestone 2 — Sound and music (M)
 *Done 2026-12-19 (first pass): 15 CC0 sound effects + one battle music loop, 🔊 button cycles all / effects only / silent and is remembered, nothing plays before the first tap. Left: calm prep loop with crossfade, per-enemy death sounds, sliders. See docs/AUDIO.md.*
