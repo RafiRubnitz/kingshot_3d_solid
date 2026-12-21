@@ -112,7 +112,7 @@ MapRegistry.register('map_01_frost_peaks', {
   "name": "פסגות הכפור",
   "description": "מעבר הרים מושלג עם פיתול כפול רחב ועמדות ארטילריה גבוהות.",
   "difficulty": "בינוני",
-  "hpMult": 2.2,
+  "hpMult": 1.53,
   "theme": {
     "valleyColor": "#c9dce8",
     "plateauColor": "#e6f2f8",
@@ -323,7 +323,7 @@ MapRegistry.register('map_02_desert_dunes', {
   "name": "דיונות המדבר",
   "description": "מסלול נחש ארוך במדבר פתוח המותאם לירי טווח רחוק ותותחים.",
   "difficulty": "בינוני",
-  "hpMult": 2.37,
+  "hpMult": 2.03,
   "theme": {
     "valleyColor": "#d9b378",
     "plateauColor": "#c99754",
@@ -1044,7 +1044,7 @@ MapRegistry.register('map_05_crystal_canyon', {
   "name": "קניון הגבישים",
   "description": "מעבר צר זרוע גבישים זוהרים — אידיאלי למגדלי קסם וכפור.",
   "difficulty": "בינוני",
-  "hpMult": 2.54,
+  "hpMult": 1.87,
   "theme": {
     "valleyColor": "#36456b",
     "plateauColor": "#4f6294",
@@ -1709,7 +1709,7 @@ MapRegistry.register('map_08_twin_bridges', {
   "name": "הגשרים התאומים",
   "description": "מעבר מעל נהר כפול עם פיצול דרמטי במרכז העמק.",
   "difficulty": "קשה",
-  "hpMult": 1.87,
+  "hpMult": 2.2,
   "theme": {
     "valleyColor": "#3e6b73",
     "plateauColor": "#598991",

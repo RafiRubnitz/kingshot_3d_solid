@@ -68,6 +68,8 @@ Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has
 
 ## Per-map hpMult (calibrated)
 
+*2026-12-21: rush and swarm maps recalibrated with all four enemy tricks loaded together (runner dodge, shield block, sapper dash, bone rise), strong bot, RUNS=3: frost peaks 1.53, desert dunes 2.03, emerald valley 1.53, crystal canyon 1.87, twin bridges 2.2. Frost and crystal dropped because the tricks made the same HP harder. Siege and classic maps were not rerun.*
+
 **Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
 
 Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.
