@@ -15,8 +15,10 @@ export async function openSim(repo) {
 }
 
 // strategy: 'nothing' | 'single' | 'greedy' | 'active' (greedy + uses the king's abilities). hpMult: overrides the map's hpMult when given.
-export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0 }) {
+export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0, seed = null }) {
   const page = await sim.browser.newPage();
+  // seed: same number = same game (lanes, speeds, meteor misses), so runs can be compared without noise (2026-12-22).
+  if (seed !== null) await page.evaluateOnNewDocument(sd => { window.__seed = sd => { let a = (sd >>> 0) || 1; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }; window.__seed(sd); }, seed);
   await page.setRequestInterception(true);
   page.on('request', r => r.url().includes('three.min.js') && !r.url().includes('localhost') ? r.respond({status:200, contentType:'text/javascript', body:THREE_JS}) : r.continue());
   const errs = []; page.on('pageerror', e => errs.push(e.message));
@@ -24,7 +26,12 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   const mapId = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx);
   await page.goto(`http://localhost:${sim.port}/?map=${mapId}`, {waitUntil:'load'});
   await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); }); await new Promise(r => setTimeout(r, 800));
-  const res = await page.evaluate((strategy, wantTable, hpMult, mineLevel) => {
+  if (seed !== null) { // same start every time: all models in (rigged vs fallback enemies differ), then a fresh battle
+    await page.waitForFunction(() => ModelLibrary.progress() >= 1, { timeout: 30000 }).catch(() => {});
+    await page.evaluate(() => { const e = window.__engine; e.loop = () => {}; e.restartActive(); });
+  }
+  const res = await page.evaluate((strategy, wantTable, hpMult, mineLevel, seed) => {
+    if (seed !== null) window.__seed(seed * 7919 + 1); // restart the stream here: the real frames before this point vary run to run
     if (hpMult !== null) MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult;
 
     const e = window.__engine; e.loop = () => {};
@@ -90,7 +97,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
     return { map: `${m.name} / ${m.difficulty} hpMult ${MapRegistry.get(e.selectedMapId).hpMult}`, state: e.state, wave: e.state === 'victory' ? WAVES.length : e.waveIndex + 1,
       castle: Math.round(e.castleHp), hpAtWave, goldAtWave, log, table, maxPower,
       abilityUses: stats, finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
-  }, strategy, wantTable, hpMult, mineLevel);
+  }, strategy, wantTable, hpMult, mineLevel, seed);
   await page.close();
   res.errs = errs;
   return res;

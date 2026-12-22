@@ -104,6 +104,8 @@ The active player's meteor waits 1.5 s after it is ready and misses its aim poin
 
 Open issues: results still swing a lot between runs (one game per value), so labels are approximate; a few maps' end result is far from their label's target.
 
+*2026-12-22: the tools are now seeded.* `runGame(..., { seed })` replaces `Math.random` with a fixed stream, waits for every model, restarts the battle and starts the stream again, so the same seed plays the same game (checked: identical castle HP every wave and identical buys). `check_today` plays seed 1 (`SEED=n` for another game, `SEEDS=3` adds active games on seeds 2..3): its lines no longer move between runs, so a changed line means the change did it. `calibrate` plays seeds 1..RUNS (default 3) at every bisection step, so each hpMult is judged on the same games and the search no longer flips on luck (`SEED_BASE=10` for a fresh set). Unseeded calls work as before.
+
 The simulator has randomness (lanes and speeds), so one run can land ±20% away. Re-run calibration after changing any tower, wave, economy or pad position.
 
 ## Tools
