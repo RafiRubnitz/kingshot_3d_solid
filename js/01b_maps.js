@@ -1259,7 +1259,7 @@ MapRegistry.register('map_06_iron_harbor', {
   "name": "נמל הברזל",
   "description": "מזח אבן תעשייתי עם קו ירי ישר ומהיר במיוחד בחזית הדרומית.",
   "difficulty": "קשה",
-  "hpMult": 3.22,
+  "hpMult": 3.35,
   "theme": {
     "valleyColor": "#455a64",
     "plateauColor": "#607d8b",
