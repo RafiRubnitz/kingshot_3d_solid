@@ -72,6 +72,8 @@ Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has
 
 *2026-12-21 (hourly): the other five maps recalibrated the same way (strong bot, all four tricks, RUNS=3): classic 3.38 → 3.22, volcano ridge 3.89 (unchanged), iron harbor 3.89 → 3.22, autumn highlands 3.22 → 3.55, shadow citadel 3.89 → 2.37 (shields + rising bones made the same HP much harder there). Verification games after: classic strong win 66, volcano 129, harbor 185, autumn 55, citadel 82 (single game each, noisy). All ten maps now share one calibration with the tricks on.*
 
+*2026-12-22 (hourly): shadow citadel 2.37 → 2.5 with the seeded tools. At 2.37 the active bot won with a full castle (250/250), too easy for an epic map. Seeded calibrate (RUNS=2) answered 2.88, but strong games checked by hand lost wave 9 at 2.79 (seeds 1, 2) and split at 2.6 (lose w9 / win 108), so 2.5 sits just under the 20% target. check_today after: nothing w1, single w1, active win 215. Open issue: calibrate's answer did not repeat in fresh games, so a seed may not fully reset state between games inside one sim; check before trusting a full 10-map rerun.*
+
 **Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
 
 Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.

@@ -1936,7 +1936,7 @@ MapRegistry.register('map_09_shadow_citadel', {
   "name": "מצודת הצללים",
   "description": "שדה קרב אפי ולילי עם רצף גלים מהיר — אתגר הקצה של Kingshot 3D.",
   "difficulty": "אפי",
-  "hpMult": 2.37,
+  "hpMult": 2.5,
   "theme": {
     "valleyColor": "#1e1b2e",
     "plateauColor": "#2d2847",

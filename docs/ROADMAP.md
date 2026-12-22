@@ -71,6 +71,7 @@ What separates us from a commercial TD today:
 - *2026-12-21 (hourly): all ten maps now calibrated with the four tricks together (siege + classic maps rerun: classic 3.22, volcano 3.89, harbor 3.22, autumn 3.55, citadel 2.37). See BALANCE.md.*
 - *2026-12-21 22:20 (hourly): the king's freeze looks like a freeze (js/38_freeze_fx.js): every frozen enemy is caught in a jagged block of blue ice with a frost patch under it; when the freeze ends the block shivers, cracks and shatters into shards that bounce and fade (more for the boss). Enemies slowed by a frost tower shed small ice sparkles. Visual only, `?freezefx=0` off.*
 - *2026-12-22: difficulty tools seeded (tools/simcore.mjs `seed`): check_today gives the same lines every run and calibrate compares hpMult values on the same games, so balance changes can be measured instead of guessed through noise. See BALANCE.md.*
+- *2026-12-22 (hourly): shadow citadel (today's map) hpMult 2.37 → 2.5: active bot had won with a full castle. Seeded calibrate gave 2.88 but fresh seeded games lost at 2.79, so seeds may leak state between games in one sim (to check). See BALANCE.md.*
 - Wave designs with a theme and a telegraph (banner + sound) before special waves. Recalibrate per map after (BALANCE.md).
 - *Bar:* each enemy type asks for a different answer from the player.
 
