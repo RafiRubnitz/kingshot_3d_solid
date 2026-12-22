@@ -881,7 +881,7 @@ class WorldMap {
     const arch = new THREE.Mesh(new THREE.BoxGeometry(11.2, 1.1, 1.5), this.lib.mat.enemyDark);
     arch.position.set(0, 4.9, 0);
     gateGroup.add(arch);
-    this.group.add(gateGroup);
+    this.group.add(gateGroup); this.spawnGate = gateGroup;
 
     const isClearForTree = (x, z) => {
       if (x >= p.minX - 2.4 && x <= p.maxX + 2.4 && z >= p.minZ - 2.4 && z <= p.maxZ + 2.4) return false;
