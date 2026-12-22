@@ -323,7 +323,7 @@ MapRegistry.register('map_02_desert_dunes', {
   "name": "דיונות המדבר",
   "description": "מסלול נחש ארוך במדבר פתוח המותאם לירי טווח רחוק ותותחים.",
   "difficulty": "בינוני",
-  "hpMult": 2.03,
+  "hpMult": 1.97,
   "theme": {
     "valleyColor": "#d9b378",
     "plateauColor": "#c99754",
