@@ -131,3 +131,5 @@ The bots play the real game code (`GameEngine.update`) headless and fast, with t
 *2026-12-22 19:30 (hourly): frost peaks checked with the grid (1.4 won 6/6 avg 0.75, 1.75 won 1/6 avg −0.13 → ≈1.53, unchanged). Desert dunes 2.03 → 1.97 (strong bot seeds 1–6: 1.85 won 6/6 avg 0.59, castle 66–212; 2.25 won 3/6 avg 0.01). Line crosses the 'בינוני' 0.42 target at ≈1.97. Grid-verified so far: classic, frost, desert, citadel.*
 
 *2026-12-22 20:30 (hourly): the 19:30 desert commit only wrote the note; the hpMult 2.03 → 1.97 in js/01b_maps.js lands now. Volcano ridge checked with the grid (strong bot seeds 1–6: 3.6 won 6/6 avg 0.60, castle 80–250; 4.2 won 3/6 avg 0.06) → 'קשה' 0.32 target at ≈3.91, current 3.89 kept. Grid-verified: classic, frost, desert, volcano, citadel.*
+
+*2026-12-22 21:20 (hourly): emerald valley 1.53 → 1.62 (strong bot seeds 1–6: 1.45 won 6/6 avg 0.87, castle 138–250; 1.9 won 4/6 avg 0.16) → 'קל' 0.6 target at ≈1.62, so a little harder. Grid-verified: classic, frost, desert, volcano, emerald, citadel.*

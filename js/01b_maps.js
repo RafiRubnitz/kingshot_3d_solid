@@ -813,7 +813,7 @@ MapRegistry.register('map_04_emerald_valley', {
   "name": "עמק הברקת",
   "description": "יער עתיק וירוק עם דרך ארוכה ומפותלת המאפשרת שליטה היקפית.",
   "difficulty": "קל",
-  "hpMult": 1.53,
+  "hpMult": 1.62,
   "theme": {
     "valleyColor": "#3e7045",
     "plateauColor": "#538c5a",
