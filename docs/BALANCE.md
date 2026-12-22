@@ -76,6 +76,8 @@ Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has
 
 *2026-12-22 17:40 (hourly): classic kingdom 3.22 → 3.47 with the new seed grid (`tools/grid.mjs`, strong bot, seeds 1–6): 3.0 won 6/6 (avg score 0.86), 3.45 won 6/6 (avg 0.53, castle 77–220), 3.7 won 4/6 (avg 0.13). The line crosses the 'רגיל' 0.5 target at ≈3.47. Check at 3.47 seed 1: nothing and single lose w1, the plain active bot loses w7 (it is weaker than the strong calibration bot). Classic is tomorrow's (Dec 23) daily map.*
 
+*2026-12-23 (hourly, seed grid): autumn highlands 3.55 → 3.3. Strong bot seeds 1–6 at 3.3 won 6/6 (castle 71–230, avg score 0.60), right on the 'קל' 0.6 target, so 3.55 was too hard. Autumn games are slow (~5 min each), so `tools/simcore.mjs` now launches puppeteer with `protocolTimeout: 900000` (the default 180 s crashed the grid).*
+
 **Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
 
 Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.

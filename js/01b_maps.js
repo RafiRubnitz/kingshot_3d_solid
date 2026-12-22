@@ -1474,7 +1474,7 @@ MapRegistry.register('map_07_autumn_highlands', {
   "name": "רמות השלכת",
   "description": "גבעות זהב וארגמן עם מסלול ארוך המקיף את המבצר משלושה כיוונים.",
   "difficulty": "קל",
-  "hpMult": 3.55,
+  "hpMult": 3.3,
   "theme": {
     "valleyColor": "#a66335",
     "plateauColor": "#bf7a41",

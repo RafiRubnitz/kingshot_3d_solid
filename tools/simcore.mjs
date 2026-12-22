@@ -17,7 +17,7 @@ export async function openSim(repo) {
     const f=path.join(repo,p); if(!fs.existsSync(f)){res.writeHead(404);return res.end();}
     if(p==='/js/12_engine.js'){res.writeHead(200,{'content-type':'text/javascript'});return res.end(fs.readFileSync(f,'utf8').replace(/\n\s*new GameEngine\(\);/, '\nwindow.__engine = new GameEngine();'));}
     res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res);}).listen(0);
-  const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: 'shell' });
+  const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: 'shell', protocolTimeout: 900000 });
   return { browser, srv, port: srv.address().port, close: async () => { await browser.close(); srv.close(); } };
 }
 
