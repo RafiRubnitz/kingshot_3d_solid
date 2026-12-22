@@ -2,7 +2,14 @@
 import chromium from '@sparticuz/chromium'; import puppeteer from 'puppeteer-core';
 import fs from 'fs'; import path from 'path'; import http from 'http';
 const here = path.dirname(new URL(import.meta.url).pathname);
-const THREE_JS = fs.readFileSync(path.join(here, 'node_modules/three/build/three.min.js'));
+// three.js object ids (generateUUID) draw 4 Math.random numbers per new mesh/material. How many objects get made
+// varies run to run (visual pools, async model clones), which shifted the seeded gameplay stream (2026-12-22),
+// so in the tools ids come from a counter and gameplay keeps Math.random to itself.
+const UUID_OLD = 'function ct(){const t=4294967295*Math.random()|0,e=4294967295*Math.random()|0,n=4294967295*Math.random()|0,i=4294967295*Math.random()|0;';
+const UUID_NEW = 'let __uidN=0;const __uidR=()=>Math.imul(++__uidN,2654435761)>>>0;function ct(){const t=__uidR()|0,e=__uidR()|0,n=__uidR()|0,i=__uidR()|0;';
+const THREE_SRC = fs.readFileSync(path.join(here, 'node_modules/three/build/three.min.js'), 'utf8');
+if (!THREE_SRC.includes(UUID_OLD)) throw new Error('three.min.js: generateUUID not found, update simcore.mjs');
+const THREE_JS = THREE_SRC.replace(UUID_OLD, UUID_NEW);
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.glb':'model/gltf-binary'};
 
 export async function openSim(repo) {
@@ -15,7 +22,7 @@ export async function openSim(repo) {
 }
 
 // strategy: 'nothing' | 'single' | 'greedy' | 'active' (greedy + uses the king's abilities). hpMult: overrides the map's hpMult when given.
-export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0, seed = null }) {
+export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0, seed = null, trace = false }) {
   // Each game in its own fresh browser context (2026-12-22): localStorage (onboarding, daily best, streak, perf step)
   // used to carry over from earlier games in the same sim, so the same seed played a different game later in a run.
   const ctx = seed !== null ? await sim.browser.createBrowserContext() : null;
@@ -34,10 +41,12 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); }); await new Promise(r => setTimeout(r, 800));
   if (seed !== null) { // same start every time: all models in (rigged vs fallback enemies differ), then a fresh battle
     await page.waitForFunction(() => ModelLibrary.progress() >= 1, { timeout: 30000 }).catch(() => {});
-    await page.evaluate(() => { const e = window.__engine; e.loop = () => {}; e.restartActive(); });
+    await page.evaluate(() => { const e = window.__engine; e.loop = () => {}; e.restartActive();
+      // clocks that resetGame keeps: they held the few real frames before the loop stopped, a different amount every run
+      e.globalTime = 0; e.payTickTimer = 0; e.bhTick = 0; e.lastFrame = 0; e.holoT = 0; });
   }
-  const res = await page.evaluate((strategy, wantTable, hpMult, mineLevel, seed) => {
-    if (seed !== null) window.__seed(seed * 7919 + 1); // restart the stream here: the real frames before this point vary run to run
+  const res = await page.evaluate((strategy, wantTable, hpMult, mineLevel, seed, trace) => {
+    if (seed !== null) { window.__seed(seed * 7919 + 1); GameRng.seed(seed * 7919 + 1); } // restart both streams here: the real frames before this point vary run to run
     if (hpMult !== null) MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult;
 
     const e = window.__engine; e.loop = () => {};
@@ -81,7 +90,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
       if (e.abilities.ready('meteor') && (strong || meteorReadyFor >= 1.5)) {
         let best = null, bestN = 0;
         for (const a of alive) { const n = alive.filter(b => Math.hypot(a.x - b.x, a.z - b.z) <= MR * 0.7).length + (a.def.isBoss ? 5 : 0); if (n > bestN) { bestN = n; best = a; } }
-        if (best && bestN >= (strong ? 4 : 6)) { const a = Math.random() * Math.PI * 2, r = strong ? 0 : Math.random() * 2.5; e.abilities.castMeteorAt(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r); stats.meteor++; }
+        if (best && bestN >= (strong ? 4 : 6)) { const a = GameRng.random() * Math.PI * 2, r = strong ? 0 : GameRng.random() * 2.5; e.abilities.castMeteorAt(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r); stats.meteor++; }
       }
       if (e.abilities.ready('freeze')) {
         const near = alive.filter(x => x.dist > L * 0.65).length, boss = alive.some(x => x.def.isBoss && x.dist > L * 0.6);
@@ -92,18 +101,25 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
     // The king stays at his start spot and his crossbow fires, like a player who doesn't walk around.
     const log = []; const hpAtWave = []; const goldAtWave = [];
     const dt = 0.05; let t = 0; let lastWave = 0;
+    // trace: one line of game state per sim second, to find where two same-seed games part (tools/diff_seed.mjs)
+    const tr = []; const snap = () => [t.toFixed(2), e.waveIndex, Math.round(e.coins), +e.castleHp.toFixed(2), e.enemies.filter(x => !x.dead).map(x => `${x.def.id || x.type}:${x.hp.toFixed(1)}@${x.dist.toFixed(2)}`).join(',')].join('|');
+    let rc = 0; const sites = {};
+    if (trace) { const r0 = GameRng.random.bind(GameRng); GameRng.random = () => { rc++; const st = (new Error().stack || '').split('\n')[2] || ''; const k = st.replace(/.*\/js\//, '').replace(/\)$/, ''); sites[k] = (sites[k] || 0) + 1; return r0(); }; }
+    const snapR = () => { const x = rc + ':' + Object.entries(sites).sort().map(([k, v]) => k + '=' + v).join(';'); rc = 0; for (const k in sites) delete sites[k]; return x; };
+    if (trace) tr.push('start|' + snap() + '|' + JSON.stringify(Object.keys(e).filter(k => typeof e[k] === 'number').map(k => k + '=' + e[k])));
     while (t < 2000 && e.state === 'playing') {
       buy();
       if (strategy === 'active' || strategy === 'strong') useAbilities();
       e.update(dt); t += dt;
+      if (trace && Math.round(t / dt) % 20 === 0) tr.push(snap() + '#' + snapR());
       if (e.waveIndex > lastWave) { hpAtWave.push(Math.round(e.castleHp)); goldAtWave.push(e.totalGold); lastWave = e.waveIndex; }
     }
     const m = MapRegistry.get(e.selectedMapId);
     const maxPower = Math.round(e.pads.filter(p => TOWER_STATS[p.type]).reduce((s, p) => s + power(p, p.maxLevel), 0));
     return { map: `${m.name} / ${m.difficulty} hpMult ${MapRegistry.get(e.selectedMapId).hpMult}`, state: e.state, wave: e.state === 'victory' ? WAVES.length : e.waveIndex + 1,
       castle: Math.round(e.castleHp), hpAtWave, goldAtWave, log, table, maxPower,
-      abilityUses: stats, finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
-  }, strategy, wantTable, hpMult, mineLevel, seed);
+      abilityUses: stats, trace: trace ? tr : undefined, finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
+  }, strategy, wantTable, hpMult, mineLevel, seed, trace);
   await page.close(); if (ctx) await ctx.close();
   res.errs = errs;
   return res;

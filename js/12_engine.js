@@ -559,7 +559,7 @@ class GameEngine {
   spawnEnemy(type, dist = 0, lane = null) {
     const def = EnemyRegistry.get(type);
     const waveScale = this.enemyHpScale();
-    const laneOffset = lane !== null ? lane : (Math.random() - 0.5) * 5.2;
+    const laneOffset = lane !== null ? lane : (GameRng.random() - 0.5) * 5.2;
     const built = def.buildModel(this.lib);
     const p = this.worldMap.sampleCurve(dist, laneOffset);
     built.group.position.set(p.x, p.y, p.z);
@@ -583,9 +583,9 @@ class GameEngine {
     const hp = Math.round(def.hp * waveScale);
     const e = {
       type, def, dist, lane: laneOffset, x: p.x, y: p.y, z: p.z,
-      hp, maxHp: hp, speed: def.speed * (0.94 + Math.random() * 0.12),
+      hp, maxHp: hp, speed: def.speed * (0.94 + GameRng.random() * 0.12),
       dmg: Math.round(def.dmg * (GameConfig.DIFFICULTY.DMG_MULT || 1)), reward: Economy.killReward(def.reward), radius: def.radius,
-      hitFlash: 0, slowTimer: 0, wobble: Math.random() * Math.PI * 2,
+      hitFlash: 0, slowTimer: 0, wobble: GameRng.random() * Math.PI * 2,
       mesh: built.group, parts: built.parts, anim: built.anim || null, origMats, bar, dead: false
     };
     this.enemies.push(e);
@@ -595,7 +595,7 @@ class GameEngine {
   seedTitleHorde() {
     for (let i = 0; i < 14; i++) this.spawnEnemy('shield', 4 + i * 2.2, ((i % 3) - 1) * 1.9);
     for (let i = 0; i < 12; i++) this.spawnEnemy('soldier', 10 + i * 2.6, ((i % 4) - 1.5) * 1.5);
-    for (let i = 0; i < 4; i++) this.spawnEnemy('sapper', 14 + i * 7, (Math.random() - 0.5) * 4);
+    for (let i = 0; i < 4; i++) this.spawnEnemy('sapper', 14 + i * 7, (GameRng.random() - 0.5) * 4);
     this.spawnEnemy('boss', 6, 0);
   }
 
@@ -642,7 +642,7 @@ class GameEngine {
       this.entityLayer.add(m);
       this.coinDrops.push({
         mesh: m, x, y: y + 0.6, z,
-        vx: (Math.random() - 0.5) * 6, vy: 5 + Math.random() * 3, vz: (Math.random() - 0.5) * 6,
+        vx: (GameRng.random() - 0.5) * 6, vy: 5 + GameRng.random() * 3, vz: (GameRng.random() - 0.5) * 6,
         val: per, age: 0
       });
     }

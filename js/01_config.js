@@ -1,6 +1,14 @@
 // =========================================================================
 // 1. CONFIGURATION (Single Source of Truth — easily tune map size, balance)
 // =========================================================================
+// Gameplay dice (2026-12-22): enemy lanes, speeds and dodges draw from here, not Math.random, so the visual
+// effects (sparks, shards, debris, three.js ids) can't shift a seeded game. Players get a random start as before;
+// the balance tools call GameRng.seed(n) so the same n plays the same game (tools/simcore.mjs).
+const GameRng = {
+  a: (Math.random() * 4294967296) >>> 0,
+  seed(n) { this.a = (n >>> 0) || 1; },
+  random() { let t = (this.a = (this.a + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+};
 const GameConfig = Object.freeze({
   MAP_SCALE: 3.0,          // <--- Change this single value to resize the entire world!
   PLATEAU_Y: 3.2,
