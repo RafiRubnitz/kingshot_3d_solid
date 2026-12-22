@@ -16,7 +16,10 @@ export async function openSim(repo) {
 
 // strategy: 'nothing' | 'single' | 'greedy' | 'active' (greedy + uses the king's abilities). hpMult: overrides the map's hpMult when given.
 export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0, seed = null }) {
-  const page = await sim.browser.newPage();
+  // Each game in its own fresh browser context (2026-12-22): localStorage (onboarding, daily best, streak, perf step)
+  // used to carry over from earlier games in the same sim, so the same seed played a different game later in a run.
+  const ctx = seed !== null ? await sim.browser.createBrowserContext() : null;
+  const page = await (ctx || sim.browser).newPage();
   // seed: same number = same game (lanes, speeds, meteor misses), so runs can be compared without noise (2026-12-22).
   if (seed !== null) await page.evaluateOnNewDocument(sd => { window.__seed = sd => { let a = (sd >>> 0) || 1; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }; window.__seed(sd); }, seed);
   await page.setRequestInterception(true);
@@ -25,6 +28,9 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   await page.goto(`http://localhost:${sim.port}/`, {waitUntil:'load'});
   const mapId = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx);
   await page.goto(`http://localhost:${sim.port}/?map=${mapId}`, {waitUntil:'load'});
+  // Seeded: stop the real frame loop at once. Before this the game ran for however long the page took (load wait, 800 ms),
+  // and state that resetGame does not clear depended on that wall-clock time, so seed 1 could play two different games.
+  if (seed !== null) await page.evaluate(() => { window.__engine.loop = () => {}; });
   await page.evaluate(() => { const b = document.getElementById('start-btn'); if (b && b.offsetParent) b.click(); }); await new Promise(r => setTimeout(r, 800));
   if (seed !== null) { // same start every time: all models in (rigged vs fallback enemies differ), then a fresh battle
     await page.waitForFunction(() => ModelLibrary.progress() >= 1, { timeout: 30000 }).catch(() => {});
@@ -98,7 +104,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
       castle: Math.round(e.castleHp), hpAtWave, goldAtWave, log, table, maxPower,
       abilityUses: stats, finalPower: Math.round(e.pads.reduce((s, p) => s + power(p, p.level), 0)) };
   }, strategy, wantTable, hpMult, mineLevel, seed);
-  await page.close();
+  await page.close(); if (ctx) await ctx.close();
   res.errs = errs;
   return res;
 }
