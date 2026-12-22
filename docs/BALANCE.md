@@ -133,3 +133,5 @@ The bots play the real game code (`GameEngine.update`) headless and fast, with t
 *2026-12-22 20:30 (hourly): the 19:30 desert commit only wrote the note; the hpMult 2.03 → 1.97 in js/01b_maps.js lands now. Volcano ridge checked with the grid (strong bot seeds 1–6: 3.6 won 6/6 avg 0.60, castle 80–250; 4.2 won 3/6 avg 0.06) → 'קשה' 0.32 target at ≈3.91, current 3.89 kept. Grid-verified: classic, frost, desert, volcano, citadel.*
 
 *2026-12-22 21:20 (hourly): emerald valley 1.53 → 1.62 (strong bot seeds 1–6: 1.45 won 6/6 avg 0.87, castle 138–250; 1.9 won 4/6 avg 0.16) → 'קל' 0.6 target at ≈1.62, so a little harder. Grid-verified: classic, frost, desert, volcano, emerald, citadel.*
+
+*2026-12-22 22:20 (hourly): crystal canyon checked with the grid (strong bot seeds 1–6: 1.7 won 6/6 avg 0.81; 2.05 won 2/6 avg 0.03, four lose w8) → 'בינוני' 0.42 target at ≈1.88, current 1.87 kept. Grid-verified: classic, frost, desert, volcano, emerald, crystal, citadel. Left: iron harbor, autumn, twin bridges.*
