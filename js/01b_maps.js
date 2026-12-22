@@ -69,7 +69,7 @@ MapRegistry.register('classic_kingdom', {
   name: 'הממלכה הקלאסית',
   description: 'מפת הבסיס הקלאסית — עמק ירוק, רמת טירה מרכזית וכביש מתפתל.',
   difficulty: 'רגיל',
-  hpMult: 3.22,
+  hpMult: 3.47,
   theme: {
     valleyColor: '#1f8641',
     plateauColor: '#26a84f',

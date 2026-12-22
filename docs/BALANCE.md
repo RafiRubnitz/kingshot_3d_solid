@@ -74,6 +74,8 @@ Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has
 
 *2026-12-22 (hourly): shadow citadel 2.37 → 2.5 with the seeded tools. At 2.37 the active bot won with a full castle (250/250), too easy for an epic map. Seeded calibrate (RUNS=2) answered 2.88, but strong games checked by hand lost wave 9 at 2.79 (seeds 1, 2) and split at 2.6 (lose w9 / win 108), so 2.5 sits just under the 20% target. check_today after: nothing w1, single w1, active win 215. Open issue: calibrate's answer did not repeat in fresh games, so a seed may not fully reset state between games inside one sim; check before trusting a full 10-map rerun.* *Later the same day: found and fixed (see the seeded-tools note below). With the fixed tools check_today at 2.5 reads nothing w1, single w2, active LOSE w9 (castle 0), so the 2.5 above was chosen on leaked games; rerun calibrate on the citadel before trusting it.*
 
+*2026-12-22 17:40 (hourly): classic kingdom 3.22 → 3.47 with the new seed grid (`tools/grid.mjs`, strong bot, seeds 1–6): 3.0 won 6/6 (avg score 0.86), 3.45 won 6/6 (avg 0.53, castle 77–220), 3.7 won 4/6 (avg 0.13). The line crosses the 'רגיל' 0.5 target at ≈3.47. Check at 3.47 seed 1: nothing and single lose w1, the plain active bot loses w7 (it is weaker than the strong calibration bot). Classic is tomorrow's (Dec 23) daily map.*
+
 **Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
 
 Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.
