@@ -49,6 +49,7 @@ What separates us from a commercial TD today:
 - Source: Kenney audio packs or OpenGameArt CC0 — **needs a download host Rafi allows** (ask by exact name).
 - Mixer: master/music/SFX sliders, ducking on big impacts, max voices so 40 deaths don't clip.
 - *Bar:* sound on, eyes closed, you can tell what's happening.
+- *2026-12-23 23:00: coin physics (js/55_coin_phys.js): gold drops drawn on true gravity with real bounces/rolling, then tossed on a gravity arc into the king's purse timed to the magnet; logic and gold timing untouched (visual only). `?coinphys=0` = old.*
 
 ## Milestone 3 — Camera and battlefield (M)
 *Rule (Rafi, 2026-12-20): the camera follows only the king, never enemies. The look-ahead from 2026-12-20 was removed.*
