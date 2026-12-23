@@ -623,13 +623,13 @@ class WorldMap {
         ts.forEach((t, i) => { dummy.position.set(t.x, Y + y * TS, t.z); dummy.rotation.set(0, i, 0); dummy.scale.set(TS, TS * (sy || 1), TS); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
         im.castShadow = !sy; yard.add(im); return im;
       };
-      mk(new THREE.CylinderGeometry(0.09, 0.13, 1.9, 6), new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 0.9 }), 0.95);
-      mk(new THREE.CylinderGeometry(0.26, 0.12, 0.26, 7, 1, true), new THREE.MeshStandardMaterial({ color: '#2d2d33', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }), 1.98);
+      const post = mk(new THREE.CylinderGeometry(0.09, 0.13, 1.9, 6), new THREE.MeshStandardMaterial({ color: '#3b2a1e', roughness: 0.9 }), 0.95);
+      const bowl = mk(new THREE.CylinderGeometry(0.26, 0.12, 0.26, 7, 1, true), new THREE.MeshStandardMaterial({ color: '#2d2d33', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }), 1.98);
       const flames = mk(new THREE.ConeGeometry(0.2, 0.62, 7), new THREE.MeshBasicMaterial({ color: '#ffb54a' }), 2.33, 1);
       flames.castShadow = false;
       const core = mk(new THREE.ConeGeometry(0.11, 0.38, 6), new THREE.MeshBasicMaterial({ color: '#fff3c4' }), 2.24, 1);
       core.castShadow = false;
-      this.torchFlames = { flames, core, ts, Y, TS };
+      this.torchFlames = { flames, core, post, bowl, ts, Y, TS };
     }
 
     // Supply piles: KayKit crates, barrels and sacks in free corners of the yard
