@@ -16,6 +16,9 @@ const GameConfig = Object.freeze({
   KING_SPRINT_MULT: 1.75,
   KING_BASE_RANGE: 18.0,
   ENEMY_VISUAL_SCALE: 1.25, // Rafi Dec 19: enemies a bit bigger on screen; hit radius and gameplay unchanged
+  GRAVITY: 115,            // real gravity in this world's scale: the king is 2.3 units tall (~1.3 units per metre) and
+                            // everyone moves ~3x real speed (king 15.5 u/s), so 9.81 m/s^2 x 1.3 x 3^2 ~ 115 units/s^2
+  SHELL_LEAD: false,        // true: crews lead the pack (where it will be at impact); shifts balance, maps need recalibration
   KING_DMG: 10,             // crossbow bolt damage (+4 per castle level); was 22 (+8), which held waves alone
   KING_FIRE_RATE: 0.6,      // seconds between bolts (was 0.42)
   INITIAL_COINS: 150,

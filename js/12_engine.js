@@ -628,9 +628,41 @@ class GameEngine {
     } else {
       mesh = new THREE.Mesh(this.lib.geo.arrow, spec.colorMat);
     }
+    if (spec.kind === 'bomb' || spec.kind === 'boulder') this.aimBallistic(spec);
     mesh.position.set(spec.x ?? spec.startX, spec.y ?? spec.startY, spec.z ?? spec.startZ);
     this.entityLayer.add(mesh);
     this.projectiles.push({ ...spec, mesh });
+  }
+
+  // Real ballistics (2026-12-23): mortar shells and catapult boulders fly a true parabola under one world
+  // gravity (GameConfig.GRAVITY), launched at a fixed elevation (mortar 55 deg, catapult 40 deg) so the flight
+  // time follows from range and drop: T = sqrt(2 (R tan(a) - dy) / g). The crew leads the target: it predicts
+  // where the enemy will be after T along its road (current speed, slow or freeze), solves again, twice.
+  aimBallistic(spec) {
+    const g = GameConfig.GRAVITY || 115;
+    const ang = (spec.kind === 'bomb' ? 55 : 40) * Math.PI / 180, tanA = Math.tan(ang);
+    const e = this.enemies.find(en => !en.dead && en.x === spec.targetX && en.z === spec.targetZ);
+    const flight = (tx, ty, tz) => {
+      const R = Math.hypot(tx - spec.startX, tz - spec.startZ), dy = ty - spec.startY;
+      return Math.sqrt(Math.max(0.09, 2 * (R * tanA - dy) / g));
+    };
+    let T = flight(spec.targetX, spec.targetY, spec.targetZ);
+    if (e && GameConfig.SHELL_LEAD) {
+      // aim at the pack around the target, not its lead man: the middle of where those enemies will be
+      const pack = this.enemies.filter(en => !en.dead && Math.hypot(en.x - e.x, en.z - e.z) <= (spec.splash || 4) * 1.5);
+      const vel = en => en.freezeTimer > 0 ? 0 : en.speed * (en.slowTimer > 0 ? 0.52 : 1);
+      for (let k = 0; k < 2; k++) {
+        let sx = 0, sy = 0, sz = 0;
+        for (const en of pack) { const p = this.worldMap.sampleCurve(en.dist + vel(en) * T, en.lane); sx += p.x; sy += p.y; sz += p.z; }
+        spec.targetX = sx / pack.length; spec.targetY = sy / pack.length; spec.targetZ = sz / pack.length;
+        T = flight(spec.targetX, spec.targetY, spec.targetZ);
+      }
+    }
+    spec.duration = T;
+    spec.vx = (spec.targetX - spec.startX) / T;
+    spec.vz = (spec.targetZ - spec.startZ) / T;
+    spec.vy = (spec.targetY - spec.startY + 0.5 * g * T * T) / T;
+    spec.g = g;
   }
 
   dropCoins(x, y, z, amount) {
@@ -1147,10 +1179,11 @@ class GameEngine {
       if (pr.kind === 'bomb' || pr.kind === 'boulder') {
         pr.t += dt / pr.duration;
         const u = Math.min(1, pr.t);
-        const px = pr.startX + (pr.targetX - pr.startX) * u;
-        const pz = pr.startZ + (pr.targetZ - pr.startZ) * u;
-        const py = pr.startY + (pr.targetY - pr.startY) * u + Math.sin(u * Math.PI) * 14;
+        const tt = u * pr.duration; // time since launch: x = x0 + v t, y = y0 + vy t - g t^2 / 2
+        const px = pr.startX + pr.vx * tt, pz = pr.startZ + pr.vz * tt;
+        const py = pr.startY + pr.vy * tt - 0.5 * pr.g * tt * tt;
         pr.mesh.position.set(px, py, pz);
+        pr.mesh.rotation.x += dt * 5; pr.mesh.rotation.z += dt * 3; // tumbling in flight
         if (u >= 1) {
           this.spawnParticles(pr.targetX, pr.targetY + 0.6, pr.targetZ, '#fb923c', 14, 10);
           this.audio.boom();
