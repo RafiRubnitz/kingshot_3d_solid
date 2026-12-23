@@ -4,6 +4,14 @@
 // on the walls with a smoke column, a second below 50%, a third below 25%
 // (darker smoke, sparks). A new game clears it. Visual only: wraps
 // GameEngine.update and only reads castleHp. ?castlefx=0 turns it off.
+// Physics (?castlephys=0 = old fake drift): gate sparks and stone chips are
+// ballistic under the world gravity (launched with v = sqrt(2 g h) for a real
+// peak height, bounce off the ground); the gate dust is a momentum puff that
+// relaxes to the still air (tau 0.35 s) and settles slowly; fire smoke is a
+// buoyant plume: buoyancy b = g*dT/T that fades as the hot gas mixes
+// (e^(-t/1.2 s)), drag toward the breeze, and it widens as it rises (real
+// plumes spread ~0.12 per unit of height); embers are carried by that plume
+// minus their own terminal fall speed, so they rise, top out and sink.
 // =========================================================================
 (function () {
   if (typeof GameEngine === 'undefined' || typeof THREE === 'undefined') return;
@@ -12,6 +20,15 @@
   const origUpdate = P.update;
   const low = /[?&]q=low/.test(location.search);
   const SMOKE_MAX = low ? 26 : 56, SPARK_MAX = low ? 12 : 28;
+  const PHYS = !/[?&]castlephys=0/.test(location.search);
+  const G = () => (GameConfig.GRAVITY || 115);
+  const BREEZE = { x: 0.6, z: 0.05 };      // the old fixed drift, now the air the smoke relaxes to
+  const B0 = 14, TCOOL = 1.2, TAU_PLUME = 0.55, TAU_PUFF = 0.35, SPREAD = 0.24;  // plume peaks ~4 u/s at 0.9 s, smoke rises ~9.5 units in 3.2 s
+  // plume rise speed after age t (exact for dv/dt = b(t) - v/tau, v(0)=0)
+  function plumeW(t) {
+    const a = 1 / TAU_PLUME, c = 1 / TCOOL;
+    return B0 * (Math.exp(-c * t) - Math.exp(-a * t)) / (a - c);
+  }
   // fire spots on the castle, as angle (0 = toward the camera, +z) and height share of the top
   const SPOTS = [[0.55, 0.82], [-0.9, 0.7], [2.4, 0.9]];
 
@@ -95,6 +112,7 @@
     const p = pool.find(q => q.life <= 0); if (!p) return;
     p.x = x; p.y = y; p.z = z; p.vx = o.vx; p.vy = o.vy; p.vz = o.vz; p.life = p.max = o.life;
     p.size0 = o.size0; p.size1 = o.size1; p.op = o.op; p.grav = o.grav || 0;
+    p.kind = PHYS ? (o.kind || '') : ''; p.y0 = y; p.vt = o.vt || 0; p.age = 0; p.floor = o.floor;
     p.s.material.color.set(o.hex); p.s.visible = true;
   };
 
@@ -105,11 +123,19 @@
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 3;
       this.emit(this.smoke, gx + Math.cos(a) * 0.8, gy, gz + Math.sin(a) * 0.5,
-        { vx: Math.cos(a) * s, vy: 1.5 + Math.random() * 2.5, vz: Math.sin(a) * s * 0.6 + 1,
-          life: 0.9 + Math.random() * 0.5, size0: 1.2, size1: 3.4, op: 0.75, hex: '#9c8a6e', grav: -1.5 });
+        { vx: Math.cos(a) * s * (PHYS ? 2.2 : 1), vy: (1.5 + Math.random() * 2.5) * (PHYS ? 1.8 : 1), vz: (Math.sin(a) * s * 0.6 + 1) * (PHYS ? 2.2 : 1),
+          life: 0.9 + Math.random() * 0.5, size0: 1.2, size1: 3.4, op: 0.75, hex: '#9c8a6e', grav: -1.5, kind: 'puff' });
     }
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * Math.PI * 2;
+      if (PHYS) {   // real ejecta: pick a peak height 0.6-2 units and a 1.5-4 unit range, solve for the launch
+        const h = 0.6 + Math.random() * 1.4, vy = Math.sqrt(2 * G() * h), T = 2 * vy / G();
+        const R = 1.5 + Math.random() * 2.5, vh = R / T;
+        this.emit(this.sparks, gx, gy + 0.6, gz,
+          { vx: Math.cos(a) * vh, vy, vz: Math.abs(Math.sin(a)) * vh, life: 0.5 + Math.random() * 0.3,
+            size0: 0.35, size1: 0.15, op: 1, hex: '#ffd08a', kind: 'ball', floor: b.base + 0.1 });
+        continue;
+      }
       this.emit(this.sparks, gx, gy + 0.6, gz,
         { vx: Math.cos(a) * 4, vy: 4 + Math.random() * 3, vz: Math.sin(a) * 3 + 1.5,
           life: 0.5, size0: 0.35, size1: 0.15, op: 1, hex: '#ffd08a', grav: 14 });
@@ -151,11 +177,12 @@
         this.emit(this.smoke, f.x + (Math.random() - 0.5) * 0.6, f.y + 1.6, f.z + (Math.random() - 0.5) * 0.6,
           { vx: 0.6 + Math.random() * 0.5, vy: 2.6 + Math.random() * 1.2, vz: -0.2 + Math.random() * 0.4,
             life: 2.6 + Math.random() * 1.2, size0: 1.0, size1: heavy ? 5.2 : 4.2, op: heavy ? 0.8 : 0.7,
-            hex: heavy ? '#3a3433' : '#7a716a' });
+            hex: heavy ? '#3a3433' : '#7a716a', kind: 'plume' });
         if (Math.random() < (heavy ? 0.7 : 0.35))
           this.emit(this.sparks, f.x, f.y + 0.8, f.z,
             { vx: (Math.random() - 0.5) * 1.5, vy: 3 + Math.random() * 2.5, vz: (Math.random() - 0.5) * 1.5,
-              life: 0.9 + Math.random() * 0.5, size0: 0.28, size1: 0.08, op: 1, hex: '#ff9a3c', grav: -0.5 });
+              life: PHYS ? 2.2 + Math.random() * 1.2 : 0.9 + Math.random() * 0.5, size0: 0.28, size1: 0.08, op: 1, hex: '#ff9a3c', grav: -0.5,
+              kind: 'ember', vt: 0.8 + Math.random() * 1.7, floor: f.y });
       }
     });
 
@@ -164,9 +191,27 @@
       p.life -= dt;
       if (p.life <= 0) { p.s.visible = false; return; }
       const k = 1 - p.life / p.max;
-      p.vy -= p.grav * dt; p.vx *= 1 - dt * 0.3; p.vz *= 1 - dt * 0.3;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      const sz = p.size0 + (p.size1 - p.size0) * k;
+      p.age += dt;
+      if (p.kind === 'ball') {          // free flight: exact under constant g, bounce once or twice, then rest
+        p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt - 0.5 * G() * dt * dt; p.vy -= G() * dt;
+        if (p.y < p.floor) { p.y = p.floor; p.vy = Math.abs(p.vy) > 3 ? -p.vy * 0.3 : 0; p.vx *= 0.55; p.vz *= 0.55; }
+      } else if (p.kind === 'puff' || p.kind === 'plume' || p.kind === 'ember') {
+        const tau = p.kind === 'puff' ? TAU_PUFF : p.kind === 'plume' ? TAU_PLUME : 0.02;
+        const r = Math.exp(-dt / tau);
+        // air the particle relaxes to: still near the gate, breeze up on the walls
+        const ux = p.kind === 'puff' ? 0 : BREEZE.x, uz = p.kind === 'puff' ? 0 : BREEZE.z;
+        p.vx = ux + (p.vx - ux) * r; p.vz = uz + (p.vz - uz) * r;
+        if (p.kind === 'puff') p.vy = -0.4 + (p.vy + 0.4) * r;          // dust settles at ~0.4 u/s
+        else if (p.kind === 'plume') p.vy = plumeW(p.age) + 2.6 * Math.exp(-p.age / TAU_PLUME); // leaves the flames at ~3 u/s
+        else p.vy = plumeW(p.age) - p.vt;                                 // ember: plume speed minus its own fall speed
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.floor != null && p.y < p.floor) { p.y = p.floor; p.life = Math.min(p.life, 0.15); }
+      } else {
+        p.vy -= p.grav * dt; p.vx *= 1 - dt * 0.3; p.vz *= 1 - dt * 0.3;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      }
+      let sz = p.size0 + (p.size1 - p.size0) * k;
+      if (p.kind === 'plume') sz = Math.min(p.size1 * 1.3, Math.max(p.size0, p.size0 + SPREAD * Math.max(0, p.y - p.y0)));
       p.s.scale.set(sz, sz, 1); p.s.position.set(p.x, p.y, p.z);
       p.s.material.opacity = p.op * Math.min(1, fadeIn ? k * 6 : 1) * (1 - k);
     });
