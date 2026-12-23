@@ -1709,7 +1709,7 @@ MapRegistry.register('map_08_twin_bridges', {
   "name": "הגשרים התאומים",
   "description": "מעבר מעל נהר כפול עם פיצול דרמטי במרכז העמק.",
   "difficulty": "קשה",
-  "hpMult": 2.45,
+  "hpMult": 2.5,
   "theme": {
     "valleyColor": "#3e6b73",
     "plateauColor": "#598991",
