@@ -105,6 +105,8 @@
       this.t += dt; const t = this.t;
       // gusts: snow comes in waves of slanted wind, so it reads as weather and not floating dust
       const gust = k.gust ? k.gust * Math.max(0, Math.sin(t * 0.33) * Math.sin(t * 0.33 + 0.7)) : 0;
+      // share the moving air with the flags (js/53_wind_flags.js): steady wind + gust, eddy size, clock
+      if (window.KingshotWeather) window.KingshotWeather.air = { u: k.wind + gust, sway: k.sway || 0, t };
       const ox = look.x - W / 2, oz = look.z - W / 2, oy = (k.low ? -2 : -1) + (look.y || 0);
       const h = k.low ? H * 0.45 : H * 0.8;
       const G = (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115, v = this.v;
