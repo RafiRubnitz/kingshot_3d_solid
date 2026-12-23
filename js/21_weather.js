@@ -7,7 +7,7 @@
 
   const W = 84, H = 30; // box around the camera target, wraps so the view is always filled
   const KINDS = {
-    snow:    { n: 900, color: '#ffffff', size: 0.85, fall: 2.2, sway: 0.9, wind: 0.6, op: 0.9 },
+    snow:    { n: 900, color: '#ffffff', size: 0.9, fall: 2.2, sway: 0.9, wind: 0.6, op: 0.95, rim: true, gust: 2.6 },
     sand:    { n: 650, color: '#e8c98f', size: 0.32, fall: 0.6, sway: 0.4, wind: 9.0, op: 0.55, low: true },
     embers:  { n: 260, color: '#ff8a2a', size: 0.5, fall: -2.4, sway: 1.2, wind: 0.4, op: 1.0, add: true, flicker: true },
     pollen:  { n: 220, color: '#fff3b8', size: 0.34, fall: 0.25, sway: 1.1, wind: 0.8, op: 0.75, add: true, low: true },
@@ -30,6 +30,18 @@
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     return (dotTex = new THREE.CanvasTexture(c));
+  }
+  // Snowflake with a soft cool-grey rim: a plain white dot vanishes over white snow ground,
+  // the rim keeps every flake readable on snow and still looks white against dark rock and sky.
+  let flakeTex = null;
+  function flake() {
+    if (flakeTex) return flakeTex;
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 15);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.28, 'rgba(246,249,255,1)');
+    gr.addColorStop(0.55, 'rgba(160,178,206,0.55)'); gr.addColorStop(1, 'rgba(160,178,206,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    return (flakeTex = new THREE.CanvasTexture(c));
   }
 
   class Weather {
@@ -60,7 +72,7 @@
         this.geo = new THREE.BufferGeometry();
         this.wp = new Float32Array(n * 3);
         this.geo.setAttribute('position', new THREE.BufferAttribute(this.wp, 3));
-        this.mat = new THREE.PointsMaterial({ color: k.color, size: k.size, map: dot(), transparent: true, opacity: k.op, depthWrite: false,
+        this.mat = new THREE.PointsMaterial({ color: k.color, size: k.size, map: k.rim ? flake() : dot(), transparent: true, opacity: k.op, depthWrite: false,
           blending: k.add ? THREE.AdditiveBlending : THREE.NormalBlending, sizeAttenuation: true, fog: !k.add });
         this.obj = new THREE.Points(this.geo, this.mat);
       }
@@ -75,11 +87,13 @@
     update(dt) {
       const k = this.k, p = this.p, n = this.n, look = this.sm.camLook || { x: 0, y: 0, z: 0 };
       this.t += dt; const t = this.t;
+      // gusts: snow comes in waves of slanted wind, so it reads as weather and not floating dust
+      const gust = k.gust ? k.gust * Math.max(0, Math.sin(t * 0.33) * Math.sin(t * 0.33 + 0.7)) : 0;
       const ox = look.x - W / 2, oz = look.z - W / 2, oy = (k.low ? -2 : -1) + (look.y || 0);
       const h = k.low ? H * 0.45 : H * 0.8;
       for (let i = 0; i < n; i++) {
         const j = i * 3, ph = this.ph[i];
-        p[j] += (k.wind + Math.sin(t * 0.7 + ph) * (k.sway || 0)) * dt;
+        p[j] += (k.wind + gust + Math.sin(t * 0.7 + ph) * (k.sway || 0)) * dt;
         p[j + 1] -= k.fall * (0.75 + 0.5 * ((i * 7919) % 100) / 100) * dt;
         p[j + 2] += Math.cos(t * 0.6 + ph * 1.3) * (k.sway || 0) * 0.6 * dt;
         if (p[j + 1] < 0) p[j + 1] += h; else if (p[j + 1] > h) p[j + 1] -= h;
