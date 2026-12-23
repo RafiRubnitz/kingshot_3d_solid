@@ -6,16 +6,21 @@
 //     it, and sparks rising and drifting off. Everything is a few draw calls for all torches
 //     (one geometry each for flames, glow and sparks), animated on the GPU from one time value.
 //     No lights, no shadows, no raycast, no gameplay. ?torch=0 = old cones.
+//     Sparks fly on real plume physics (buoyant updraft that fades, drag to terminal fall, breeze
+//     drift, radiative cooling); ?firephys=0 = the old linear rise.
 // =========================================================================
 (function () {
   if (typeof WorldMap === 'undefined' || typeof THREE === 'undefined') return;
   if (new URLSearchParams(location.search).get('torch') === '0') return;
-  const TF = { uTime: { value: 0 } };
+  const TF = { uTime: { value: 0 }, uWind: { value: new THREE.Vector2(0.45, 0.2) } };
+  const PHYS = new URLSearchParams(location.search).get('firephys') !== '0';
   window.TORCH_FIRE = TF;
 
   const origUpd = WorldMap.prototype.updateCourtyard;
   WorldMap.prototype.updateCourtyard = function (time) {
     TF.uTime.value = time;
+    const air = window.KingshotWeather && KingshotWeather.air;           // shared moving air, if the weather exposes it
+    if (air && isFinite(air.x) && isFinite(air.z)) TF.uWind.value.set(air.x * 0.5, air.z * 0.5);
     const tf = this.torchFlames;
     if (tf && this._torchFireFor !== tf) {
       this._torchFireFor = tf;
@@ -124,22 +129,46 @@
     const per = low ? 3 : 7, sp = [];
     tf.ts.forEach((t, i) => { for (let k = 0; k < per; k++) sp.push({ x: t.x, y: baseY + 0.4 * S, z: t.z, seed: i * 13.1 + k * 0.618 }); });
     const sparkMat = add(new THREE.ShaderMaterial({
-      uniforms: { uTime: TF.uTime, uSize: { value: S } },
+      uniforms: { uTime: TF.uTime, uSize: { value: S }, uWind: TF.uWind, uG: { value: (window.GameConfig && GameConfig.GRAVITY) || 115 } },
+      defines: PHYS ? { PHYS: 1 } : {},
       vertexShader: `
-        attribute vec2 corner; attribute float seed; uniform float uTime, uSize;
+        attribute vec2 corner; attribute float seed; uniform float uTime, uSize, uG; uniform vec2 uWind;
         varying vec2 vUv; varying float vA;
         float hh(float x){ return fract(sin(x*91.7)*4375.85); }
         void main(){
-          float sp = 0.35 + hh(seed)*0.35;
-          float t = fract(uTime*sp + hh(seed+3.1));
           vec3 p = position;
+          float t, s;
+#ifdef PHYS
+          // Real plume physics (closed form). Air over the basket rises at w(t) = w0*e^(-t/Tp) as the hot
+          // gas mixes and cools; an ember is held by drag at its terminal fall speed vt (tau = vt/g), so
+          // vy' = (w(t) - vt - vy)/tau, solved exactly: it climbs, tops out where w = vt, then sinks.
+          float life = 1.6 + hh(seed)*1.2;
+          t = mod(uTime + hh(seed+3.1)*life, life);
+          float w0 = (3.6 + hh(seed+1.7)*1.4) * uSize, Tp = 0.8, vt = 0.55 * uSize, tau = vt / uG;
+          float B = w0 / (1.0 - tau/Tp), C = w0 + vt - B;
+          float rise = -vt*t + B*Tp*(1.0 - exp(-t/Tp)) + C*tau*(1.0 - exp(-t/tau));
+          // sideways: the ember relaxes to the breeze (response ~0.35 s with the entrained air) and
+          // spreads outward with the plume cone, ~0.12 per unit of rise
+          float th = 0.35;
+          vec2 drift = uWind * (t - th*(1.0 - exp(-t/th)));
+          float ang = hh(seed+5.0)*6.2832, spread = 0.12*max(rise, 0.0) + 0.04*uSize;
+          p += vec3(drift.x + cos(ang)*spread, rise, drift.y + sin(ang)*spread);
+          float cool = exp(-t/0.9);                                  // radiative cooling: dims and shrinks
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          s = (0.05 + hh(seed+7.3)*0.04) * uSize * (0.45 + 0.55*cool);
+          mv.xy += (corner - vec2(0.0, 0.5)) * vec2(s*2.0, s*4.0);
+          vA = smoothstep(0.0, 0.08, t) * smoothstep(life, life*0.8, t) * (0.25 + 0.75*cool) * (0.6 + 0.4*sin(uTime*30.0 + seed*9.0));
+#else
+          float sp = 0.35 + hh(seed)*0.35;
+          t = fract(uTime*sp + hh(seed+3.1));
           p.y += t * (2.2 + hh(seed+1.7)*1.6) * uSize;
           p.x += (sin(t*6.0 + seed*5.0)*0.22 + t*0.9) * uSize * (hh(seed+5.0)-0.3);
           p.z += (cos(t*5.0 + seed*3.0)*0.22) * uSize;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          float s = (0.05 + hh(seed+7.3)*0.04) * uSize * (1.0 - t*0.6);
+          s = (0.05 + hh(seed+7.3)*0.04) * uSize * (1.0 - t*0.6);
           mv.xy += (corner - vec2(0.0, 0.5)) * vec2(s*2.0, s*4.0);
           vA = sin(t*3.14159) * (0.6 + 0.4*sin(uTime*30.0 + seed*9.0));
+#endif
           vUv = vec2(corner.x, corner.y*2.0 - 1.0);
           gl_Position = projectionMatrix * mv;
         }`,
