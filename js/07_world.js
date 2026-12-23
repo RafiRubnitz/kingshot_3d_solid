@@ -154,6 +154,62 @@ class WorldMap {
     return this.reliefAt(x, z);
   }
 
+  // Organic rock / bush shapes for the scattered props (instead of bare dodecahedra / icosahedra).
+  // kind 'rock': noise-dented icosahedron with flat base, ledges and vertex light (lit tops, dark feet);
+  // kind 'bush': three overlapping lumpy blobs with dark inner shade. variant 0..2 changes the shape.
+  static propGeo(kind, variant) {
+    const key = kind + variant;
+    WorldMap._propGeo = WorldMap._propGeo || {};
+    if (WorldMap._propGeo[key]) return WorldMap._propGeo[key];
+    const rnd = WorldMap.rng(0x51c0de + variant * 977 + (kind === 'bush' ? 4242 : 0));
+    const ph = [rnd() * 9, rnd() * 9, rnd() * 9, rnd() * 9, rnd() * 9, rnd() * 9];
+    const noise = (x, y, z) => Math.sin(x * 2.3 + ph[0]) * Math.sin(y * 2.9 + ph[1]) * Math.sin(z * 2.1 + ph[2]) * 0.6
+      + Math.sin(x * 5.1 + z * 3.7 + ph[3]) * Math.sin(y * 4.3 + ph[4]) * 0.25 + Math.sin((x - z) * 7.3 + y * 6.1 + ph[5]) * 0.12;
+    const pos = [], colr = [];
+    const blob = (cx, cy, cz, r, detail, amp, flatBase) => {
+      const g = new THREE.IcosahedronGeometry(1, detail);
+      const a = g.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        let x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+        let d = 1 + noise(x, y, z) * amp;
+        if (kind === 'rock') {
+          // ledges: squash bands so the rock reads as layered stone
+          y = Math.round(y * 3.2) / 3.2 * 0.35 + y * 0.65;
+          if (flatBase && y < -0.35) y = -0.35 - (y + 0.35) * 0.15;
+        }
+        pos.push(cx + x * d * r, cy + y * d * r, cz + z * d * r);
+      }
+      g.dispose();
+    };
+    if (kind === 'rock') {
+      const sx = 0.85 + rnd() * 0.3, sz = 0.85 + rnd() * 0.3;
+      blob(0, 0, 0, 1, 1, 0.32, true);
+      for (let i = 0; i < pos.length; i += 3) { pos[i] *= sx; pos[i + 2] *= sz; }
+      if (variant === 2) blob(0.7, -0.2, 0.3, 0.55, 1, 0.3, true);   // a chipped-off chunk leaning on it
+    } else {
+      blob(0, 0, 0, 0.8, 1, 0.22, false);
+      blob(0.55, -0.15, 0.2 + rnd() * 0.2, 0.6, 1, 0.25, false);
+      blob(-0.45, -0.2, -0.35 + rnd() * 0.2, 0.55 + variant * 0.05, 1, 0.25, false);
+    }
+    // per-face colour (flat look): light from above, dark feet, a little speckle
+    for (let i = 0; i < pos.length; i += 9) {
+      const ax = pos[i + 3] - pos[i], ay = pos[i + 4] - pos[i + 1], az = pos[i + 5] - pos[i + 2];
+      const bx = pos[i + 6] - pos[i], by = pos[i + 7] - pos[i + 1], bz = pos[i + 8] - pos[i + 2];
+      const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      const up = ny / (Math.hypot(nx, ny, nz) || 1);
+      const my = (pos[i + 1] + pos[i + 4] + pos[i + 7]) / 3;
+      let v;
+      if (kind === 'rock') v = 0.78 + Math.max(0, up) * 0.3 + (my < -0.2 ? -0.18 : 0) + (rnd() - 0.5) * 0.1;
+      else v = 0.62 + Math.max(0, up) * 0.42 + my * 0.2 + (rnd() - 0.5) * 0.12;
+      for (let k = 0; k < 3; k++) colr.push(v, v, v);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+    geo.computeVertexNormals();
+    return (WorldMap._propGeo[key] = geo);
+  }
+
   // ---- Terrain relief: gentle hills away from the road. Exactly 0 on and near the road, pads,
   // plateau, ramp, spawn gate and pond, so gameplay (path, pads, ranges) stays identical. ----
   static rng(seed) {
@@ -272,6 +328,14 @@ class WorldMap {
       this.group.add(im);
     };
     const flat = c0 => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true });
+    // Rocks and bushes: three shape variants each, vertex-lit (?rocks=code = old dodecahedra)
+    const codeRocks = /[?&]rocks=code/.test(location.search);
+    const propMat = () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true, vertexColors: true });
+    const place3 = (kind, oldGeo, list, shadow, tint) => {
+      if (codeRocks) return place(oldGeo, flat(), list, shadow, tint);
+      const mat = propMat();
+      for (let v = 0; v < 3; v++) place(WorldMap.propGeo(kind, v), mat, list.filter((_, k) => k % 3 === v), shadow, tint);
+    };
 
     // Rocks and boulders (away from road)
     const rocks = [];
@@ -281,7 +345,7 @@ class WorldMap {
       const s = 0.5 + rnd() * rnd() * 2.1;
       rocks.push({ x, y: this.getHeightAt(x, z) + s * 0.15, z, ry: rnd() * 6.3, rx: rnd() * 0.5, sx: s * (0.9 + rnd() * 0.6), sy: s * (0.55 + rnd() * 0.35), sz: s * (0.9 + rnd() * 0.5) });
     }
-    place(new THREE.DodecahedronGeometry(1, 0), flat(), rocks, true, mix('#8b8f94', 0.72));
+    place3('rock', new THREE.DodecahedronGeometry(1, 0), rocks, true, mix('#8b8f94', 0.72));
 
     // Bushes
     const bushes = [];
@@ -291,7 +355,7 @@ class WorldMap {
       const s = 0.7 + rnd() * 0.8;
       bushes.push({ x, y: this.getHeightAt(x, z) + s * 0.25, z, ry: rnd() * 6.3, sx: s * (1 + rnd() * 0.5), sy: s * 0.75, sz: s * (1 + rnd() * 0.4) });
     }
-    place(new THREE.IcosahedronGeometry(1, 1), flat(), bushes, true, this.foliage.mid.clone().multiplyScalar(0.85));
+    place3('bush', new THREE.IcosahedronGeometry(1, 1), bushes, true, this.foliage.mid.clone().multiplyScalar(0.85));
 
     // Grass tufts (valley + plateau rim), no shadows
     const tuftGeo = (() => {
@@ -408,7 +472,7 @@ class WorldMap {
         boulders.push({ x, y: this.getHeightAt(x, z) + s * 0.2, z, ry: rnd() * 6.3, rx: rnd() * 0.4, rz: rnd() * 0.3, sx: s * (1 + rnd() * 0.4), sy: s * (0.7 + rnd() * 0.3), sz: s * (0.9 + rnd() * 0.4) });
       }
     }
-    place(new THREE.DodecahedronGeometry(1, 0), flat(), boulders, true, new THREE.Color('#8f7766').lerp(mix('#8b8f94', 0.72), 1 - WorldMap.goldenK(theme)));
+    place3('rock', new THREE.DodecahedronGeometry(1, 0), boulders, true, new THREE.Color('#8f7766').lerp(mix('#8b8f94', 0.72), 1 - WorldMap.goldenK(theme)));
   }
 
   // ---- Castle courtyard: cobbled paths castle→pads, torches, banners, supply piles (visual only) ----
