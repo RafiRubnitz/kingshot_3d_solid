@@ -18,9 +18,25 @@
       color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   }
 
+  // Real physics (?fwphys=0 = old fake drift). One world gravity g; a rocket
+  // burns its motor for tb seconds at net upward acceleration A, then coasts
+  // to its apex, where the shell bursts (real shells are timed to the apex).
+  // Given burst height H and time to apex T: vb = 2H/T, tb = T - vb/g, A = vb/tb.
+  // Stars feel quadratic air drag, a = g - k|v|v: they fly out fast, slow
+  // down within a few metres and sink at the terminal speed sqrt(g/k).
+  const oldPhys = /[?&]fwphys=0/.test(location.search);
+  const G = () => (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115;
+  const STAR_K = 0.4;            // drag per unit length: ~5 unit burst radius, 17 u/s terminal fall
+
   P.wcLaunch = function (x, y, z, delay) {
-    this.wcRockets.push({ x, y, z, vy: 15 + Math.random() * 4, t: -delay,
-      fuse: 0.75 + Math.random() * 0.3, hex: COLORS[(Math.random() * COLORS.length) | 0], mesh: null });
+    const r = { x, y, z, vy: 15 + Math.random() * 4, t: -delay,
+      fuse: 0.75 + Math.random() * 0.3, hex: COLORS[(Math.random() * COLORS.length) | 0], mesh: null };
+    if (!oldPhys) {
+      const g = G(), H = 14 + Math.random() * 2, T = 1.0 + Math.random() * 0.15;
+      const vb = 2 * H / T, tb = Math.max(0.05, T - vb / g);
+      r.vy = 0; r.acc = vb / tb + g; r.burn = tb; r.fuse = T;
+    }
+    this.wcRockets.push(r);
   };
 
   P.wcBurst = function (r) {
@@ -28,12 +44,16 @@
     const hex2 = COLORS[(Math.random() * COLORS.length) | 0];
     for (let i = 0; i < n; i++) {
       // even spread on a sphere, a bit flattened so it reads from the top-down camera
-      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = 7 + Math.random() * 3;
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2,
+        s = oldPhys ? 7 + Math.random() * 3 : 40 + Math.random() * 10;
       const k = Math.sqrt(1 - u * u);
       const m = new THREE.Mesh(sparkGeo, mat(i % 3 ? r.hex : hex2).clone());
       m.position.set(r.x, r.y, r.z);
       this.sceneMgr.scene.add(m);
-      this.wcSparks.push({ m, vx: Math.cos(a) * k * s, vy: u * s * 0.7 + 2, vz: Math.sin(a) * k * s, life: 1.1, max: 1.1 });
+      // real stars burst as a true sphere around the shell (old: flattened, +2 up)
+      this.wcSparks.push(oldPhys
+        ? { m, vx: Math.cos(a) * k * s, vy: u * s * 0.7 + 2, vz: Math.sin(a) * k * s, life: 1.1, max: 1.1 }
+        : { m, vx: Math.cos(a) * k * s, vy: u * s, vz: Math.sin(a) * k * s, life: 0.85, max: 0.85 });
     }
     if (this.fx) { this.fx.ball(r.x, r.y, r.z, 2.2, r.hex, 0.25); this.fx.pulse(r.x, r.y - 2, r.z, 0.7, r.hex); }
     if (this.audio && this.audio.playTone) this.audio.playTone(300 + Math.random() * 200, 60, 0.35, 'sawtooth', 0.035);
@@ -70,7 +90,15 @@
         r.mesh.scale.setScalar(1.6);
         this.sceneMgr.scene.add(r.mesh);
       }
-      r.y += r.vy * dt; r.vy -= 6 * dt;
+      if (oldPhys) { r.y += r.vy * dt; r.vy -= 6 * dt; }
+      else {
+        // exact over the step: thrust while the motor burns, free fall after
+        const g = G(), t0 = r.t - dt, tb = r.burn;
+        const a1 = Math.max(0, Math.min(tb, r.t) - Math.max(0, t0));   // burn time in this step
+        const a2 = dt - a1, A = r.acc - g;
+        r.y += r.vy * a1 + 0.5 * A * a1 * a1; r.vy += A * a1;
+        r.y += r.vy * a2 - 0.5 * g * a2 * a2; r.vy -= g * a2;
+      }
       r.mesh.position.set(r.x + Math.sin(r.t * 30) * 0.08, r.y, r.z);
       if (Math.random() < 0.6) this.spawnParticles(r.x, r.y - 0.3, r.z, '#ffd27a', 1, 1.5);
       if (r.t >= r.fuse) {
@@ -82,8 +110,19 @@
     for (let i = this.wcSparks.length - 1; i >= 0; i--) {
       const s = this.wcSparks[i];
       s.life -= dt;
-      s.vy -= 7 * dt; s.vx *= 0.97; s.vz *= 0.97;
-      s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
+      if (oldPhys) {
+        s.vy -= 7 * dt; s.vx *= 0.97; s.vz *= 0.97;
+        s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
+      } else {
+        // quadratic drag, small substeps so it is stable and frame-rate independent
+        const g = G(), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+        for (let j = 0; j < n; j++) {
+          const sp = Math.hypot(s.vx, s.vy, s.vz), d = 1 / (1 + STAR_K * sp * h);
+          s.vy -= g * h;
+          s.vx *= d; s.vy *= d; s.vz *= d;
+          s.m.position.x += s.vx * h; s.m.position.y += s.vy * h; s.m.position.z += s.vz * h;
+        }
+      }
       const t = Math.max(0, s.life) / s.max;
       s.m.material.opacity = t;
       s.m.scale.setScalar(0.6 + t * 0.8);
