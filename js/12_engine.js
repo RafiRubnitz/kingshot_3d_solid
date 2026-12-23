@@ -1226,8 +1226,23 @@ class GameEngine {
           pr.x += (dx / dist) * pr.speed * dt;
           pr.y += (dy / dist) * pr.speed * dt;
           pr.z += (dz / dist) * pr.speed * dt;
-          pr.mesh.position.set(pr.x, pr.y, pr.z);
-          pr.mesh.lookAt(tx, ty, tz);
+          if ((pr.kind === 'bolt' || pr.kind === 'cannonball') && GameConfig.GRAVITY) {
+            // Real gravity (2026-12-23): seen from the target, a shot that reaches it in time T under gravity g
+            // rises above the straight line by g t (T - t) / 2 (zero at launch and at impact, apex g T^2 / 8).
+            // T = time flown + time still to go along the line, so hit timing and damage are unchanged; the
+            // bolt or ball points along its true velocity, nose up on the way out and nose down at the end.
+            pr.age = (pr.age || 0) + dt;
+            const left = Math.max(0, dist - pr.speed * dt) / pr.speed, g = GameConfig.GRAVITY;
+            const lift = 0.5 * g * pr.age * left;
+            pr.mesh.position.set(pr.x, pr.y + lift, pr.z);
+            if (pr.kind === 'bolt') {
+              const vUp = 0.5 * g * (left - pr.age); // d(lift)/dt along the flight
+              pr.mesh.lookAt(pr.x + dx / dist, pr.y + lift + dy / dist + vUp / pr.speed, pr.z + dz / dist);
+            } else pr.mesh.rotation.x += dt * 6; // cannonball spins in flight
+          } else {
+            pr.mesh.position.set(pr.x, pr.y, pr.z);
+            pr.mesh.lookAt(tx, ty, tz);
+          }
         }
       }
     }
