@@ -120,7 +120,12 @@
       // fall stays inside the camera view (the camera looks down ~49 deg)
       const side = rnd() < 0.5 ? -1 : 1;
       const from = { x: p.x + side * (5 + rnd() * 2), y: p.y + 12 + rnd() * 2, z: p.z - 2 - rnd() * 1.5 };
-      st.falls.push({ p, g, rock, head, from, T: p.t, spin: new THREE.Vector3(rnd() * 6 - 3, rnd() * 6 - 3, rnd() * 6 - 3) });
+      // real gravity (GameConfig.GRAVITY): the rock enters with a downward speed vin and then falls
+      // freely for the cast delay T, so it must start 0.5 g T^2 + vin T above the impact point
+      // (~35 units for T 0.7s); it streaks in from above the screen and accelerates into the ring
+      const G = GameConfig.GRAVITY, vin = 8 + rnd() * 4;
+      if (G && p.t > 0) from.y = p.y + 0.8 + 0.5 * G * p.t * p.t + vin * p.t;
+      st.falls.push({ p, g, rock, head, from, vin, G, T: p.t, spin: new THREE.Vector3(rnd() * 6 - 3, rnd() * 6 - 3, rnd() * 6 - 3) });
     } catch (err) { /* visual only */ }
     return ok;
   };
@@ -141,14 +146,24 @@
           e.entityLayer.remove(f.g); f.head.material.dispose();
           st.falls.splice(i, 1); continue;
         }
-        const k = Math.max(0, Math.min(1, 1 - f.p.t / f.T)), kk = Math.pow(k, 1.35); // speeds up a little
-        const x = f.from.x + (f.p.x - f.from.x) * kk, y = f.from.y + (f.p.y + 0.8 - f.from.y) * kk, z = f.from.z + (f.p.z - f.from.z) * kk;
+        const k = Math.max(0, Math.min(1, 1 - f.p.t / f.T));
+        let x, y, z, dx, dy, dz;
+        if (f.G) { // true ballistic fall: constant sideways speed, vertical speed grows by g every second
+          const tau = f.T - Math.max(0, f.p.t), vx = (f.p.x - f.from.x) / f.T, vz = (f.p.z - f.from.z) / f.T;
+          x = f.from.x + vx * tau; z = f.from.z + vz * tau;
+          y = f.from.y - f.vin * tau - 0.5 * f.G * tau * tau;
+          dx = -vx; dy = f.vin + f.G * tau; dz = -vz; // trail points back along the velocity
+        } else {
+          const kk = Math.pow(k, 1.35);
+          x = f.from.x + (f.p.x - f.from.x) * kk; y = f.from.y + (f.p.y + 0.8 - f.from.y) * kk; z = f.from.z + (f.p.z - f.from.z) * kk;
+          dx = (f.from.x - f.p.x); dy = (f.from.y - f.p.y); dz = (f.from.z - f.p.z);
+        }
         f.g.position.set(x, y, z);
         f.rock.rotation.x += f.spin.x * dt; f.rock.rotation.y += f.spin.y * dt; f.rock.rotation.z += f.spin.z * dt;
         f.head.scale.setScalar(4.2 + 1.2 * Math.sin(performance.now() / 40) + 1.5 * k);
         if (f.p.ring) f.p.ring.scale.setScalar(1.25 - 0.25 * k);
         // trail: fire close behind, smoke further up
-        const dx = (f.from.x - f.p.x), dy = (f.from.y - f.p.y), dz = (f.from.z - f.p.z), L = Math.hypot(dx, dy, dz) || 1;
+        const L = Math.hypot(dx, dy, dz) || 1;
         const steps = low ? 2 : 4;
         for (let s = 0; s < steps; s++) {
           const back = s * 0.6, j = () => (rnd() - 0.5) * 0.8;
