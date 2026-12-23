@@ -81,22 +81,69 @@
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     tex = new THREE.CanvasTexture(cv); return tex;
   }
-  function spark(eng, x, y, z, hex, size, life, vy, spread, wisp) {
+  // Real physics for the embers and the soul wisp (Dec 23 hourly; ?deathphys=0 = old drift).
+  // Ember: a light glowing flake riding the hot plume over the burning body. The plume's updraft
+  // fades as w0*e^(-t/TB) as the hot gas mixes; the flake is held by drag at its own terminal
+  // fall speed VT (relaxation time VT/g is ~0.01 s, so it follows the air at once). Its rise
+  // speed is w0*e^(-t/TB) - VT, integrated exactly: it climbs, tops out at t = TB*ln(w0/VT) and
+  // sinks. Sideways it spreads with the plume cone (entrainment, radius grows ~0.12 per unit of
+  // rise, Morton-Taylor-Turner), so it moves outward from the body's axis at c*w(t).
+  // Wisp: a big buoyant puff that starts at rest and accelerates to its terminal rise speed
+  // (buoyancy = drag) as Wt*(1 - e^(-t/TA)); it sways from vortex shedding at the Strouhal
+  // frequency f = St*w/D (St 0.21, D = its size), so a bigger wisp (the boss) sways slower.
+  const PHYS = !/[?&]deathphys=0\b/.test(location.search);
+  const DP = { VT: 1.0, TB: 1.1, CONE: 0.12, TA: 0.35, ST: 0.21, SWAY: 0.3 };
+  function spark(eng, x, y, z, hex, size, life, vy, spread, wisp, cx, cz) {
     eng.dfxSparks = eng.dfxSparks || [];
     if (eng.dfxSparks.length >= D.MAX_SPARKS) return;
     const m = new THREE.SpriteMaterial({ map: glowTex(), color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const s = new THREE.Sprite(m); s.position.set(x, y, z); s.scale.setScalar(size);
     eng.entityLayer.add(s);
-    eng.dfxSparks.push({ s, life, max: life, vy, vx: (Math.random() - 0.5) * spread, vz: (Math.random() - 0.5) * spread, size, wisp, ph: Math.random() * 6 });
+    const p = { s, life, max: life, vy, vx: (Math.random() - 0.5) * spread, vz: (Math.random() - 0.5) * spread, size, wisp, ph: Math.random() * 6, age: 0 };
+    if (PHYS) {
+      if (wisp) { p.wt = vy; p.side = Math.random() < 0.5 ? 1 : -1; }
+      else {
+        p.w0 = vy * 1.3 + DP.VT;                       // same early climb as before, then the plume fades
+        let dx = x - (cx === undefined ? x : cx), dz = z - (cz === undefined ? z : cz);
+        let L = Math.hypot(dx, dz);
+        if (L < 1e-3) { const a = Math.random() * 6.283; dx = Math.cos(a); dz = Math.sin(a); L = 1; }
+        const c = DP.CONE * (1 + Math.random());          // cone + a little turbulent scatter
+        p.rx = dx / L * c; p.rz = dz / L * c;
+      }
+    }
+    eng.dfxSparks.push(p);
+  }
+  function stepPhys(p, dt) {
+    const t0 = p.age, t1 = p.age + dt; p.age = t1;
+    if (p.wisp) {
+      // w(t) = Wt(1 - e^(-t/TA)); exact rise over the step
+      const E0 = Math.exp(-t0 / DP.TA), E1 = Math.exp(-t1 / DP.TA);
+      const dy = p.wt * (dt - DP.TA * (E0 - E1));
+      const w = p.wt * (1 - E1);
+      const f = DP.ST * Math.max(w, 0.05) / Math.max(0.3, p.size);   // Strouhal shedding
+      p.ph += 6.283 * f * dt;
+      p.s.position.y += dy;
+      p.s.position.x += p.side * DP.SWAY * w * Math.sin(p.ph) * dt;
+      p.s.position.z += DP.SWAY * 0.5 * w * Math.cos(p.ph) * dt;
+      return;
+    }
+    // plume part of the rise, exact: integral of w0 e^(-t/TB)
+    const plume = p.w0 * DP.TB * (Math.exp(-t0 / DP.TB) - Math.exp(-t1 / DP.TB));
+    p.s.position.y += plume - DP.VT * dt;
+    p.s.position.x += p.rx * plume;
+    p.s.position.z += p.rz * plume;
   }
   function updateSparks(eng, dt) {
     const a = eng.dfxSparks; if (!a || !a.length) return;
     for (let i = a.length - 1; i >= 0; i--) {
       const p = a[i]; p.life -= dt; const t = 1 - Math.max(0, p.life) / p.max;
-      p.ph += dt * 3;
-      p.s.position.x += (p.vx + (p.wisp ? Math.sin(p.ph) * 0.5 : 0)) * dt;
-      p.s.position.z += p.vz * dt;
-      p.s.position.y += p.vy * dt * (p.wisp ? 1 : (1 - t * 0.5));
+      if (PHYS) stepPhys(p, dt);
+      else {
+        p.ph += dt * 3;
+        p.s.position.x += (p.vx + (p.wisp ? Math.sin(p.ph) * 0.5 : 0)) * dt;
+        p.s.position.z += p.vz * dt;
+        p.s.position.y += p.vy * dt * (p.wisp ? 1 : (1 - t * 0.5));
+      }
       p.s.material.opacity = p.wisp ? Math.sin(Math.min(1, t * 1.3) * Math.PI) * 0.7 : (1 - t);
       p.s.scale.setScalar(p.size * (p.wisp ? 0.7 + t * 0.9 : 1 - t * 0.6));
       if (p.life <= 0) { eng.entityLayer.remove(p.s); p.s.material.dispose(); a.splice(i, 1); }
@@ -137,7 +184,7 @@
             c.emb -= 1;
             const r = 0.55 * scale, a = Math.random() * 6.283;
             spark(this, c.e.x + Math.cos(a) * r * Math.random(), c.dfx.u.base.value + c.dfx.h * (0.05 + k * 0.6),
-              c.e.z + Math.sin(a) * r * Math.random(), c.dfx.u.edge.value.getHex(), 0.28 + Math.random() * 0.18, 0.7 + Math.random() * 0.5, 1.6 + Math.random() * 1.6, 0.6, false);
+              c.e.z + Math.sin(a) * r * Math.random(), c.dfx.u.edge.value.getHex(), 0.28 + Math.random() * 0.18, 0.7 + Math.random() * 0.5, 1.6 + Math.random() * 1.6, 0.6, false, c.e.x, c.e.z);
           }
         }
       }
@@ -145,5 +192,5 @@
     }
     this.corpses = this.corpses.filter(c => !c.done);
   };
-  GameConfig.DEATH_FX = D;
+  GameConfig.DEATH_FX = D; GameConfig.DEATH_PHYS = DP;
 })();
