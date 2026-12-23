@@ -94,6 +94,7 @@ What separates us from a commercial TD today:
 - First-day onboarding in 3 short prompts instead of the help bar. Hebrew-first typography, consistent icon set.
 - *2026-12-21: build moment (js/34_build_rise.js): a bought tower rises out of a dust cloud with a squash-and-stretch bounce, a gold light column and thrown stone/plank chips; an upgrade pops the tower and spirals gold sparks up it. Visual only, `?buildfx=0` off.*
 - *Bar:* a new player wins day 1 without reading anything.
+- *2026-12-23 hourly (physics): freeze ice in js/38_freeze_fx.js is real: shatter shards fly ballistic under the world gravity (launched with v = sqrt(2gh)/sin elev for a chosen peak), bounce once off the road (restitution 0.2) with a Coulomb friction impulse, then skate on ice friction (mu 0.12, a = mu g) and tumble at speed/radius until they rest ~3-4 units out; frost sparkles are diamond dust that drag holds at a 1 u/s terminal fall (tau = vt/g) instead of floating up. Visual only, `?icephys=0` = old bounce.*
 
 ## Milestone 7 — Performance and phones (S–M)
 *2026-12-21: auto quality ladder (js/27_perf.js): measures real wall-clock fps (09's check used capped dt, so very slow phones never stepped down) and steps bloom → post pass → pixel ratio 1.5 → 1 + 1024 shadows → no shadows after two slow 4 s windows; remembers the step per device (`?q=auto` resets, `?perf=N` forces, `?fps=1` meter). Left: measure on a real mid phone.*
