@@ -4,6 +4,11 @@
 // light column, a dust ring and stone/plank chips thrown out. Upgrade: the tower pops 15% and
 // a spiral of gold sparks climbs it. Visual only: no game numbers, nothing raycastable.
 // Patches GameEngine.rebuildPadMesh/update after load. `?buildfx=0` turns it off.
+// Physics (Dec 23): chips are true ballistic ejecta under GameConfig.GRAVITY (launch speed from
+// the peak height they reach, v = sqrt(2gh)/sin(elev)), bounce off the ground with restitution
+// and a Coulomb friction impulse, then roll (spin = speed / radius) until friction stops them.
+// The dust ring is a radial gravity current: its front spreads as r ~ sqrt(t) (constant-volume
+// inertial phase) and the dust settles at a slow terminal speed. `?buildphys=0` = old drift.
 // =========================================================================
 (function () {
   if (typeof GameEngine === 'undefined' || typeof THREE === 'undefined') return;
@@ -29,6 +34,9 @@
     };
     return G;
   }
+  const PHYS = !/[?&]buildphys=0\b/.test(location.search);
+  const grav = () => (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115;
+  const CHIP_E = 0.3, CHIP_MU = 0.6, CHIP_R = 0.14;     // restitution, friction, rolling radius
   const easeOutBack = (t, s = 2.2) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2);
 
   function add(eng, m) { m.raycast = () => {}; m.castShadow = false; eng.sceneMgr.scene.add(m); return m; }
@@ -50,7 +58,8 @@
         const r0 = 1.1 + Math.random() * 0.5;
         m.position.set(x + Math.cos(a) * r0, y + 0.4, z + Math.sin(a) * r0);
         m.scale.setScalar(0.5);
-        list.push({ kind: 'puff', m, t: 0, dur: 0.9 + Math.random() * 0.4, vx: Math.cos(a) * 3.2, vz: Math.sin(a) * 3.2, vy: 1.1 + Math.random(), s0: 0.55 + Math.random() * 0.35 });
+        list.push({ kind: 'puff', m, t: 0, dur: 0.9 + Math.random() * 0.4, vx: Math.cos(a) * 3.2, vz: Math.sin(a) * 3.2, vy: 1.1 + Math.random(), s0: 0.55 + Math.random() * 0.35,
+          cx: x, cz: z, ca: Math.cos(a), sa: Math.sin(a), r0, y0: y + 0.4, lift: 0.5 + Math.random() * 0.5 });
       }
       // stone and plank chips
       const c = low ? 4 : 9;
@@ -59,8 +68,16 @@
         const m = add(eng, new THREE.Mesh(g.chip, g.chipMats[i % g.chipMats.length]));
         m.position.set(x, y + 0.8, z);
         m.scale.setScalar(0.7 + Math.random() * 0.7);
+        if (PHYS) {
+          // peak height h (0.6-1.6 units) at elevation 55-80 deg: v0 = sqrt(2gh)/sin(elev)
+          const g0 = grav(), h = 0.6 + Math.random() * 1.0, el = (55 + Math.random() * 25) * Math.PI / 180;
+          const v0 = Math.sqrt(2 * g0 * h) / Math.sin(el), vh = v0 * Math.cos(el);
+          list.push({ kind: 'chip', m, t: 0, dur: 2.2, vx: Math.cos(a) * vh, vz: Math.sin(a) * vh, vy: v0 * Math.sin(el),
+            spin: (Math.random() - 0.5) * 18, floor: y + 0.15 * m.scale.x, bounced: false, phys: true, rest: false });
+        } else {
         list.push({ kind: 'chip', m, t: 0, dur: 1.4, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 6 + Math.random() * 3.5,
           spin: (Math.random() - 0.5) * 14, floor: y + 0.15, bounced: false });
+        }
       }
       // gold light column
       const bm = new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -120,7 +137,40 @@
       }
       if (it.t < 0) { it.m.visible = false; continue; }
       it.m.visible = true;
-      if (it.kind === 'puff') {
+      if (it.kind === 'puff' && PHYS) {
+        // radial gravity current: front r = r0 + A*sqrt(t); the cloud is lifted by the burst
+        // (fading as e^(-t/0.25)) and settles at a terminal speed of 0.6 u/s
+        const rr = it.r0 + 2.6 * Math.sqrt(it.t);
+        const yy = it.y0 + it.lift * (1 - Math.exp(-it.t / 0.25)) - 0.6 * Math.max(0, it.t - 0.25);
+        it.m.position.set(it.cx + it.ca * rr, Math.max(it.y0 - 0.2, yy), it.cz + it.sa * rr);
+        it.m.scale.setScalar(it.s0 * (1 + 1.6 * k));
+        it.m.material.opacity = 0.8 * (1 - k) * (1 - k * 0.3);
+      } else if (it.kind === 'chip' && it.phys) {
+        const g0 = grav();
+        if (!it.rest) {
+          it.vy -= g0 * d;
+          it.m.position.x += it.vx * d; it.m.position.y += it.vy * d; it.m.position.z += it.vz * d;
+          if (it.m.position.y > it.floor + 1e-3) {
+            it.m.rotation.x += it.spin * d; it.m.rotation.z += it.spin * 0.7 * d;   // free tumble
+          } else {
+            it.m.position.y = it.floor;
+            const vn = Math.abs(it.vy), vt = Math.hypot(it.vx, it.vz);
+            if (vn > 2.5) {                        // bounce: restitution + Coulomb friction impulse
+              it.vy = vn * CHIP_E;
+              const dv = Math.min(vt, CHIP_MU * (1 + CHIP_E) * vn), f = vt > 1e-6 ? (vt - dv) / vt : 0;
+              it.vx *= f; it.vz *= f; it.spin *= 0.5;
+            } else {                               // sliding/rolling: a = mu_roll * g
+              it.vy = 0;
+              const dv = 0.25 * g0 * d, f = vt > dv ? (vt - dv) / vt : 0;
+              it.vx *= f; it.vz *= f;
+              const v2 = vt * f;
+              if (v2 > 1e-3) { const ang = Math.atan2(it.vx, it.vz); it.m.rotation.y = ang; it.m.rotation.x += (v2 / CHIP_R) * d * 0.3; }
+              else it.rest = true;
+            }
+          }
+        }
+        if (k > 0.8) it.m.scale.multiplyScalar(0.9);
+      } else if (it.kind === 'puff') {
         const drag = Math.exp(-3 * d);
         it.vx *= drag; it.vz *= drag; it.vy *= drag;
         it.m.position.x += it.vx * d; it.m.position.z += it.vz * d; it.m.position.y += it.vy * d;
