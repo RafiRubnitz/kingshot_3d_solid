@@ -1,6 +1,7 @@
 // =========================================================================
 // 33. IMPACT FX — big hits leave a mark. Cannon, mortar and catapult shells
-// and the meteor now throw dirt and stone chunks that bounce on the ground,
+// and the meteor now throw dirt and stone chunks that fly real ballistic ejecta
+// arcs under GameConfig.GRAVITY and bounce/slide on the terrain with restitution and friction,
 // puff brown smoke that rises and spreads, and burn a dark scorch mark that
 // fades over a few seconds. Frost shells crack into ice shards and leave a
 // pale frost patch instead. Visual only: wraps GameEngine.splashDamage and
@@ -105,14 +106,22 @@
       const n = big ? (low ? 14 : 26) : (low ? 5 : 9);
       const col = new THREE.Color();
       const pal = frost ? ['#e8f7ff', '#bfe6ff', '#9fd4f5'] : ['#5c4632', '#7a5e42', '#8d8170', '#4a3a2a', '#a08c74'];
+      // Real ejecta: each chunk leaves the crater rim on a cone 35-60 deg above the ground (crater
+      // ejecta fly at ~45 deg), with the launch speed that lifts it to a peak height h under the
+      // world gravity: v0 = sqrt(2 g h) / sin(elev). Bigger blasts (more energy) throw higher.
+      const G = GameConfig.GRAVITY || 115;
       for (let i = 0; i < n; i++) {
         const k = this.debNext++ % N_DEB, d = this.debS[k];
-        const a = Math.random() * 6.283, sp = (big ? 6 : 3.5) * (0.5 + Math.random());
+        const a = Math.random() * 6.283, el = (35 + Math.random() * 25) * Math.PI / 180;
+        const h = (big ? 2.4 : 1.3) * (0.4 + Math.random() * 0.8) * Math.min(1.4, Math.max(0.7, radius / 3.5));
+        const v0 = Math.sqrt(2 * G * h) / Math.sin(el), vh = v0 * Math.cos(el);
         d.x = x + Math.cos(a) * 0.3; d.z = z + Math.sin(a) * 0.3; d.y = gy + 0.3; d.gy = gy;
-        d.vx = Math.cos(a) * sp; d.vz = Math.sin(a) * sp; d.vy = (big ? 9 : 6) * (0.55 + Math.random() * 0.6);
+        d.vx = Math.cos(a) * vh; d.vz = Math.sin(a) * vh; d.vy = v0 * Math.sin(el);
         d.rx = Math.random() * 6; d.ry = Math.random() * 6; d.sp = 6 + Math.random() * 10;
         d.s = (big ? 1.4 : 0.9) * (0.5 + Math.random() * 0.9) * (frost ? 0.8 : 1);
-        d.life = d.max = 1.1 + Math.random() * 0.6; d.bounce = 0;
+        d.life = d.max = 1.1 + Math.random() * 0.6; d.bounce = 0; d.rest = false;
+        d.e = frost ? 0.2 : 0.35;          // coefficient of restitution (ice shatters, stone bounces a bit)
+        d.mu = frost ? 0.15 : 0.6;         // Coulomb friction with the ground
         this.deb.setColorAt(k, col.set(pal[(Math.random() * pal.length) | 0]));
       }
       if (this.deb.instanceColor) this.deb.instanceColor.needsUpdate = true;
@@ -131,15 +140,45 @@
       }
     }
 
+    // One chunk under real physics: world gravity, then on touching the terrain an impulse along the
+    // local ground normal (restitution e) and Coulomb friction along the surface (the tangential
+    // change is capped at mu * (1+e) * |normal speed|). Once slow it rolls: spin = speed / radius.
+    // Visual only: chunks never touch enemies, damage or timing.
+    stepChunk(d, dt) {
+      const G = GameConfig.GRAVITY || 115, r = 0.22 * d.s;
+      const sub = dt > 1 / 45 ? 2 : 1, h = dt / sub;
+      for (let q = 0; q < sub; q++) {
+        d.vy -= G * h; d.x += d.vx * h; d.y += d.vy * h; d.z += d.vz * h;
+        const gy = this.groundY(d.x, d.z);
+        if (d.y < gy + r) {
+          // ground normal from the height field (central differences)
+          const e2 = 0.5, hx = this.groundY(d.x + e2, d.z) - this.groundY(d.x - e2, d.z);
+          const hz = this.groundY(d.x, d.z + e2) - this.groundY(d.x, d.z - e2);
+          let nx = -hx / (2 * e2), ny = 1, nz = -hz / (2 * e2); const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+          d.y = gy + r;
+          const vn = d.vx * nx + d.vy * ny + d.vz * nz;
+          if (vn < 0) {
+            let tx = d.vx - vn * nx, ty = d.vy - vn * ny, tz = d.vz - vn * nz;
+            const vt = Math.hypot(tx, ty, tz), dvt = Math.min(vt, d.mu * (1 + d.e) * -vn);
+            const keep = vt > 1e-6 ? (vt - dvt) / vt : 0;
+            const bn = -vn * d.e < 1.2 ? 0 : -vn * d.e; // below ~1.2 u/s it stops hopping and slides
+            d.vx = tx * keep + bn * nx; d.vy = ty * keep + bn * ny; d.vz = tz * keep + bn * nz;
+            d.bounce++;
+          }
+          if (Math.hypot(d.vx, d.vz) < 0.15 && Math.abs(d.vy) < 1.2) { d.vx = d.vz = d.vy = 0; d.rest = true; }
+          d.sp = Math.hypot(d.vx, d.vz) / Math.max(0.05, r); // rolling: omega = v / r
+        }
+      }
+      d.rx += d.sp * dt; d.ry += d.sp * 0.7 * dt;
+    }
+
     update(dt) {
       let any = false;
       const D = this.dummy;
       for (let k = 0; k < N_DEB; k++) {
         const d = this.debS[k]; if (d.life <= 0) continue; any = true;
         d.life -= dt;
-        d.vy -= 24 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-        if (d.y < d.gy + 0.08) { d.y = d.gy + 0.08; d.vy = d.bounce++ < 2 ? -d.vy * 0.35 : 0; d.vx *= 0.55; d.vz *= 0.55; d.sp *= 0.5; }
-        d.rx += d.sp * dt; d.ry += d.sp * 0.7 * dt;
+        if (!d.rest) this.stepChunk(d, dt);
         const shrink = d.life < 0.35 ? Math.max(0, d.life / 0.35) : 1;
         D.position.set(d.x, d.y, d.z); D.rotation.set(d.rx, d.ry, 0); D.scale.setScalar(Math.max(0.001, d.s * shrink));
         if (d.life <= 0) { D.position.y = -99; D.scale.setScalar(0.001); }
