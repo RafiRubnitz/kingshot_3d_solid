@@ -97,6 +97,8 @@ Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has
 
 *2026-12-23 (hourly, seed grid): autumn highlands 3.55 → 3.3. Strong bot seeds 1–6 at 3.3 won 6/6 (castle 71–230, avg score 0.60), right on the 'קל' 0.6 target, so 3.55 was too hard. Autumn games are slow (~5 min each), so `tools/simcore.mjs` now launches puppeteer with `protocolTimeout: 900000` (the default 180 s crashed the grid).*
 
+*2026-12-24: all 10 maps recalibrated after three changes landed together: real gravity for shells (night stack), towers moved beside the road (`tools/place_pads.mjs`), cannon damage by Rafi's rule. Strong bot, RUNS=3, `BRACKET=0.45,1.15 STEPS=4` (new calibrate option: search around the current value); classic and citadel hit the top of that bracket and were rerun with `BRACKET=1.1,1.9`. Old → new: classic 3.47 → 4.25, frost 1.53 → 1.59, desert 1.97 → 2.14, volcano 3.89 → 3.71, emerald 1.62 → 1.76, crystal 1.87 → 2.03, iron harbor 3.35 → 3.34, autumn 3.3 → 2.86, twin bridges 2.5 → 2.49, shadow citadel 2.55 → 3.0. Seed-1 check games: nothing loses w1 on every map; one tower loses w1 everywhere except citadel (w4). A full calibration now takes ~30 min a map (the physics FX made each update slower), so run maps in 2 parallel processes at most.*
+
 **Standard from now on (Rafi, Dec 19 2026): difficulty is set per map.** Every new or changed map gets its own `hpMult` from `tools/calibrate.mjs` before it ships.
 
 Maps differ a lot (road length, where the pads are, which towers start built), so one formula can't make them fair.

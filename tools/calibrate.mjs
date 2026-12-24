@@ -6,7 +6,13 @@
 // true and at once, and takes the gold mine in wave 2. Its target is about 2 stars, so 3 stars needs better than it.
 import { openSim, runGame } from './simcore.mjs';
 const TARGET = { 'קל': 0.6, 'רגיל': 0.5, 'בינוני': 0.42, 'קשה': 0.32, 'אפי': 0.2 };
-const RUNS = +(process.env.RUNS || 3), STEPS = 5;
+const RUNS = +(process.env.RUNS || 3), STEPS = +(process.env.STEPS || 5);
+// BRACKET="0.5,1.2" searches between those multiples of each map's current hpMult instead of 0.6..6.0
+// (fewer steps for the same precision when the change is small; Dec 24).
+import fs from 'fs';
+const BR = process.env.BRACKET ? process.env.BRACKET.split(',').map(Number) : null;
+const curHp = (() => { const r = (process.argv[2] || '.'); const a = fs.readFileSync(r + '/js/01_config.js', 'utf8'), b = fs.readFileSync(r + '/js/01b_maps.js', 'utf8');
+  return [+(/hpMult: ([\d.]+)/.exec(b) || [0, 1])[1], ...[...b.matchAll(/"hpMult": ([\d.]+)/g)].map(m => +m[1])]; })();
 // Seeded (2026-12-22): every step plays the same RUNS games (seeds 1..RUNS), so two hpMult values are compared on
 // the same lanes and speeds and the search moves one way only. SEED_BASE=10 picks another set of games.
 const SEED_BASE = +(process.env.SEED_BASE || 0);
@@ -15,7 +21,7 @@ const sim = await openSim(repo);
 const idxs = maps.length ? maps.map(Number) : [0,1,2,3,4,5,6,7,8,9];
 const score = r => r.state === 'victory' ? r.castle / 250 : -(9 - r.wave + 1) / 9; // <0 means lost
 for (const mapIdx of idxs) {
-  let lo = 0.6, hi = 6.0, label = '', name = '';
+  let lo = BR ? curHp[mapIdx] * BR[0] : 0.6, hi = BR ? curHp[mapIdx] * BR[1] : 6.0, label = '', name = '';
   for (let s = 0; s < STEPS; s++) {
     const mid = (lo + hi) / 2; let tot = 0;
     for (let k = 0; k < RUNS; k++) { const r = await runGame(sim, { mapIdx, strategy: 'strong', hpMult: mid, seed: SEED_BASE + k + 1 }); tot += score(r); [name, label] = r.map.split(' / '); }
