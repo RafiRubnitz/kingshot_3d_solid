@@ -87,6 +87,54 @@
     });
   }
 
+  // Perf (Dec 24): the gate's ~65 static parts (pillars, arch, skull, stakes, skull piles) never
+  // move, so after building they are baked into one mesh per material + shadow flag, in the
+  // gate's own frame. Same triangles, same materials, same shadows: ~57 fewer draw calls in the
+  // main pass and ~50 fewer in the shadow pass. Flames, portal, runes and banners stay separate
+  // (they animate). ?gatemerge=0 keeps the separate parts.
+  const MERGE = !/[?&]gatemerge=0/.test(location.search);
+  function mergeStatics(g, list, force) {
+    if (!MERGE && !force) return;
+    g.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+    const buckets = new Map();
+    list.forEach(o => {
+      const k = o.material.uuid + (o.castShadow ? '|c' : '|n');
+      let b = buckets.get(k); if (!b) { b = { mat: o.material, cast: o.castShadow, parts: [] }; buckets.set(k, b); }
+      b.parts.push(o);
+    });
+    const m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    buckets.forEach(b => {
+      let nv = 0, ni = 0;
+      b.parts.forEach(o => { const ge = o.geometry; nv += ge.attributes.position.count; ni += ge.index ? ge.index.count : ge.attributes.position.count; });
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+      const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let vo = 0, io = 0;
+      b.parts.forEach(o => {
+        m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4);
+        const ge = o.geometry, P = ge.attributes.position, N = ge.attributes.normal, U = ge.attributes.uv;
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m4); pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
+          if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[(vo + i) * 3] = v.x; nor[(vo + i) * 3 + 1] = v.y; nor[(vo + i) * 3 + 2] = v.z; }
+          if (U) { uv[(vo + i) * 2] = U.getX(i); uv[(vo + i) * 2 + 1] = U.getY(i); }
+        }
+        if (ge.index) for (let i = 0; i < ge.index.count; i++) idx[io++] = ge.index.getX(i) + vo;
+        else for (let i = 0; i < P.count; i++) idx[io++] = i + vo;
+        vo += P.count;
+        if (o.parent) o.parent.remove(o);
+        ge.dispose();
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      geo.computeBoundingSphere();
+      const mm = new THREE.Mesh(geo, b.mat); mm.castShadow = b.cast; mm.receiveShadow = true; mm.name = 'gateStatic';
+      g.add(mm);
+    });
+  }
+
   function buildGate(world, old) {
     const pal = palette();
     seed = 7;
@@ -102,7 +150,8 @@
     const glowEye = new THREE.MeshBasicMaterial({ color: pal.c });
     const fireMat = new THREE.MeshBasicMaterial({ color: pal.fire, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
     const fireCore = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-    const mesh = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+    const statics = [];
+    const mesh = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); statics.push(o); return o; };
     const flames = [];
 
     // Pillars: tapered basalt drums, iron bands, spikes, brazier
@@ -199,10 +248,11 @@
       }
     });
 
+    mergeStatics(g, statics);
     g.traverse(o => { if (o.isMesh) o.raycast = function () {}; });
     old.visible = false;
     world.group.add(g);
-    return { g, portal, portalBack, runes, flames, banners, pal, x: old.position.x, y: old.position.y, z: old.position.z, yaw: old.rotation.y, burst: 0 };
+    return { g, statics: MERGE ? null : statics, portal, portalBack, runes, flames, banners, pal, x: old.position.x, y: old.position.y, z: old.position.z, yaw: old.rotation.y, burst: 0 };
   }
 
   // Banner physics: each torn banner is a rigid cloth plate hinged on its top edge
@@ -281,6 +331,8 @@
     }
     return r;
   };
+
+  P.__gateMerge = function () { const s = this.sgGate; if (s && s.statics) { mergeStatics(s.g, s.statics, true); s.statics = null; } };   // test hook
 
   P.spawnEnemy = function (type, dist) {
     const e = origSpawn.apply(this, arguments);
