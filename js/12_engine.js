@@ -7,6 +7,7 @@ function padBadgeHide(pad) {
   if (bs.display !== 'none') { pad.badgeEl.style.display = 'none'; bs.display = 'none'; }
 }
 
+const HP_BAR_CACHE = !/[?&]hpcache=0/.test(location.search);
 class GameEngine {
   constructor() {
     this.wrap = document.getElementById('game-wrap');
@@ -1154,7 +1155,17 @@ class GameEngine {
       // Enemy HP bar projection
       if (e.bar && (e.def.isBoss || e.hp < e.maxHp)) {
         const sc = this.projectToScreen(e.x, e.y + (e.def.isBoss ? 4.2 : 2.1) * (GameConfig.ENEMY_VISUAL_SCALE || 1), e.z);
-        if (sc.inFront) {
+        if (HP_BAR_CACHE) {
+          // Same strings as before, written only when they change (perf, M: HP bars).
+          const c = e._barC || (e._barC = { l: null, t: null, w: null });
+          if (sc.inFront) {
+            if (e.bar.style.display !== 'block') e.bar.style.display = 'block';
+            const l = `${sc.x}px`, tp = `${sc.y}px`, w = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+            if (c.l !== l) { e.bar.style.left = l; c.l = l; }
+            if (c.t !== tp) { e.bar.style.top = tp; c.t = tp; }
+            if (c.w !== w) { e.bar.firstElementChild.style.width = w; c.w = w; }
+          } else if (e.bar.style.display !== 'none') e.bar.style.display = 'none';
+        } else if (sc.inFront) {
           e.bar.style.display = 'block';
           e.bar.style.left = `${sc.x}px`;
           e.bar.style.top = `${sc.y}px`;

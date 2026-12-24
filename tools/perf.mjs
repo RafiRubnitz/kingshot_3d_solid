@@ -58,6 +58,11 @@ const res = await page.evaluate(async (FRAMES) => {
   // count game-code allocations of common THREE classes
   const alloc = {}; const names = ['Vector3', 'Vector2', 'Color', 'Quaternion', 'Matrix4', 'Euler', 'Mesh', 'Group', 'Sprite', 'Points', 'Line', 'BufferGeometry', 'MeshBasicMaterial', 'MeshStandardMaterial', 'MeshLambertMaterial', 'MeshPhongMaterial', 'SpriteMaterial', 'PointsMaterial', 'LineBasicMaterial', 'SphereGeometry', 'BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'PlaneGeometry', 'RingGeometry', 'TorusGeometry', 'IcosahedronGeometry', 'OctahedronGeometry', 'DodecahedronGeometry', 'CircleGeometry', 'PointLight', 'CanvasTexture'];
   const orig = {}; names.forEach(n => { if (!THREE[n]) return; orig[n] = THREE[n]; THREE[n] = new Proxy(orig[n], { construct(T, a, nt) { alloc[n] = (alloc[n] || 0) + 1; return Reflect.construct(T, a, nt); } }); });
+  // count inline style writes on the world labels (HP bars, badges, floats). In the sim each element's style is a plain object,
+  // so wrap it in a counting proxy (once per element, re-checked every frame for new labels)
+  let styleW = 0; const wrapStyles = () => { const L = document.getElementById('world-labels'); if (!L) return;
+    L.querySelectorAll('*').forEach(el => { if (el.__sw || !el.style) return; el.__sw = 1; const st = el.style;
+      try { Object.defineProperty(el, 'style', { configurable: true, value: new Proxy(st, { set(t, k, v) { styleW++; t[k] = v; return true; } }) }); } catch (_) {} }); };
   r.info.autoReset = false;
   let calls = 0, tris = 0, upd = 0, ren = 0, maxF = 0, added = 0, removed = 0;
   const S = THREE.Object3D.prototype; const oa = S.add, orm = S.remove;
@@ -65,7 +70,7 @@ const res = await page.evaluate(async (FRAMES) => {
   const h0 = performance.memory ? performance.memory.usedJSHeapSize : 0; const geo0 = r.info.memory.geometries, tex0 = r.info.memory.textures;
   for (let i = 0; i < FRAMES; i++) {
     r.info.reset();
-    const t0 = window.__rt(); window.__tick(dt * 1000); e.update(dt); const t1 = window.__rt(); sm.render(dt); const t2 = window.__rt();
+    wrapStyles(); const t0 = window.__rt(); window.__tick(dt * 1000); e.update(dt); const t1 = window.__rt(); sm.render(dt); const t2 = window.__rt();
     upd += t1 - t0; ren += t2 - t1; maxF = Math.max(maxF, t2 - t0);
     calls += r.info.render.calls; tris += r.info.render.triangles;
   }
@@ -84,7 +89,7 @@ const res = await page.evaluate(async (FRAMES) => {
   sc.skeletons = skels.size; sc.boneTextures = boneTex; sc.materialTextures = texs.size;
   sc.topNames = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 25);
   const shadow = sm.sun ? sm.sun.shadow.mapSize.x : 0;
-  return { frames: FRAMES, drawCalls: Math.round(calls / FRAMES), triangles: Math.round(tris / FRAMES), updateMs: +(upd / FRAMES).toFixed(2), renderMs: +(ren / FRAMES).toFixed(2), worstFrameMs: +maxF.toFixed(1),
+  return { frames: FRAMES, drawCalls: Math.round(calls / FRAMES), triangles: Math.round(tris / FRAMES), updateMs: +(upd / FRAMES).toFixed(2), renderMs: +(ren / FRAMES).toFixed(2), worstFrameMs: +maxF.toFixed(1), styleWritesPerFrame: +(styleW / FRAMES).toFixed(1),
     scene: sc, materials: mats.size, geometries: geos.size, gpuGeometries: r.info.memory.geometries, gpuTextures: r.info.memory.textures, programs: (r.info.programs || []).length,
     newGeometriesDuring: r.info.memory.geometries - geo0, newTexturesDuring: r.info.memory.textures - tex0,
     allocPerFrame: Object.fromEntries(Object.entries(alloc).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / FRAMES).toFixed(1)])),
