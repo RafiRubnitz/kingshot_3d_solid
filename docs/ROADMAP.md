@@ -93,6 +93,7 @@ What separates us from a commercial TD today:
 - *2026-12-22 16:45 (hourly): citadel 2.5 → 2.55 from a 2-value × 6-seed grid (2.4 wins 5/6, 2.6 wins 2/6). Next: same grid method for the other 9 maps, one map per hourly run (≈30 min each). See BALANCE.md.*
 - *2026-12-22 14:59 (hourly): checked the seeded tools: same seed = same game in any order and across sims (map 9 at 3.3 seed 1: win 70 five times). Remaining spread is chaos in the game (seed 1 wins at 3.3, loses at 3.1), so 3 seeds cannot calibrate to a 20% win rate. Next: calibrate with 8+ seeds per step (or a grid × 8 seeds), map 9 first.*
 - Wave designs with a theme and a telegraph (banner + sound) before special waves. Recalibrate per map after (BALANCE.md).
+- *2026-12-24 08:00 (hourly): hits that don't kill now carry momentum (js/56_hit_stagger.js, HIT_STAGGER): each hit gives impulse J (bolts along their flight, blasts radially with 1/(1+d) falloff, meteor strongest), the body moves v = J/m with m ∝ scale³ and springs back to the road (ω 11, ζ 0.5), leaning with its speed; light bodies get a small gravity hop from blasts; frozen bodies barely move. Headless: cannon-class blast moves a runner 0.41 units, the boss 0.04, both back at rest. Visual only (e.x/e.z untouched); `?stagger=0` off.*
 - *Bar:* each enemy type asks for a different answer from the player.
 
 ## Milestone 6 — UI, feedback and onboarding (M)
