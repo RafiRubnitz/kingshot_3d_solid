@@ -1,6 +1,12 @@
 // =========================================================================
 // 10. MAIN GAME ENGINE (Dependency Injection Orchestrator)
 // =========================================================================
+// Perf: hide a pad's price badge, writing to the DOM only if it was showing
+function padBadgeHide(pad) {
+  const bs = pad._badgeState || (pad._badgeState = {});
+  if (bs.display !== 'none') { pad.badgeEl.style.display = 'none'; bs.display = 'none'; }
+}
+
 class GameEngine {
   constructor() {
     this.wrap = document.getElementById('game-wrap');
@@ -1016,21 +1022,26 @@ class GameEngine {
             pad.lastKey = key;
             TextureLibrary.drawPadTexture(pad, cost - pad.paid, affordable, prog);
           }
-          pad.badgeEl.style.display = 'none';
+          padBadgeHide(pad);
         } else {
           const sc = this.projectToScreen(pad.x, pad.y + 5.4, pad.z);
           if (sc.inFront) {
-            pad.badgeEl.style.display = 'inline-flex';
-            pad.badgeEl.style.left = `${sc.x}px`;
-            pad.badgeEl.style.top = `${sc.y}px`;
-            pad.badgeEl.classList.toggle('affordable', affordable);
-            pad.badgeEl.innerHTML = `<span class="mini-coin"></span>${cost - pad.paid} ▲${pad.level + 1}${prog > 0 ? `<span class="pad-prog"><i style="width:${prog * 100}%"></i></span>` : ''}`;
+            // Perf: touch the DOM only when a value changes (same strings as before)
+            const bs = pad._badgeState || (pad._badgeState = {});
+            const el = pad.badgeEl;
+            if (bs.display !== 'inline-flex') { el.style.display = 'inline-flex'; bs.display = 'inline-flex'; }
+            const left = `${sc.x}px`, top = `${sc.y}px`;
+            if (bs.left !== left) { el.style.left = left; bs.left = left; }
+            if (bs.top !== top) { el.style.top = top; bs.top = top; }
+            if (bs.aff !== affordable) { el.classList.toggle('affordable', affordable); bs.aff = affordable; }
+            const html = `<span class="mini-coin"></span>${cost - pad.paid} ▲${pad.level + 1}${prog > 0 ? `<span class="pad-prog"><i style="width:${prog * 100}%"></i></span>` : ''}`;
+            if (bs.html !== html) { el.innerHTML = html; bs.html = html; }
           } else {
-            pad.badgeEl.style.display = 'none';
+            padBadgeHide(pad);
           }
         }
       } else {
-        pad.badgeEl.style.display = 'none';
+        padBadgeHide(pad);
       }
 
       if (pad.level > 0 && pad.stunT > 0) {
