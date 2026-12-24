@@ -1070,13 +1070,22 @@ class GameEngine {
         if (pad.stunT <= 0 && pad.stunEl) pad.stunEl.style.display = 'none';
         else if (pad.stunEl) { const sc = this.projectToScreen(pad.x, (pad.y || 0) + 7, pad.z); pad.stunEl.style.left = `${sc.x}px`; pad.stunEl.style.top = `${sc.y}px`; }
       } else if (pad.level > 0) {
-        TowerRegistry.get(pad.type).updateBehavior(pad, dt, {
-          lib: this.lib, audio: this.audio, globalTime: this.globalTime,
-          allies: this.allies,
-          findNearestEnemy: (x, z, r, p) => this.findNearestEnemy(x, z, r, p),
-          spawnProjectile: sp => this.spawnProjectile(sp),
-          spawnAlly: pd => this.spawnAlly(pd)
-        });
+        // One reused context per engine (was 1 object + 3 closures per built tower per frame); ?towerctx=0 = old
+        let tctx = this._towerCtx;
+        if (!tctx || GameEngine._towerCtxOff) {
+          tctx = {
+            lib: this.lib, audio: this.audio, globalTime: this.globalTime,
+            allies: this.allies,
+            findNearestEnemy: (x, z, r, p) => this.findNearestEnemy(x, z, r, p),
+            spawnProjectile: sp => this.spawnProjectile(sp),
+            spawnAlly: pd => this.spawnAlly(pd)
+          };
+          if (!GameEngine._towerCtxOff) this._towerCtx = tctx;
+        } else {
+          tctx.lib = this.lib; tctx.audio = this.audio;
+          tctx.globalTime = this.globalTime; tctx.allies = this.allies;
+        }
+        TowerRegistry.get(pad.type).updateBehavior(pad, dt, tctx);
       }
     }
 
@@ -1371,6 +1380,7 @@ class GameEngine {
     requestAnimationFrame(nextTs => this.loop(nextTs));
   }
 }
+GameEngine._towerCtxOff = /[?&]towerctx=0\b/.test(location.search);
 
 // Bootstrap
 try {
