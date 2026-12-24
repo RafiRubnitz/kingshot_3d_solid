@@ -1,5 +1,5 @@
 // usage: node tools/merge_check.mjs <repoDir> <mapId> <offParam> <hookName> [target]
-// hookName may be a path from the engine, e.g. worldMap.__watchMerge; target: gate (default) or tower
+// hookName may be a path from the engine, e.g. worldMap.__watchMerge; target: gate (default), tower or fence
 // Loads ?<offParam>=0, freezes the loop, renders a frame (main + shadow), calls engine[hookName](),
 // renders again and reports draw calls before/after and the pixel diff between the two frames.
 import chromium from '@sparticuz/chromium';
@@ -26,6 +26,7 @@ const out = await page.evaluate((hook, target) => {
     // look at the gate so the merged parts are on screen
     let gs = e.sgGate;
     if (target === 'tower') { const w = e.worldMap, t = w.watchtowers && w.watchtowers[0]; gs = t ? { x: t.x, y: t.lo + 4, z: t.z } : null; }
+    if (target === 'fence') { const hd = WorldLayout.halfD; gs = { x: 0, y: 0, z: -hd + 6 }; }
     if (gs && cam) { cam.position.set(gs.x + 14, gs.y + 12, gs.z + 18); cam.lookAt(gs.x, gs.y + 3, gs.z); cam.updateMatrixWorld(); }
     const W = r.domElement.width, H = r.domElement.height, gl = r.getContext();
     function frame() { r.info.autoReset = false; r.info.reset(); r.setRenderTarget(null); r.render(sc, cam); const calls = r.info.render.calls; r.info.autoReset = true;

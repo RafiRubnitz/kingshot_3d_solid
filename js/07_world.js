@@ -1072,6 +1072,7 @@ class WorldMap {
       [-WorldLayout.halfD + 1.2, WorldLayout.halfD - 1.2].forEach(z => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
         post.position.set(x, this.getHeightAt(x, z) + 1.1, z);
+        post.userData.borderPost = true;   // merged later by js/58_fence_merge.js
         this.group.add(post);
       });
     }
@@ -1079,6 +1080,7 @@ class WorldMap {
       [-WorldLayout.halfW + 1.2, WorldLayout.halfW - 1.2].forEach(x => {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.2, 0.6), borderMat);
         post.position.set(x, this.getHeightAt(x, z) + 1.1, z);
+        post.userData.borderPost = true;   // merged later by js/58_fence_merge.js
         this.group.add(post);
       });
     }
