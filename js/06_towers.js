@@ -779,6 +779,9 @@ TowerRegistry.register('frost', {
   }
 });
 
+// ?barrackscnt=0 = old filter() count
+const BARRACKS_COUNT = typeof location === 'undefined' || new URLSearchParams(location.search).get('barrackscnt') !== '0';
+
 TowerRegistry.register('barracks', {
   label: 'צריף אבירים',
   maxLevel: 3,
@@ -802,8 +805,15 @@ TowerRegistry.register('barracks', {
   },
   updateBehavior(pad, dt, ctx) {
     const cap = pad.level * 2;
-    const myAllies = ctx.allies.filter(a => a.padId === pad.id);
-    if (myAllies.length < cap && pad.cooldown <= 0) {
+    let n;
+    if (BARRACKS_COUNT) {
+      // Perf: no array per barracks per frame; skip the count while on cooldown
+      if (pad.cooldown > 0) return;
+      n = 0;
+      const al = ctx.allies;
+      for (let i = 0; i < al.length && n < cap; i++) if (al[i].padId === pad.id) n++;
+    } else n = ctx.allies.filter(a => a.padId === pad.id).length;
+    if (n < cap && pad.cooldown <= 0) {
       pad.cooldown = 4.5;
       ctx.spawnAlly(pad);
     }
