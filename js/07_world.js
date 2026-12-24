@@ -463,12 +463,12 @@ class WorldMap {
       if (bend < 0.12 && rnd() < 0.75) continue;
       const side = rnd() < 0.5 ? -1 : 1;
       const q = this.sampleCurve(d, side * (7.6 + rnd() * 2.2));
-      if (q.y > 0.3 || onPlateau(q.x, q.z, 2.5) || nearPad(q.x, q.z, 5) || nearRoad(q.x, q.z, 7) || Math.hypot(q.x - sp.x, q.z - sp.z) < 10) continue;
+      if (q.y > 0.3 || onPlateau(q.x, q.z, 2.5) || nearPad(q.x, q.z, 7.5) || nearRoad(q.x, q.z, 7) || Math.hypot(q.x - sp.x, q.z - sp.z) < 10) continue;
       const n = 1 + Math.floor(rnd() * 3);
       for (let k = 0; k < n; k++) {
         const s = k === 0 ? 1.4 + rnd() * 1.2 : 0.6 + rnd() * 0.6;
         const x = q.x + (k ? (rnd() - 0.5) * 3 : 0), z = q.z + (k ? (rnd() - 0.5) * 3 : 0);
-        if (nearRoad(x, z, 6.6)) continue;
+        if (nearRoad(x, z, 6.6) || nearPad(x, z, 4.5 + s * 1.4)) continue;   // whole rock clear of the pad (towers sit beside the road since Dec 24)
         boulders.push({ x, y: this.getHeightAt(x, z) + s * 0.2, z, ry: rnd() * 6.3, rx: rnd() * 0.4, rz: rnd() * 0.3, sx: s * (1 + rnd() * 0.4), sy: s * (0.7 + rnd() * 0.3), sz: s * (0.9 + rnd() * 0.4) });
       }
     }

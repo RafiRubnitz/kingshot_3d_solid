@@ -214,9 +214,9 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_ice_1",
-      "bx": 3,
-      "bz": -7.5,
-      "zone": "plateau",
+      "bx": -8.75,
+      "bz": 6.5,
+      "zone": "valley",
       "type": "frost",
       "level": 1,
       "costs": [
@@ -227,9 +227,9 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_mor_1",
-      "bx": -1.2,
-      "bz": -5.2,
-      "zone": "plateau",
+      "bx": 9.25,
+      "bz": -9.75,
+      "zone": "valley",
       "type": "mortar",
       "level": 0,
       "costs": [
@@ -278,8 +278,8 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_can_1",
-      "bx": -11.0,
-      "bz": -6.8,
+      "bx": 13.25,
+      "bz": -4.5,
       "zone": "valley",
       "type": "cannon",
       "level": 0,
@@ -291,8 +291,8 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_cat_1",
-      "bx": -13.0,
-      "bz": -3.8,
+      "bx": -13.25,
+      "bz": -3.25,
       "zone": "valley",
       "type": "catapult",
       "level": 0,
@@ -304,9 +304,9 @@ MapRegistry.register('map_01_frost_peaks', {
     },
     {
       "id": "fp_mag_1",
-      "bx": -2,
-      "bz": 1,
-      "zone": "plateau",
+      "bx": -9.25,
+      "bz": -10,
+      "zone": "valley",
       "type": "magic",
       "level": 0,
       "costs": [
@@ -432,9 +432,9 @@ MapRegistry.register('map_02_desert_dunes', {
   "initialPads": [
     {
       "id": "dd_bal_1",
-      "bx": 2.8,
-      "bz": 3.0,
-      "zone": "plateau",
+      "bx": 7.25,
+      "bz": -7.25,
+      "zone": "valley",
       "type": "ballista",
       "level": 0,
       "costs": [
@@ -445,9 +445,9 @@ MapRegistry.register('map_02_desert_dunes', {
     },
     {
       "id": "dd_can_1",
-      "bx": 2.6,
-      "bz": -3.2,
-      "zone": "plateau",
+      "bx": 11.25,
+      "bz": -2,
+      "zone": "valley",
       "type": "cannon",
       "level": 1,
       "costs": [
@@ -509,8 +509,8 @@ MapRegistry.register('map_02_desert_dunes', {
     },
     {
       "id": "dd_mor_1",
-      "bx": 12.3,
-      "bz": -2.1,
+      "bx": 1.75,
+      "bz": 10,
       "zone": "valley",
       "type": "mortar",
       "level": 0,
@@ -522,8 +522,8 @@ MapRegistry.register('map_02_desert_dunes', {
     },
     {
       "id": "dd_mag_1",
-      "bx": 7.3,
-      "bz": -7.3,
+      "bx": -6.5,
+      "bz": 9.75,
       "zone": "valley",
       "type": "magic",
       "level": 0,
@@ -535,8 +535,8 @@ MapRegistry.register('map_02_desert_dunes', {
     },
     {
       "id": "dd_ice_1",
-      "bx": -9.8,
-      "bz": 6.8,
+      "bx": 5,
+      "bz": 9.75,
       "zone": "valley",
       "type": "frost",
       "level": 0,
@@ -691,9 +691,9 @@ MapRegistry.register('map_03_volcano_ridge', {
   "initialPads": [
     {
       "id": "vr_mag_1",
-      "bx": 2.6,
-      "bz": 2.8,
-      "zone": "plateau",
+      "bx": -10.5,
+      "bz": 6.25,
+      "zone": "valley",
       "type": "magic",
       "level": 1,
       "costs": [
@@ -704,9 +704,9 @@ MapRegistry.register('map_03_volcano_ridge', {
     },
     {
       "id": "vr_cat_1",
-      "bx": 3.8,
-      "bz": -2.6,
-      "zone": "plateau",
+      "bx": -2.5,
+      "bz": 6.5,
+      "zone": "valley",
       "type": "catapult",
       "level": 1,
       "costs": [
@@ -768,8 +768,8 @@ MapRegistry.register('map_03_volcano_ridge', {
     },
     {
       "id": "vr_can_1",
-      "bx": 5.0,
-      "bz": 7.3,
+      "bx": 11.25,
+      "bz": 5.5,
       "zone": "valley",
       "type": "cannon",
       "level": 0,
@@ -781,8 +781,8 @@ MapRegistry.register('map_03_volcano_ridge', {
     },
     {
       "id": "vr_mor_1",
-      "bx": 1.0,
-      "bz": 14.8,
+      "bx": 7.75,
+      "bz": 5.5,
       "zone": "valley",
       "type": "mortar",
       "level": 0,
@@ -794,8 +794,8 @@ MapRegistry.register('map_03_volcano_ridge', {
     },
     {
       "id": "vr_bal_1",
-      "bx": -3.3,
-      "bz": 7.3,
+      "bx": -7.5,
+      "bz": 15,
       "zone": "valley",
       "type": "ballista",
       "level": 0,
@@ -922,9 +922,9 @@ MapRegistry.register('map_04_emerald_valley', {
   "initialPads": [
     {
       "id": "ev_bal_1",
-      "bx": 2.4,
-      "bz": 3.6,
-      "zone": "plateau",
+      "bx": -15.5,
+      "bz": 9.25,
+      "zone": "valley",
       "type": "ballista",
       "level": 1,
       "costs": [
@@ -935,9 +935,9 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_bal_2",
-      "bx": 4.0,
-      "bz": -2.0,
-      "zone": "plateau",
+      "bx": 10,
+      "bz": 11.25,
+      "zone": "valley",
       "type": "ballista",
       "level": 0,
       "costs": [
@@ -961,9 +961,9 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_ice_1",
-      "bx": 4.25,
-      "bz": 0.75,
-      "zone": "plateau",
+      "bx": 13.25,
+      "bz": -2.75,
+      "zone": "valley",
       "type": "frost",
       "level": 0,
       "costs": [
@@ -1012,8 +1012,8 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_can_1",
-      "bx": 13.3,
-      "bz": -1.8,
+      "bx": 12.5,
+      "bz": 7.5,
       "zone": "valley",
       "type": "cannon",
       "level": 0,
@@ -1025,9 +1025,9 @@ MapRegistry.register('map_04_emerald_valley', {
     },
     {
       "id": "ev_mag_1",
-      "bx": 1.5,
-      "bz": 0.75,
-      "zone": "plateau",
+      "bx": 13.5,
+      "bz": 0.25,
+      "zone": "valley",
       "type": "magic",
       "level": 0,
       "costs": [
@@ -1137,9 +1137,9 @@ MapRegistry.register('map_05_crystal_canyon', {
   "initialPads": [
     {
       "id": "cc_mag_1",
-      "bx": 2.2,
-      "bz": 3.2,
-      "zone": "plateau",
+      "bx": -13.5,
+      "bz": -5,
+      "zone": "valley",
       "type": "magic",
       "level": 1,
       "costs": [
@@ -1150,9 +1150,9 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_ice_1",
-      "bx": 4.5,
-      "bz": 4.25,
-      "zone": "plateau",
+      "bx": -13.5,
+      "bz": -2,
+      "zone": "valley",
       "type": "frost",
       "level": 1,
       "costs": [
@@ -1176,9 +1176,9 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_mor_1",
-      "bx": 3.0,
-      "bz": 0.6,
-      "zone": "plateau",
+      "bx": 6.5,
+      "bz": 6.75,
+      "zone": "valley",
       "type": "mortar",
       "level": 0,
       "costs": [
@@ -1227,8 +1227,8 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_can_1",
-      "bx": -13.5,
-      "bz": -2.3,
+      "bx": -16.5,
+      "bz": 15.25,
       "zone": "valley",
       "type": "cannon",
       "level": 0,
@@ -1240,8 +1240,8 @@ MapRegistry.register('map_05_crystal_canyon', {
     },
     {
       "id": "cc_cat_1",
-      "bx": -12.0,
-      "bz": -5.5,
+      "bx": -13.5,
+      "bz": 1,
       "zone": "valley",
       "type": "catapult",
       "level": 0,
@@ -1352,9 +1352,9 @@ MapRegistry.register('map_06_iron_harbor', {
   "initialPads": [
     {
       "id": "ih_can_1",
-      "bx": 2.2,
-      "bz": 3.5,
-      "zone": "plateau",
+      "bx": -4.75,
+      "bz": 7.25,
+      "zone": "valley",
       "type": "cannon",
       "level": 1,
       "costs": [
@@ -1365,9 +1365,9 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_cat_1",
-      "bx": 4.2,
-      "bz": -2.2,
-      "zone": "plateau",
+      "bx": -0.5,
+      "bz": 7,
+      "zone": "valley",
       "type": "catapult",
       "level": 1,
       "costs": [
@@ -1391,9 +1391,9 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_ice_1",
-      "bx": 3.75,
-      "bz": 0.5,
-      "zone": "plateau",
+      "bx": 6.5,
+      "bz": -9.25,
+      "zone": "valley",
       "type": "frost",
       "level": 0,
       "costs": [
@@ -1442,8 +1442,8 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_mor_1",
-      "bx": -5.8,
-      "bz": 7.0,
+      "bx": 3.75,
+      "bz": -10.25,
       "zone": "valley",
       "type": "mortar",
       "level": 0,
@@ -1455,9 +1455,9 @@ MapRegistry.register('map_06_iron_harbor', {
     },
     {
       "id": "ih_mag_1",
-      "bx": 1.5,
-      "bz": -1,
-      "zone": "plateau",
+      "bx": 7,
+      "bz": 5.25,
+      "zone": "valley",
       "type": "magic",
       "level": 0,
       "costs": [
@@ -1587,9 +1587,9 @@ MapRegistry.register('map_07_autumn_highlands', {
   "initialPads": [
     {
       "id": "ah_bal_1",
-      "bx": -4.5,
-      "bz": 4,
-      "zone": "plateau",
+      "bx": -10.75,
+      "bz": -7.75,
+      "zone": "valley",
       "type": "ballista",
       "level": 1,
       "costs": [
@@ -1600,9 +1600,9 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_mor_1",
-      "bx": 3.5,
-      "bz": -4.25,
-      "zone": "plateau",
+      "bx": -4.5,
+      "bz": 9.75,
+      "zone": "valley",
       "type": "mortar",
       "level": 0,
       "costs": [
@@ -1639,9 +1639,9 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_bar_1",
-      "bx": -6.25,
-      "bz": 1,
-      "zone": "plateau",
+      "bx": -10,
+      "bz": 8.5,
+      "zone": "valley",
       "type": "barracks",
       "level": 0,
       "costs": [
@@ -1677,8 +1677,8 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_can_1",
-      "bx": -11.0,
-      "bz": -7.8,
+      "bx": 12,
+      "bz": 6.75,
       "zone": "valley",
       "type": "cannon",
       "level": 1,
@@ -1690,9 +1690,9 @@ MapRegistry.register('map_07_autumn_highlands', {
     },
     {
       "id": "ah_mag_1",
-      "bx": -2,
-      "bz": 0.25,
-      "zone": "plateau",
+      "bx": 12.5,
+      "bz": -8.5,
+      "zone": "valley",
       "type": "magic",
       "level": 0,
       "costs": [
@@ -1814,9 +1814,9 @@ MapRegistry.register('map_08_twin_bridges', {
   "initialPads": [
     {
       "id": "tb_bal_1",
-      "bx": 2.2,
-      "bz": 3.5,
-      "zone": "plateau",
+      "bx": 6.25,
+      "bz": 9.5,
+      "zone": "valley",
       "type": "ballista",
       "level": 0,
       "costs": [
@@ -1827,9 +1827,9 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_can_1",
-      "bx": 4.5,
-      "bz": -3.25,
-      "zone": "plateau",
+      "bx": -6.75,
+      "bz": 7,
+      "zone": "valley",
       "type": "cannon",
       "level": 1,
       "costs": [
@@ -1853,9 +1853,9 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_ice_1",
-      "bx": 4.5,
-      "bz": 4.5,
-      "zone": "plateau",
+      "bx": -10.5,
+      "bz": 6.5,
+      "zone": "valley",
       "type": "frost",
       "level": 0,
       "costs": [
@@ -1904,8 +1904,8 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_cat_1",
-      "bx": -7.0,
-      "bz": 7.0,
+      "bx": 6.75,
+      "bz": 6.25,
       "zone": "valley",
       "type": "catapult",
       "level": 0,
@@ -1917,9 +1917,9 @@ MapRegistry.register('map_08_twin_bridges', {
     },
     {
       "id": "tb_mag_1",
-      "bx": -1,
-      "bz": 1,
-      "zone": "plateau",
+      "bx": 17,
+      "bz": -6.5,
+      "zone": "valley",
       "type": "magic",
       "level": 1,
       "costs": [
@@ -2021,9 +2021,9 @@ MapRegistry.register('map_09_shadow_citadel', {
   "initialPads": [
     {
       "id": "sc_mag_1",
-      "bx": -3.5,
-      "bz": 4.25,
-      "zone": "plateau",
+      "bx": -10.25,
+      "bz": -11.25,
+      "zone": "valley",
       "type": "magic",
       "level": 1,
       "costs": [
@@ -2034,9 +2034,9 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_cat_1",
-      "bx": 3,
-      "bz": -3.25,
-      "zone": "plateau",
+      "bx": -12.25,
+      "bz": -4.75,
+      "zone": "valley",
       "type": "catapult",
       "level": 1,
       "costs": [
@@ -2073,9 +2073,9 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_bar_1",
-      "bx": -6.75,
-      "bz": 1,
-      "zone": "plateau",
+      "bx": -13,
+      "bz": -10.5,
+      "zone": "valley",
       "type": "barracks",
       "level": 0,
       "costs": [
@@ -2111,8 +2111,8 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_mor_1",
-      "bx": -14.0,
-      "bz": 2.3,
+      "bx": -14,
+      "bz": 2.5,
       "zone": "valley",
       "type": "mortar",
       "level": 1,
@@ -2124,8 +2124,8 @@ MapRegistry.register('map_09_shadow_citadel', {
     },
     {
       "id": "sc_bal_1",
-      "bx": -11.3,
-      "bz": -8.8,
+      "bx": -9,
+      "bz": 7.25,
       "zone": "valley",
       "type": "ballista",
       "level": 1,

@@ -75,7 +75,7 @@ const GameConfig = Object.freeze({
 // never below its floor). One table so balance is readable and tunable; see docs/BALANCE.md.
 const TOWER_STATS = Object.freeze({
   ballista: { range: [22, 3.5], rate: [0.72, -0.13, 0.24], dmg: [20, 12] },
-  cannon:   { range: [24, 3.5], rate: [1.6, -0.22, 0.85],  dmg: [45, 24], splash: [3.5, 0.65] },
+  cannon:   { range: [24, 3.5], rate: [1.6, -0.22, 0.85],  dmg: [16, 15], splash: [3.5, 0.65] },  // Rafi rule Dec 24, docs/BALANCE.md
   catapult: { range: [36, 5],   rate: [3.0, -0.35, 1.75],  dmg: [82, 40], splash: [5.6, 0.9] },
   magic:    { range: [24, 3.5], rate: [0.9, -0.14, 0.42],  dmg: [28, 15], chains: [1, 1] },
   mortar:   { range: [28, 4],   rate: [2.5, -0.3, 1.3],    dmg: [55, 30], splash: [4.6, 0.8] },
@@ -153,21 +153,21 @@ const WorldLayout = {
   ],
   // Initial build pads — add new pads right here!
   initialPads: [
-    { id: 'pad_cliff_bal',   bx: -3.5,  bz: 4.5,  zone: 'plateau', type: 'ballista', level: 0, costs: [25, 45, 80] },
+    { id: 'pad_cliff_bal', bx: 9, bz: 8.5, zone: 'valley', type: 'ballista', level: 0, costs: [25, 45, 80] },
     { id: 'pad_east_bal',    bx: -3.75,  bz: -1, zone: 'plateau', type: 'ballista', level: 1, costs: [25, 40, 75] },
     { id: 'pad_mortar_mid',  bx: -2.5, bz: -3.25, zone: 'plateau', type: 'mortar',   level: 0, costs: [45, 75, 115] },
-    { id: 'pad_ice_ridge',   bx: -6,  bz: 0.25,  zone: 'plateau', type: 'frost',    level: 0, costs: [40, 65, 105] },
-    { id: 'pad_barracks',    bx: -7.25, bz: 4.5,  zone: 'plateau', type: 'barracks', level: 0, costs: [40, 70, 110] },
+    { id: 'pad_ice_ridge', bx: 10.75, bz: 6.25, zone: 'valley', type: 'frost',    level: 0, costs: [40, 65, 105] },
+    { id: 'pad_barracks', bx: 3.25, bz: 10.5, zone: 'valley', type: 'barracks', level: 0, costs: [40, 70, 110] },
     { id: 'pad_barricade',   bx: -10.4,bz: -0.5, zone: 'plateau', type: 'barricade',level: 0, costs: [30, 60] },
     { id: 'pad_castle_up',   bx: -4.2, bz: -6.4, zone: 'plateau', type: 'castle_upgrade', level: 0, costs: [45, 85, 130] },
     // Outer valley forward outposts (utilize the 3x map!)
-    { id: 'pad_valley_bal',  bx: 9.8,  bz: 7.4,  zone: 'valley',  type: 'ballista', level: 0, costs: [30, 50, 85] },
-    { id: 'pad_valley_ice',  bx: 10.6, bz: -2.8, zone: 'valley',  type: 'frost',    level: 0, costs: [45, 75, 115] },
-    { id: 'pad_valley_mor',  bx: -1.8, bz: 9.4,  zone: 'valley',  type: 'mortar',   level: 0, costs: [55, 85, 125] },
+    { id: 'pad_valley_bal', bx: -8, bz: 7.5, zone: 'valley',  type: 'ballista', level: 0, costs: [30, 50, 85] },
+    { id: 'pad_valley_ice', bx: 11.25, bz: -7.5, zone: 'valley',  type: 'frost',    level: 0, costs: [45, 75, 115] },
+    { id: 'pad_valley_mor', bx: 11.75, bz: -0.5, zone: 'valley',  type: 'mortar',   level: 0, costs: [55, 85, 125] },
     // New SOLID towers wired to compressed tower portraits!
-    { id: 'pad_valley_can',  bx: 6.2,  bz: 8.6,  zone: 'valley',  type: 'cannon',   level: 1, costs: [50, 80, 120] },
-    { id: 'pad_east_cat',    bx: 9.2,  bz: -8.6, zone: 'valley',  type: 'catapult', level: 1, costs: [65, 100, 145] },
-    { id: 'pad_north_mag',   bx: -2.5,  bz: 1.25, zone: 'plateau', type: 'magic',    level: 1, costs: [55, 90, 135] }
+    { id: 'pad_valley_can', bx: 17.25, bz: -5.25, zone: 'valley',  type: 'cannon',   level: 1, costs: [50, 80, 120] },
+    { id: 'pad_east_cat', bx: -0.75, bz: 9.75, zone: 'valley',  type: 'catapult', level: 1, costs: [65, 100, 145] },
+    { id: 'pad_north_mag', bx: -5.25, bz: 8.75, zone: 'valley', type: 'magic',    level: 1, costs: [55, 90, 135] }
   ]
 };
 

@@ -51,6 +51,23 @@ Every pad at max: **1,626 power**. The towers the map starts with: 203.
 Power per gold: building the best new tower ≈ 1.36, upgrading the cannon to L3 ≈ 1.47, so upgrades pay.
 Known map problem: `pad_ice_ridge` never reaches the road, and the two plateau ballistas only reach it at L3.
 
+## Cannon vs arrow tower (Rafi's rule, Dec 24 2026)
+Rafi: the cannon's damage spread over everyone in its blast should be worth about the arrow tower's damage to one
+enemy. If the blast does X to each enemy it hits and at most Nmax fit inside, it does X..X*Nmax, on average
+X*(1+Nmax)/2. So, per level: **cannon per-target DPS x (1+Nmax)/2 = arrow tower single-target DPS**.
+- Nmax = 4: the game's cap on enemies one blast can hit (`SPLASH_MAX_TARGETS`). Measured with the strong bot
+  (seed 1, classic/frost/iron harbor, 1008 cannon shots): 45% of blasts hit 4, 26% hit 1, avg 2.8 enemies a blast.
+- Per-target = centre damage; enemies at the blast edge take less (`SPLASH_EDGE_DMG` 0.35), avg ~0.8 of centre.
+- Arrow tower and the cannon's fire rate, range and blast radius unchanged; only cannon damage moved.
+
+| level | arrow DPS | cannon dmg old -> new | cannon rate | cannon per-target DPS old -> new | x2.5 |
+|---|---|---|---|---|---|
+| 1 | 54 | 69 -> 31 | 1.38 s | 50 -> 22 | 56 |
+| 2 | 96 | 93 -> 46 | 1.16 s | 80 -> 40 | 99 |
+| 3 | 170 | 117 -> 61 | 0.94 s | 125 -> 65 | 162 |
+
+Check after any change to arrow or cannon numbers: the last column should stay within ~10% of arrow DPS.
+
 ## Economy
 
 Start with `INITIAL_COINS` (150). Gold comes from kills (`KILL_REWARD_MULT`) and the wave-clear bonus.
