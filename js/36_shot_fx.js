@@ -14,6 +14,23 @@
   const origUpdate = P.update;
   const low = /[?&]q=low/.test(location.search);
   const MAX = low ? 70 : 160; // each particle is one tiny draw call: keep the cap modest for phones
+  // Real wake physics (?trailphys=0 = old drift). A trail puff is shed into the
+  // wake of a moving body, so it starts with a share of the shot's velocity
+  // (WAKE) and relaxes to the surrounding air by drag with time constant TAU:
+  // v(t) = air + (v0 - air)·e^(-t/TAU), integrated exactly so it is frame-rate
+  // independent (the old ×0.92 per frame slowed faster at 120 fps than at 30).
+  // Vertically it relaxes to its own terminal speed instead: hot smoke rises at
+  // `rise` while its buoyancy fades e^(-t/TB) as it mixes with cold air, frost
+  // glitter is held by drag at a slow fall (tau = vt/g), bolts' sparks fall.
+  const PHYS = !/[?&]trailphys=0/.test(location.search);
+  const WAKE = 0.22, TAU_SMOKE = 0.3, TAU_GLOW = 0.12, TB = 0.45;
+  function gravity() { const g = (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115; return g; }
+  function airAt() {
+    const W = (typeof window !== 'undefined') && window.KingshotWeather, a = W && W.air;
+    const ax = a ? (isFinite(a.x) ? a.x : (isFinite(a.vx) ? a.vx : 0)) : 0;
+    const az = a ? (isFinite(a.z) ? a.z : (isFinite(a.vz) ? a.vz : 0)) : 0;
+    return { x: ax * 0.5, z: az * 0.5 }; // trails fly low, in the slower air near the ground
+  }
 
   // per kind: trail colour, emit interval (s), size, life, additive, rise speed
   const TRAIL = {
@@ -61,7 +78,9 @@
     const d = m.userData;
     d.t = 0; d.life = life; d.size = size; d.grow = grow || 0.4; d.a0 = m.material.opacity;
     d.vx = vx || 0; d.vy = vy || 0; d.vz = vz || 0;
+    d.tau = add ? TAU_GLOW : TAU_SMOKE; d.wy = 0; d.buoy = false;
     this.sfxLive.push(m);
+    return d;
   };
 
   P.spawnProjectile = function (spec) {
@@ -76,8 +95,13 @@
     const n = f.smoke ? (low ? Math.ceil(f.smoke / 2) : f.smoke) : 0;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, s = 1.2 + Math.random() * 1.6;
-      this.sfxEmit(p.x, p.y, p.z, i % 2 ? '#9ca3af' : '#d1d5db', 0.35 + Math.random() * 0.2,
+      const sd = this.sfxEmit(p.x, p.y, p.z, i % 2 ? '#9ca3af' : '#d1d5db', 0.35 + Math.random() * 0.2,
         0.7 + Math.random() * 0.4, false, Math.cos(a) * s, 1.5 + Math.random(), Math.sin(a) * s, 3.2, 0.6);
+      if (sd && PHYS) {
+        // muzzle blast: gas leaves fast (≈3x the old drift) and drag stops it in
+        // a fraction of a second; the hot cloud then rises on fading buoyancy
+        sd.vx *= 3; sd.vz *= 3; sd.vy *= 0.6; sd.tau = 0.18; sd.wy = 2.5; sd.buoy = true;
+      }
     }
   };
 
@@ -90,24 +114,50 @@
         if (!pr.mesh) continue;
         const T = TRAIL[pr.kind] || TRAIL.bolt;
         pr.sfxAcc = (pr.sfxAcc || 0) + d;
+        // the shot's own velocity from its last two drawn positions (works for
+        // homing bolts, gravity arcs and straight magic alike)
+        const q = pr.mesh.position;
+        let pvx = 0, pvy = 0, pvz = 0;
+        if (pr.sfxPrev && d > 0) { pvx = (q.x - pr.sfxPrev.x) / d; pvy = (q.y - pr.sfxPrev.y) / d; pvz = (q.z - pr.sfxPrev.z) / d; }
+        if (!pr.sfxPrev) pr.sfxPrev = { x: 0, y: 0, z: 0 };
+        pr.sfxPrev.x = q.x; pr.sfxPrev.y = q.y; pr.sfxPrev.z = q.z;
+        const sp = Math.hypot(pvx, pvy, pvz);
+        if (sp > 200) { pvx = pvy = pvz = 0; } // teleport / first frame guard
         const every = low ? T.every * 2 : T.every;
         let guard = 0;
         while (pr.sfxAcc >= every && guard++ < 4) {
           pr.sfxAcc -= every;
           const p = pr.mesh.position, j = T.jitter || 0.08;
-          this.sfxEmit(p.x + (Math.random() - 0.5) * j, p.y + (Math.random() - 0.5) * j, p.z + (Math.random() - 0.5) * j,
+          const td = this.sfxEmit(p.x + (Math.random() - 0.5) * j, p.y + (Math.random() - 0.5) * j, p.z + (Math.random() - 0.5) * j,
             T.hex, T.size * (0.8 + Math.random() * 0.4), T.life, T.add, 0, T.rise, 0, T.grow || 0.3);
+          if (td && PHYS) {
+            td.vx = pvx * WAKE; td.vy = pvy * WAKE; td.vz = pvz * WAKE;
+            if (pr.kind === 'bolt') { td.wy = -Math.min(2, TAU_GLOW * gravity() * 0.15); } // hot sparks: drag-limited fall
+            else { td.wy = T.rise; td.buoy = T.rise > 0; } // smoke/glitter: own terminal rise or fall
+          }
         }
       }
     }
+    this._sfxAir = null; // re-read the wind once per frame
     const live = this.sfxLive;
     for (let i = live.length - 1; i >= 0; i--) {
       const m = live[i], u = m.userData;
       u.t += d;
       const k = u.t / u.life;
       if (k >= 1 || this.state === 'menu') { m.visible = false; live.splice(i, 1); continue; }
-      m.position.x += u.vx * d; m.position.y += u.vy * d; m.position.z += u.vz * d;
-      u.vx *= 0.92; u.vz *= 0.92;
+      if (PHYS && u.tau) {
+        // exact drag relaxation toward the target velocity over this step
+        const air = this._sfxAir || (this._sfxAir = airAt());
+        const ty = u.buoy ? u.wy * Math.exp(-u.t / TB) : u.wy;
+        const e = Math.exp(-d / u.tau), w = u.tau * (1 - e);
+        m.position.x += air.x * d + (u.vx - air.x) * w;
+        m.position.y += ty * d + (u.vy - ty) * w;
+        m.position.z += air.z * d + (u.vz - air.z) * w;
+        u.vx = air.x + (u.vx - air.x) * e; u.vy = ty + (u.vy - ty) * e; u.vz = air.z + (u.vz - air.z) * e;
+      } else {
+        m.position.x += u.vx * d; m.position.y += u.vy * d; m.position.z += u.vz * d;
+        u.vx *= 0.92; u.vz *= 0.92;
+      }
       m.scale.setScalar(u.size * (1 + (u.grow - 1) * k));
       m.material.opacity = u.a0 * (1 - k) * (1 - k * 0.3);
     }
