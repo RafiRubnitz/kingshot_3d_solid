@@ -39,6 +39,17 @@
   const CHIP_E = 0.3, CHIP_MU = 0.6, CHIP_R = 0.14;     // restitution, friction, rolling radius
   const easeOutBack = (t, s = 2.2) => 1 + (s + 1) * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2);
 
+  // Material pool (perf): puffs, sparks and beams each need their own opacity, so each gets its
+  // own material, but a finished one goes back to the pool instead of being disposed and rebuilt
+  // on the next build. Same params, same color and opacity on reuse, so frames are identical.
+  // `?bfxpool=0` = old (new material per effect, disposed at the end).
+  const POOL = !/[?&]bfxpool=0/.test((typeof location !== 'undefined' && location.search) || '');
+  const pool = {};
+  function takeMat(key, make, color, opacity) {
+    const q = POOL && pool[key];
+    if (q && q.length) { const m = q.pop(); m.color.set(color); m.opacity = opacity; return m; }
+    const m = make(); m.__bfxKey = key; return m;
+  }
   function add(eng, m) { m.raycast = () => {}; m.castShadow = false; eng.sceneMgr.scene.add(m); return m; }
 
   function spawn(eng, pad, first) {
@@ -53,7 +64,7 @@
       const n = low ? 6 : 11;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
-        const mat = new THREE.MeshLambertMaterial({ color: g.dust[i % 3], transparent: true, opacity: 0.85, depthWrite: false });
+        const mat = takeMat('puff', () => new THREE.MeshLambertMaterial({ color: g.dust[i % 3], transparent: true, opacity: 0.85, depthWrite: false }), g.dust[i % 3], 0.85);
         const m = add(eng, new THREE.Mesh(g.puff, mat));
         const r0 = 1.1 + Math.random() * 0.5;
         m.position.set(x + Math.cos(a) * r0, y + 0.4, z + Math.sin(a) * r0);
@@ -80,7 +91,7 @@
         }
       }
       // gold light column
-      const bm = new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const bm = takeMat('beam', () => new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), '#ffd76a', 0.55);
       const beam = add(eng, new THREE.Mesh(g.beam, bm));
       beam.position.set(x, y, z);
       list.push({ kind: 'beam', m: beam, t: 0, dur: 0.7 });
@@ -90,7 +101,8 @@
       // upgrade: gold sparks spiral up the tower
       const n = low ? 6 : 14;
       for (let i = 0; i < n; i++) {
-        const mat = new THREE.MeshBasicMaterial({ color: i % 3 ? '#ffd54a' : '#fff4c2', transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending });
+        const sc = i % 3 ? '#ffd54a' : '#fff4c2';
+        const mat = takeMat('spark', () => new THREE.MeshBasicMaterial({ color: sc, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }), sc, 1);
         const m = add(eng, new THREE.Mesh(g.spark, mat));
         list.push({ kind: 'spark', m, t: -i * 0.035, dur: 0.85, cx: x, cy: y, cz: z, a0: (i / n) * Math.PI * 4, r: 1.5 + (i % 2) * 0.3 });
       }
@@ -108,7 +120,13 @@
   };
 
   function finish(eng, it) {
-    if (it.m) { eng.sceneMgr.scene.remove(it.m); if (it.m.material && (it.kind === 'puff' || it.kind === 'beam' || it.kind === 'spark')) it.m.material.dispose(); }
+    if (it.m) {
+      eng.sceneMgr.scene.remove(it.m);
+      const mt = it.m.material;
+      if (mt && (it.kind === 'puff' || it.kind === 'beam' || it.kind === 'spark')) {
+        if (POOL && mt.__bfxKey) (pool[mt.__bfxKey] || (pool[mt.__bfxKey] = [])).push(mt); else mt.dispose();
+      }
+    }
   }
 
   P.update = function (dt) {
