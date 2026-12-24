@@ -8,6 +8,7 @@ function padBadgeHide(pad) {
 }
 
 const HP_BAR_CACHE = !/[?&]hpcache=0/.test(location.search);
+const PTS_CACHE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptscache') === '0';
 class GameEngine {
   constructor() {
     this.wrap = document.getElementById('game-wrap');
@@ -884,10 +885,19 @@ class GameEngine {
   }
 
   projectToScreen(x, y, z) {
-    const v = new THREE.Vector3(x, y, z).project(this.sceneMgr.camera);
+    // Perf: one scratch vector, and the wrap size read once per update instead of per call
+    // (each read between style writes forces a layout). ?ptscache=0 = old path.
+    if (PTS_CACHE_OFF) {
+      const v = new THREE.Vector3(x, y, z).project(this.sceneMgr.camera);
+      return { x: (v.x * 0.5 + 0.5) * this.wrap.clientWidth, y: (-v.y * 0.5 + 0.5) * this.wrap.clientHeight, inFront: v.z < 1 };
+    }
+    if (this._ptsAt !== this._ptsFrame || this._ptsAt === undefined) {
+      this._ptsAt = this._ptsFrame; this._ptsW = this.wrap.clientWidth; this._ptsH = this.wrap.clientHeight;
+    }
+    const v = (this._ptsV || (this._ptsV = new THREE.Vector3())).set(x, y, z).project(this.sceneMgr.camera);
     return {
-      x: (v.x * 0.5 + 0.5) * this.wrap.clientWidth,
-      y: (-v.y * 0.5 + 0.5) * this.wrap.clientHeight,
+      x: (v.x * 0.5 + 0.5) * this._ptsW,
+      y: (-v.y * 0.5 + 0.5) * this._ptsH,
       inFront: v.z < 1
     };
   }
@@ -919,6 +929,7 @@ class GameEngine {
       if (es.every(e => e && (e.scene || e.failed))) { this.kkTowersReady = true; this.pads.forEach(p => this.rebuildPadMesh(p)); }
     }
     this.globalTime += dt;
+    this._ptsFrame = (this._ptsFrame || 0) + 1;
     if (this.worldMap && this.worldMap.updateCourtyard) this.worldMap.updateCourtyard(this.globalTime);
     if (this.worldMap && this.worldMap.updateClouds) this.worldMap.updateClouds(this.globalTime);
     if (typeof PENNANT !== 'undefined') PENNANT.uTime.value = this.globalTime;
