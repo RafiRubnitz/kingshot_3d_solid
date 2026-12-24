@@ -98,6 +98,9 @@ class WorldMap {
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.58, 0.56), cd / 0.4); }`);
     };
     mat.customProgramCacheKey = () => 'cloud' + (prev ? prev.toString().length : 0);
+    // js/58_static_batch.js may bake meshes with this material to world space: the cloud patch only reads world
+    // positions, so that is safe unless another shader patch came before it
+    mat.userData.cloudOnly = prev === THREE.Material.prototype.onBeforeCompile; mat.userData.cloudFn = mat.onBeforeCompile;
     mat.needsUpdate = true;
   }
 

@@ -113,6 +113,9 @@ What separates us from a commercial TD today:
 - Measure fps on a mid phone profile; instancing or shared skeleton updates for crowds, LOD (skip animation far away), texture atlas sizes, `?q=low` defaults on weak GPUs.
 - *2026-12-21 hourly: animation LOD (js/31_anim_lod.js): an enemy off screen updates its AnimationMixer ~5x/s with the summed time instead of every frame (pose catches up exactly when it walks into view); on screen, the king and frozen enemies untouched. Test: 40 enemies on twin bridges, 28 off screen, mixer time per frame 1.24 -> 0.64 ms. `?animlod=0` off. Visual only.*
 - *Bar:* 50+ fps on a mid-range phone in the heaviest wave.
+- *2026-12-24 optimization pass (Rafi: same game, lighter and faster).* Measure: `node tools/perf.mjs . out` (seeded mid-wave-4 on today's map, fixed clock: draw calls, triangles, scene counts, GPU textures, allocations, download per file, 3 canvas frames) and `node tools/probe_draws.mjs .` (which parts of the scene cost draw calls). Compare frames with `python3 tools/pixdiff.py before.png after.png`. Headless Chrome renders on the CPU, so its render ms is noise (±30%); draw calls and download size are the numbers to trust.
+  - Done: fallback GLBs lazy (−1.3 MB), GLBs meshopt-packed (−2.7 MB), bone-texture leak (3,628 → ~100 GPU textures mid-game), enemy parts merged + one skeleton per character, static batches. Mid wave 4: 1,629 → ~800 draw calls.
+  - Next ideas: batch static tower parts per pad more tightly; one shared material per KayKit atlas; bundle/minify JS (needs a build step the hourly routine can run); lazy-load music after the first wave starts.
 
 ## Later
 Tower specialisations at max level, more maps per theme, weather per map, hero skins, achievements, publishing (needs Rafi's yes per post/account).

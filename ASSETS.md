@@ -5,6 +5,7 @@ Anyone (a person or an agent) can improve a model or a texture by following this
 ## 3D models (GLB)
 
 - **Where:** `assets/models/<name>.glb`. Names: `tower_<id>`, `enemy_<id>`, `prop_<id>` (ids as in `TowerRegistry` / `EnemyRegistry`).
+- **Packed (since 2026-12-24):** every GLB in `assets/models` is packed with `node tools/glb_meshopt.mjs in.glb out.glb --verify` (EXT_meshopt_compression, exact bytes, ~30% smaller). Run it on every new or rebuilt model before committing. Blender cannot open a packed file: rebuild from its script. Loaders need `js/vendor/meshopt_decoder.js` + `loader.setMeshoptDecoder(MeshoptDecoder)` (ModelLibrary and tools/studio do this).
 - **Format:** binary glTF 2.0 (`.glb`), Y-up, 1 unit = 1 game metre, origin at the centre of the base on the ground (y = 0).
 - **Size:** towers about 4 wide and 4–5.5 tall (a tower pad is about 4×4). Enemies about 1.5–2.2 tall; bosses up to 3.6.
 - **Budget:** up to 3,000 triangles and 300 KB per model. No textures inside the GLB for now: flat colors per material.

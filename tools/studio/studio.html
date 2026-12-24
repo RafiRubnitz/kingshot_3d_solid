@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#9fb3c8}canvas{display:block}</style></head><body>
-<script src="/studio/three.min.js"></script><script src="/studio/GLTFLoader.js"></script><script src="/studio/GLTFExporter.js"></script>
+<script src="/studio/three.min.js"></script><script src="/studio/GLTFLoader.js"></script><script src="/js/vendor/meshopt_decoder.js"></script><script src="/studio/GLTFExporter.js"></script>
 <script src="/js/01_config.js"></script><script src="/js/02_registry.js"></script><script src="/js/01b_maps.js"></script>
 <script src="/js/03_materials.js"></script><script>if(!THREE.GLTFLoader){}</script><script src="/js/03b_models.js"></script><script src="/js/05_enemies.js"></script><script src="/js/06_towers.js"></script>
 <script>
@@ -11,7 +11,7 @@ window.studio = async function(target, size=384, portrait=false){
   let obj;
   if (kind==='tower') obj = TowerRegistry.get(id).buildModel(+(lvl||1), lib);
   else if (kind==='enemy') obj = EnemyRegistry.get(id).buildModel(lib).group;
-  else if (kind==='glb') obj = (await new Promise((res,rej)=>new THREE.GLTFLoader().load(target.slice(4),res,undefined,rej))).scene;
+  else if (kind==='glb') obj = (await new Promise((res,rej)=>(l => (window.MeshoptDecoder && l.setMeshoptDecoder(MeshoptDecoder), l))(new THREE.GLTFLoader()).load(target.slice(4),res,undefined,rej))).scene;
   const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
   renderer.setSize(portrait?size:size*2, portrait?size:size*2); renderer.shadowMap.enabled=true;
   document.body.appendChild(renderer.domElement);

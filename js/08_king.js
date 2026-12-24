@@ -55,7 +55,7 @@ class KingActor {
     // Preferred: the KayKit knight (CC0) with Idle/Run/Shoot clips; the Blender king stays as fallback.
     const rigged = e => {
       if (!e.scene || !THREE.SkeletonUtils || !(e.animations || []).length) return false;
-      const model = THREE.SkeletonUtils.clone(e.scene);
+      const model = ModelLibrary.shareSkeletons(THREE.SkeletonUtils.clone(e.scene));
       const box = new THREE.Box3().setFromObject(e.scene);
       model.scale.setScalar(2.3 / Math.max(0.01, box.max.y - box.min.y) / this.mesh.scale.x);
       model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });

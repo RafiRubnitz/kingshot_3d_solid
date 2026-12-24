@@ -262,7 +262,7 @@ function buildRiggedEnemy(name, scale, strideAt1, height) {
   }
   if (height) scale = height / entry.restHeight;
   if (strideAt1 == null) strideAt1 = measureStride(entry);
-  const model = THREE.SkeletonUtils.clone(entry.scene);
+  const model = ModelLibrary.shareSkeletons(THREE.SkeletonUtils.clone(entry.scene));
   model.scale.setScalar(scale);
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const group = new THREE.Group();

@@ -1,9 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#9fb3c8}canvas{display:block}</style></head><body>
-<script src="/studio/three.min.js"></script><script src="/studio/GLTFLoader.js"></script><script src="/js/vendor/SkeletonUtils.js"></script>
+<script src="/studio/three.min.js"></script><script src="/studio/GLTFLoader.js"></script><script src="/js/vendor/meshopt_decoder.js"></script><script src="/js/vendor/SkeletonUtils.js"></script>
 <script>
 // Renders each animation clip of a GLB as a row of frames (side 3/4 view). Clones via SkeletonUtils like the game does.
 window.strip = async function(url, cols=6, size=200, clipsWanted, side){
-  const g = await new Promise((res,rej)=>new THREE.GLTFLoader().load(url,res,undefined,rej));
+  const g = await new Promise((res,rej)=>(l => (window.MeshoptDecoder && l.setMeshoptDecoder(MeshoptDecoder), l))(new THREE.GLTFLoader()).load(url,res,undefined,rej));
   const obj = THREE.SkeletonUtils.clone(g.scene);
   const clips = (clipsWanted ? clipsWanted.map(n=>g.animations.find(a=>a.name===n)).filter(Boolean) : g.animations);
   const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
