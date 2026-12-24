@@ -205,6 +205,58 @@
     return { g, portal, portalBack, runes, flames, banners, pal, x: old.position.x, y: old.position.y, z: old.position.z, yaw: old.rotation.y, burst: 0 };
   }
 
+  // Banner physics: each torn banner is a rigid cloth plate hinged on its top edge
+  // (a physical pendulum, I = mL²/3, centre of mass at L/2). Torque from real
+  // gravity (GameConfig.GRAVITY = 9.81 m/s² in world units) pulls it back to
+  // vertical; flat-plate drag ½ρC_d·A·|u|u of the wind relative to the moving
+  // cloth pushes it. Edge-on wind barely catches it (drag ~10%). The wind is the
+  // map's weather wind + its gusts, turned into the gate's own frame, plus a light
+  // breeze; each enemy that comes out of the portal sends an air pulse outward.
+  // Fixed 120 Hz substeps, semi-implicit Euler, so frame rate never changes it.
+  // Visual only. ?gatephys=0 = the old sine sway.
+  const PHYS = !/[?&]gatephys=0/.test(location.search);
+  const BL = 2.6;            // banner length (world units, hinge to hem)
+  const BETA = 0.6;          // ½ρC_d·A/m per unit wind² (1/u): ~25° lean in a 10 u/s wind
+  const DAMP = 1.2;          // cloth + hinge friction (1/s)
+  const HSTEP = 1 / 120;
+  function worldWind(eng, t) {
+    const w = eng._weather, k = w && w.k;
+    let wx = 1.4 + 0.9 * Math.sin(t * 0.41) * Math.sin(t * 0.23 + 1.3);   // ambient breeze
+    if (k) {
+      const wt = w.t || t;
+      const gust = k.gust ? k.gust * Math.max(0, Math.sin(wt * 0.33) * Math.sin(wt * 0.33 + 0.7)) : 0;
+      wx += (k.wind || 0) + gust + Math.sin(wt * 0.7) * (k.sway || 0);
+    }
+    return wx;   // the weather blows along world +x
+  }
+  function bannerPhys(eng, s, dt, t) {
+    const g = (GameConfig && GameConfig.GRAVITY) || 115;
+    const wx = worldWind(eng, t);
+    // gate frame: its forward (+z local) in world is (sin yaw, cos yaw)
+    const un0 = wx * Math.sin(s.yaw), ue0 = wx * Math.cos(s.yaw);
+    const n = Math.min(12, Math.ceil(dt / HSTEP));
+    const h = dt / Math.max(1, n);
+    s.banners.forEach(b => {
+      if (b.th === undefined) { b.th = 0; b.om = 0; b.ps = 0; b.os = 0; }
+      for (let i = 0; i < n; i++) {
+        const tt = t - dt + (i + 1) * h;
+        const eddy = 0.8 * Math.sin(tt * 2.3 + b.ph) + 0.5 * Math.sin(tt * 3.7 + b.ph * 1.7);
+        const un = un0 + eddy + s.burst * 16;            // portal air pulse blows out of the arch (+z)
+        // swing out of the arch plane (positive = hem toward +z)
+        const rel = un * Math.cos(b.th) - b.om * BL / 2;
+        const a = (1.5 / BL) * (-g * Math.sin(b.th) + BETA * Math.abs(rel) * rel) - DAMP * b.om;
+        b.om += a * h; b.th += b.om * h;
+        // sideways in the arch plane: wind meets the cloth edge-on
+        const rs = (ue0 + eddy * 0.5) - b.os * BL / 2;
+        const as = (1.5 / BL) * (-g * Math.sin(b.ps) + 0.1 * BETA * Math.abs(rs) * rs) - DAMP * b.os;
+        b.os += as * h; b.ps += b.os * h;
+      }
+      b.th = Math.max(-1.2, Math.min(1.2, b.th));
+      b.p.rotation.x = -b.th;      // rotation.x > 0 swings the hem toward -z
+      b.p.rotation.z = b.ps;
+    });
+  }
+
   P.update = function (dt) {
     const r = origUpdate.apply(this, arguments);
     const w = this.worldMap;
@@ -221,7 +273,8 @@
         f.m.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
         f.m.position.y = f.base + (k - 1) * 0.6;
       });
-      s.banners.forEach(b => { b.p.rotation.x = 0.12 + Math.sin(t * 1.6 + b.ph) * 0.1; b.p.rotation.z = Math.sin(t * 1.1 + b.ph) * 0.05; });
+      if (PHYS) bannerPhys(this, s, dt || 0, t);
+      else s.banners.forEach(b => { b.p.rotation.x = 0.12 + Math.sin(t * 1.6 + b.ph) * 0.1; b.p.rotation.z = Math.sin(t * 1.1 + b.ph) * 0.05; });
       s.burst = Math.max(0, s.burst - (dt || 0) * 2.5);
       const pk = 1 + s.burst * 0.12 + Math.sin(t * 2) * 0.015;
       s.portal.scale.set(4.35 * pk, 4.6 * pk, 1);
