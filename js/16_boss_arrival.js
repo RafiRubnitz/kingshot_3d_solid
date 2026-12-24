@@ -96,7 +96,46 @@
     pointBoss(engine);
   }
 
+  const PTR_CACHE = !/[?&]bpcache=0\b/.test(location.search);
   function pointBoss(engine) {
+    // Perf: one pass, no filter() array per frame; pointer styles written only on change (?bpcache=0 = old).
+    if (!PTR_CACHE) return pointBossOld(engine);
+    const k = engine.king && engine.king.pos ? engine.king.pos : (engine.king || { x: 0, z: 0 });
+    let b = null, best = Infinity;
+    if (engine.state === 'playing') {
+      for (const e of engine.enemies) {
+        if (e.dead || !e.def || !e.def.isBoss) continue;
+        // Nearest boss to the king (first wins ties, as before).
+        const d = (e.x - (k.x || 0)) ** 2 + (e.z - (k.z || 0)) ** 2;
+        if (b === null || d < best) { best = d; b = e; }
+      }
+    }
+    if (!b && !engine.__bossUi) return;
+    const u = ui(engine);
+    if (!b) { setPtr(u, 'display', 'none'); return; }
+    const W = engine.wrap.clientWidth, H = engine.wrap.clientHeight;
+    const p = engine.projectToScreen(b.x, b.y + 2, b.z);
+    let x = p.x, y = p.y;
+    if (!p.inFront) { x = W - x; y = H - y; }
+    const m = 34;
+    const onScreen = p.inFront && x > m && x < W - m && y > m + 40 && y < H - m;
+    if (onScreen) { setPtr(u, 'display', 'none'); return; }
+    const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy;
+    const sx = (W / 2 - m) / Math.max(Math.abs(dx), 1e-3), sy = (H / 2 - m - 20) / Math.max(Math.abs(dy), 1e-3);
+    const s = Math.min(sx, sy);
+    setPtr(u, 'display', 'block');
+    setPtr(u, 'transform', `translate(${cx + dx * s}px, ${cy + dy * s}px)`);
+    const rot = `rotate(${Math.atan2(dy, dx) + Math.PI / 2}rad)`;
+    if (u._rot !== rot) { u.rot.style.transform = rot; u._rot = rot; }
+    const pulse = u.t > 0;
+    if (u._pulse !== pulse) { u.ptr.classList.toggle('pulse', pulse); u._pulse = pulse; }
+  }
+  // Only this file writes the pointer, so the cached string is the live one.
+  function setPtr(u, prop, v) {
+    const c = u._ptr || (u._ptr = {});
+    if (c[prop] !== v) { u.ptr.style[prop] = v; c[prop] = v; }
+  }
+  function pointBossOld(engine) {
     const bosses = engine.state === 'playing' ? engine.enemies.filter(e => !e.dead && e.def && e.def.isBoss) : [];
     if (!bosses.length && !engine.__bossUi) return;
     const u = ui(engine);

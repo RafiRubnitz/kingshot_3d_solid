@@ -56,7 +56,7 @@
     const r = orig.apply(this, arguments);
     const R = this.rangeRing, c = ensureCard();
     const show = R && R.g.visible && R.pad && R.a > 0.01 && this.state !== 'victory' && this.state !== 'defeat';
-    if (!show) { if (c.style.opacity !== '0') c.style.opacity = '0'; return r; }
+    if (!show) { if (PC_CACHE) setCard(c, 'opacity', '0'); else if (c.style.opacity !== '0') c.style.opacity = '0'; return r; }
     const pad = R.pad;
     const max = pad.level >= pad.maxLevel;
     const lvN = max ? pad.level : pad.level + 1;
@@ -74,10 +74,24 @@
         (sp ? `<div class="pc-x">${sp}</div>` : '');
     }
     const s = this.projectToScreen(pad.x, pad.y, pad.z + 3.4);
-    if (!s.inFront) { c.style.opacity = '0'; return r; }
-    c.style.left = Math.round(s.x) + 'px';
-    c.style.top = Math.round(s.y + 8) + 'px';
-    c.style.opacity = String(Math.min(1, R.a).toFixed(2));
+    if (!PC_CACHE) {
+      if (!s.inFront) { c.style.opacity = '0'; return r; }
+      c.style.left = Math.round(s.x) + 'px';
+      c.style.top = Math.round(s.y + 8) + 'px';
+      c.style.opacity = String(Math.min(1, R.a).toFixed(2));
+      return r;
+    }
+    if (!s.inFront) { setCard(c, 'opacity', '0'); return r; }
+    setCard(c, 'left', Math.round(s.x) + 'px');
+    setCard(c, 'top', Math.round(s.y + 8) + 'px');
+    setCard(c, 'opacity', String(Math.min(1, R.a).toFixed(2)));
     return r;
   };
+  // Perf: the card's left/top/opacity are written only when the string changes (?pccache=0 = old).
+  // Only this file writes them, so the cached string is the live one.
+  const PC_CACHE = !/[?&]pccache=0\b/.test(location.search);
+  function setCard(c, prop, v) {
+    const k = c._pc || (c._pc = {});
+    if (k[prop] !== v) { c.style[prop] = v; k[prop] = v; }
+  }
 })();
