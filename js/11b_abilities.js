@@ -3,6 +3,7 @@
 // Numbers live in GameConfig.ABILITIES. The engine calls update(dt) while playing.
 // =========================================================================
 class AbilitySystem {
+  static NO_CACHE = typeof location !== 'undefined' && /[?&]abcache=0\b/.test(location.search || '');
   constructor(engine) {
     this.engine = engine;
     this.defs = [
@@ -129,6 +130,24 @@ class AbilitySystem {
 
   render() {
     if (!this.bar) return;
+    // Perf: button refs and last written values are cached; each DOM write happens only when
+    // its string changes (same strings as before, so the buttons look the same). ?abcache=0 = old.
+    if (AbilitySystem.NO_CACHE) return this.renderOld();
+    if (!this._btns) this._btns = Array.from(this.bar.querySelectorAll('.ability-btn')).map(b => ({
+      b, id: b.getAttribute('data-ability'), cdEl: b.querySelector('.ability-cd'), cool: null, aim: null, deg: null, txt: null }));
+    for (const r of this._btns) {
+      const left = this.cd[r.id] || 0, total = GameConfig.ABILITIES[r.id].cooldown;
+      const cool = left > 0, aim = r.id === 'meteor' && this.aiming;
+      if (cool !== r.cool) { r.b.classList.toggle('cooling', cool); r.cool = cool; }
+      if (aim !== r.aim) { r.b.classList.toggle('aiming', aim); r.aim = aim; }
+      const deg = `${Math.round((left / total) * 360)}deg`;
+      if (deg !== r.deg) { r.b.style.setProperty('--cd', deg); r.deg = deg; }
+      const txt = left > 0 ? String(Math.ceil(left)) : '';
+      if (txt !== r.txt && r.cdEl) { r.cdEl.textContent = txt; r.txt = txt; }
+    }
+  }
+
+  renderOld() {
     this.bar.querySelectorAll('.ability-btn').forEach(b => {
       const id = b.getAttribute('data-ability');
       const left = this.cd[id] || 0, total = GameConfig.ABILITIES[id].cooldown;
