@@ -7,13 +7,44 @@
   if (typeof GameEngine === 'undefined' || typeof THREE === 'undefined' || typeof TextureLibrary === 'undefined') return;
   if (/[?&]sign=0\b/.test(location.search)) return;
   const P = GameEngine.prototype;
-  let woodMat = null, postGeo = null, boardGeo = null, capGeo = null;
+  let woodMat = null, postGeo = null, boardGeo = null, capGeo = null, frameGeo = null;
+  const MERGE = !/[?&]signmerge=0\b/.test(location.search);   // perf: posts + board as one mesh (same material, same shadow flags)
+  // Bake the two posts and the board (all woodMat, all castShadow) into one geometry: 3 draw calls → 1 per sign, main + shadow pass.
+  function mergeFrame() {
+    const parts = [[postGeo, -0.8, 0.75], [postGeo, 0.8, 0.75], [boardGeo, 0, 1.25]].map(([g, x, y]) => { const c = g.toNonIndexed(); c.translate(x, y, 0); return c; });
+    const out = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'uv']) {
+      const n = parts[0].attributes[name].itemSize, arr = new Float32Array(parts.reduce((a, c) => a + c.attributes[name].array.length, 0));
+      let o = 0; for (const c of parts) { arr.set(c.attributes[name].array, o); o += c.attributes[name].array.length; }
+      out.setAttribute(name, new THREE.BufferAttribute(arr, n));
+    }
+    parts.forEach(c => c.dispose());
+    out.computeBoundingSphere();
+    return out;
+  }
   function shared() {
     if (woodMat) return;
     woodMat = new THREE.MeshStandardMaterial({ color: '#7a4a26', roughness: 0.9, flatShading: true });
     postGeo = new THREE.BoxGeometry(0.16, 1.5, 0.16);
     boardGeo = new THREE.BoxGeometry(2.25, 1.05, 0.12);
     capGeo = new THREE.BoxGeometry(2.4, 0.12, 0.2);
+    frameGeo = mergeFrame();
+  }
+  function addFrame(g) {
+    if (MERGE) {
+      const fr = new THREE.Mesh(frameGeo, woodMat);
+      fr.castShadow = true; fr.name = 'signFrame';
+      g.add(fr);
+      return;
+    }
+    for (const sx of [-0.8, 0.8]) {
+      const post = new THREE.Mesh(postGeo, woodMat);
+      post.position.set(sx, 0.75, 0); post.castShadow = true; post.userData.signPart = true;
+      g.add(post);
+    }
+    const board = new THREE.Mesh(boardGeo, woodMat);
+    board.position.y = 1.25; board.castShadow = true; board.userData.signPart = true;
+    g.add(board);
   }
 
   function makeSign(pad) {
@@ -23,14 +54,7 @@
     const tex = new THREE.CanvasTexture(canvas);
     tex.anisotropy = 4;
     const g = new THREE.Group();
-    for (const sx of [-0.8, 0.8]) {
-      const post = new THREE.Mesh(postGeo, woodMat);
-      post.position.set(sx, 0.75, 0); post.castShadow = true;
-      g.add(post);
-    }
-    const board = new THREE.Mesh(boardGeo, woodMat);
-    board.position.y = 1.25; board.castShadow = true;
-    g.add(board);
+    addFrame(g);
     const cap = new THREE.Mesh(capGeo, woodMat);
     cap.position.y = 1.83;
     g.add(cap);
@@ -87,6 +111,18 @@
     }
     tex.needsUpdate = true;
     drawSign(pad, remain, affordable);
+  };
+
+  // Check hook (tools/merge_check.mjs): swap old 3-part frames of existing signs for the merged one.
+  P.__signMerge = function () {
+    shared();
+    for (const pad of this.pads || []) {
+      const g = pad.sign && pad.sign.group; if (!g) continue;
+      const old = g.children.filter(o => o.userData.signPart); if (!old.length) continue;
+      old.forEach(o => g.remove(o));
+      const fr = new THREE.Mesh(frameGeo, woodMat); fr.castShadow = true; fr.name = 'signFrame'; fr.raycast = () => {};
+      g.add(fr);
+    }
   };
 
   const origRebuild = P.rebuildPadMesh;
