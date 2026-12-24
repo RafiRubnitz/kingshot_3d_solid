@@ -849,17 +849,26 @@ class GameEngine {
   }
 
   updateHud() {
-    document.getElementById('coin-count').textContent = String(this.coins);
-    document.getElementById('wave-num').textContent = String(this.waveIndex + 1);
+    // Perf (Dec 24): the HUD runs every frame. Each text, style and the wave-preview HTML is written
+    // only when its string changes (same strings, so the HUD looks the same); before, the wave preview
+    // rebuilt its <img> tags every frame. Texts compare with the live value (others also set the map badge).
+    // ?hudcache=0 = old behavior.
+    if (this._hudCache === undefined) this._hudCache = new URLSearchParams(window.location.search).get('hudcache') === '0' ? null : {};
+    const C = this._hudCache;
+    const setText = (id, s) => { const el = document.getElementById(id); if (!el) return; if (!C || el.textContent !== s) el.textContent = s; };
+    setText('coin-count', String(this.coins));
+    setText('wave-num', String(this.waveIndex + 1));
     this.updatePlanStrip();
-    document.getElementById('hp-text').textContent = `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`;
-    document.getElementById('enemy-count').textContent = String(this.enemies.filter(e => !e.dead).length);
+    setText('hp-text', `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`);
+    let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
+    setText('enemy-count', String(alive));
     const mapBadge = document.getElementById('map-name-badge');
-    if (mapBadge && WorldLayout.activeMapName) mapBadge.textContent = WorldLayout.activeMapName;
+    if (mapBadge && WorldLayout.activeMapName) setText('map-name-badge', WorldLayout.activeMapName);
     const pct = Math.max(0, Math.min(100, (this.castleHp / this.castleMaxHp) * 100));
     const fill = document.getElementById('hp-fill');
-    fill.style.width = `${pct}%`;
-    fill.style.background = pct < 30 ? 'linear-gradient(90deg,#ef4444,#b91c1c)' : 'linear-gradient(90deg,#4ade80,#16a34a)';
+    const w = `${pct}%`, bg = pct < 30 ? 'linear-gradient(90deg,#ef4444,#b91c1c)' : 'linear-gradient(90deg,#4ade80,#16a34a)';
+    if (!C || C.w !== w) { fill.style.width = w; if (C) C.w = w; }
+    if (!C || C.bg !== bg) { fill.style.background = bg; if (C) C.bg = bg; }
 
     document.getElementById('next-wave-btn').classList.toggle('visible', this.state === 'playing' && this.waveState === 'prep');
 
@@ -867,10 +876,11 @@ class GameEngine {
     const wDef = WAVES[this.waveIndex] || WAVES[WAVES.length - 1];
     const counts = {};
     for (const g of wDef.groups) counts[g.type] = (counts[g.type] || 0) + g.count;
-    document.getElementById('wave-preview').innerHTML = Object.entries(counts).map(([type, cnt]) => {
+    const html = Object.entries(counts).map(([type, cnt]) => {
       const def = EnemyRegistry.get(type);
       return `<span class="wp-item" title="${def.name}"><img src="${def.portrait}" alt="${def.name}" />×${cnt}</span>`;
     }).join('');
+    if (!C || C.wp !== html) { document.getElementById('wave-preview').innerHTML = html; if (C) C.wp = html; }
   }
 
   projectToScreen(x, y, z) {
