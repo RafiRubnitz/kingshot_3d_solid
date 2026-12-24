@@ -99,6 +99,56 @@
     return g;
   }
 
+  // Perf (Dec 24): the towers never move (only the flag pivots swing), so after building, all
+  // their static parts (4 towers × ~20 meshes) are baked into one mesh per material + shadow
+  // flags, in the towers group's frame. Same triangles, materials and shadows; far fewer draw
+  // calls in the main and shadow passes. ?watchmerge=0 keeps the separate parts.
+  const MERGE = q.get('watchmerge') !== '0';
+  function mergeStatics(g, list) {
+    g.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+    const buckets = new Map();
+    list.forEach(o => {
+      const k = o.material.uuid + (o.castShadow ? '|c' : '|n') + (o.receiveShadow ? 'r' : 'n');
+      let b = buckets.get(k); if (!b) { b = { mat: o.material, cast: o.castShadow, recv: o.receiveShadow, parts: [] }; buckets.set(k, b); }
+      b.parts.push(o);
+    });
+    const m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    buckets.forEach(b => {
+      let nv = 0, ni = 0;
+      b.parts.forEach(o => { const ge = o.geometry; nv += ge.attributes.position.count; ni += ge.index ? ge.index.count : ge.attributes.position.count; });
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+      const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let vo = 0, io = 0;
+      b.parts.forEach(o => {
+        m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4);
+        const ge = o.geometry, P = ge.attributes.position, N = ge.attributes.normal, U = ge.attributes.uv;
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m4); pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
+          if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[(vo + i) * 3] = v.x; nor[(vo + i) * 3 + 1] = v.y; nor[(vo + i) * 3 + 2] = v.z; }
+          if (U) { uv[(vo + i) * 2] = U.getX(i); uv[(vo + i) * 2 + 1] = U.getY(i); }
+        }
+        if (ge.index) for (let i = 0; i < ge.index.count; i++) idx[io++] = ge.index.getX(i) + vo;
+        else for (let i = 0; i < P.count; i++) idx[io++] = i + vo;
+        vo += P.count;
+        if (o.parent) o.parent.remove(o);   // geometries are shared (geoCache): don't dispose
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      geo.computeBoundingSphere();
+      const mm = new THREE.Mesh(geo, b.mat); mm.castShadow = b.cast; mm.receiveShadow = b.recv; mm.name = 'watchStatic';
+      g.add(mm);
+    });
+  }
+  function towerStatics(grp) {
+    const list = [];
+    grp.children.forEach(t => t.children.forEach(o => { if (o.isMesh) list.push(o); }));
+    return list;
+  }
+
   WorldMap.prototype.buildWatchtowers = function () {
     if (!this.keepOut || !this.rg) return;
     const kind = WorldMap.themeKind(WorldLayout.theme);
@@ -147,7 +197,11 @@
     });
     this.group.add(grp);
     this.watchtowers = picked;
+    this.watchGroup = grp;
+    if (MERGE) mergeStatics(grp, towerStatics(grp));
   };
+
+  WorldMap.prototype.__watchMerge = function () { if (this.watchGroup) mergeStatics(this.watchGroup, towerStatics(this.watchGroup)); };   // test hook
 
   const origClouds = WorldMap.prototype.updateClouds;
   WorldMap.prototype.updateClouds = function (time) {
