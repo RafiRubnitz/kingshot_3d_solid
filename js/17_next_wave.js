@@ -29,6 +29,15 @@
   (document.getElementById('game-container') || document.body).appendChild(card);
   const q = s => card.querySelector(s);
   let shownKey = '', lastSec = -1;
+  // perf: the end overlay is static markup, so look it up once (re-look only if it left the page),
+  // and touch the card's class list only when its state flips. `?nwcache=0` = old per-frame lookup.
+  const NW_CACHE = !/[?&]nwcache=0\b/.test(location.search);
+  let endOvEl = null, shownNow = false;
+  function endOverlay() {
+    if (!NW_CACHE) return document.getElementById('end-overlay');
+    if (!endOvEl || !endOvEl.isConnected) endOvEl = document.getElementById('end-overlay');
+    return endOvEl;
+  }
 
   function fill(engine) {
     const w = WAVES[engine.waveIndex];
@@ -50,7 +59,7 @@
   GameEngine.prototype.update = function (dt) {
     const r = orig.call(this, dt);
     try {
-      const endOv = document.getElementById('end-overlay');
+      const endOv = endOverlay();
       const ended = endOv && !endOv.classList.contains('hidden');
       const show = this.waveState === 'prep' && !this.endlessMode && !ended && !!WAVES[this.waveIndex] && this.prepTimer > 0.15;
       if (show) {
@@ -58,9 +67,9 @@
         if (key !== shownKey) { shownKey = fill(this) ? key : ''; }
         const sec = Math.ceil(this.prepTimer);
         if (sec !== lastSec) { lastSec = sec; q('.nw-t').textContent = String(sec); }
-        card.classList.add('show');
-      } else if (card.classList.contains('show')) {
-        card.classList.remove('show');
+        if (!NW_CACHE || !shownNow) { card.classList.add('show'); shownNow = true; }
+      } else if (NW_CACHE ? shownNow : card.classList.contains('show')) {
+        card.classList.remove('show'); shownNow = false;
       }
     } catch (e) { /* UI only: never break the game loop */ }
     return r;

@@ -42,12 +42,15 @@
         const g = pad.pipGroup; if (!g) continue;
         const pop = pops[pad.id] || 0;
         if (pop > 0) pops[pad.id] = Math.max(0, pop - (dt || 0.016));
-        g.children.forEach((m, i) => {
-          if (!m.userData.lit) return;
+        // perf: plain loop, no closure made per pad per frame (same math, same order)
+        const ch = g.children, full = g.userData.full;
+        for (let i = 0; i < ch.length; i++) {
+          const m = ch[i];
+          if (!m.userData.lit) continue;
           m.rotation.y = t * 1.6 + i * 0.7;
           m.position.y = 0.62 + Math.sin(t * 3 + i) * 0.05 + pop * 0.9 * Math.sin((0.6 - pop) * 10);
-          if (g.userData.full) m.scale.setScalar(1 + 0.12 * Math.sin(t * 4 + i));
-        });
+          if (full) m.scale.setScalar(1 + 0.12 * Math.sin(t * 4 + i));
+        }
       }
       return r;
     };
