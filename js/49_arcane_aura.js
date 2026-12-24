@@ -77,6 +77,18 @@
     };
   }
 
+  // beam yaw: shared scratch objects instead of 2 Vector3 + 1 Euler per beam per render (?auracache=0 = old)
+  const AURA_NOCACHE = new URLSearchParams(location.search).get('auracache') === '0';
+  const bWp = new THREE.Vector3(), bCp = new THREE.Vector3(), bE = new THREE.Euler();
+  function beamFace(r, s, cam) {
+    this.getWorldPosition(bWp);
+    cam.getWorldPosition(bCp);
+    this.parent.getWorldQuaternion(parQ);
+    const yaw = Math.atan2(bCp.x - bWp.x, bCp.z - bWp.z);
+    bE.setFromQuaternion(parQ, 'YXZ');
+    this.rotation.set(0, yaw - bE.y, 0);
+  }
+
   const orig = def.buildModel;
   def.buildModel = function (level, lib) {
     const g = orig.call(this, level, lib);
@@ -95,14 +107,14 @@
       const beam = new THREE.Mesh(plane, m.beam);
       beam.scale.set(0.9 + lv * 0.12, beamH, 1); beam.position.y = topY + beamH / 2; beam.renderOrder = 4;
       // keep the beam upright: only turn around y toward the camera
-      beam.onBeforeRender = function (r, s, cam) {
+      beam.onBeforeRender = AURA_NOCACHE ? function (r, s, cam) {
         const wp = this.getWorldPosition(new THREE.Vector3());
         const cp = cam.getWorldPosition(new THREE.Vector3());
         this.parent.getWorldQuaternion(parQ);
         const yaw = Math.atan2(cp.x - wp.x, cp.z - wp.z);
         const e = new THREE.Euler().setFromQuaternion(parQ, 'YXZ');
         this.rotation.set(0, yaw - e.y, 0);
-      };
+      } : beamFace;
       for (const o of [halo, ring, beam]) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; }
       g.add(ring, beam);
     } catch (e) { /* keep the tower as it was */ }
