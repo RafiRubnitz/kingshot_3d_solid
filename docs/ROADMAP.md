@@ -123,6 +123,7 @@ What separates us from a commercial TD today:
   - Done: fallback GLBs lazy (−1.3 MB), GLBs meshopt-packed (−2.7 MB), bone-texture leak (3,628 → ~100 GPU textures mid-game), enemy parts merged + one skeleton per character, static batches. Mid wave 4: 1,629 → ~800 draw calls.
   - Enemy HP bars (js/12_engine.js, Dec 24 hourly): left, top and the fill width are cached per enemy and written only when the string changes; display is compared with the live value (other files set it too). Same strings, so the bars look the same. `?hpcache=0` = old. tools/perf.mjs now prints styleWritesPerFrame (inline style writes on #world-labels): frost mid-wave 2, 12 alive, 93 → 83.5 per frame. check_today seed 1 identical, diff_seed map 1 equal, shot_game errs [], check_pads 0 BAD.
   - Next ideas: batch static tower parts per pad more tightly; one shared material per KayKit atlas; bundle/minify JS (needs a build step the hourly routine can run); lazy-load music after the first wave starts.
+  - **Pop-up pool (Dec 24, hourly):** finished damage numbers and coin pop-ups are hidden and reused (cap 64) instead of a new div each; a reused one is reset to what a new div has and moved last in the layer. Seeded 60 s fight, all pads level 2 (`node tools/float_probe.mjs .`): 163 pop-ups made 163 → 12 new divs (all divs 280 → 129). Same results and same pop-up text, color, size and order. `?floatpool=0` = old.
 
 ## Later
 Tower specialisations at max level, more maps per theme, weather per map, hero skins, achievements, publishing (needs Rafi's yes per post/account).

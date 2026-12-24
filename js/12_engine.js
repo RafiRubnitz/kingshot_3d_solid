@@ -719,8 +719,16 @@ class GameEngine {
   }
 
   spawnFloat(x, y, z, text, color = '#fde047', size = 15) {
-    const el = document.createElement('div');
-    el.className = 'float-pop';
+    // Perf: finished pop-ups are kept hidden in a pool and reused, instead of a new div per damage number.
+    // A reused one is reset to exactly what a new div has (no left/top/opacity, last in the layer). ?floatpool=0 = old.
+    if (GameEngine.FLOAT_POOL === undefined) GameEngine.FLOAT_POOL = new URLSearchParams(location.search).get('floatpool') !== '0';
+    let el = null;
+    if (GameEngine.FLOAT_POOL) {
+      if (!this._floatPool) this._floatPool = [];
+      while (this._floatPool.length && !el) { const c = this._floatPool.pop(); if (c.parentNode === this.labelsLayer) el = c; }
+    }
+    if (el) { el.style.left = ''; el.style.top = ''; el.style.opacity = ''; el.style.display = ''; }
+    else { el = document.createElement('div'); el.className = 'float-pop'; }
     el.textContent = text;
     el.style.color = color;
     el.style.fontSize = `${size}px`;
@@ -1312,7 +1320,11 @@ class GameEngine {
       const sc = this.projectToScreen(f.x, f.y, f.z);
       f.el.style.left = `${sc.x}px`; f.el.style.top = `${sc.y}px`;
       f.el.style.opacity = String(Math.max(0, f.life / f.maxLife));
-      if (f.life <= 0) { f.el.remove(); this.floats.splice(i, 1); }
+      if (f.life <= 0) {
+        if (GameEngine.FLOAT_POOL && this._floatPool && this._floatPool.length < 64) { f.el.style.display = 'none'; this._floatPool.push(f.el); }
+        else f.el.remove();
+        this.floats.splice(i, 1);
+      }
     }
 
     this.sceneMgr.updateCamera(dt, this.king.x, this.king.y, this.king.z, false);
