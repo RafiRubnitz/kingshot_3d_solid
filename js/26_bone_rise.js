@@ -9,6 +9,8 @@
   if (typeof GameEngine === 'undefined') return;
   if (/[?&]bones=0\b/.test(location.search)) return;
   const LISTCNT = !/[?&]corpsecnt=0\b/.test(location.search); // perf: drop done items only when some are done
+  const PENDCOPY = !/[?&]bonepend=0\b/.test(location.search); // perf: copy pending meteors / scan enemies without new arrays+closures
+  const NO_PEND = [];
   const R = { RISE_DELAY: 3.2, HP_FRAC: 0.4, KING_CRUSH_R: 2.8, TYPES: { soldier: true } };
   GameConfig.BONE_RISE = R;
   const P = GameEngine.prototype;
@@ -170,14 +172,18 @@
     if (piles && piles.length && this.state === 'playing') {
       // meteors that landed since last frame (they leave abilities.pending) crush piles in their blast
       const ab = this.abilities, A = GameConfig.ABILITIES.meteor;
-      const pend = ab ? ab.pending.slice() : [];
+      const pend = !ab ? NO_PEND : (PENDCOPY && ab.pending.length === 0) ? NO_PEND : ab.pending.slice();
       origUpdate.call(this, dt);
       if (ab) for (const m of pend) {
         if (ab.pending.includes(m)) continue;
         for (const p of piles) if (!p.gone && Math.hypot(p.x - m.x, p.z - m.z) <= A.radius) crush(this, p, 'meteor', m);
       }
       const k = this.king;
-      const waveClear = this.waveState !== 'active' || (this.spawnQueue.length === 0 && this.enemies.every(e => e.dead));
+      let waveClear = this.waveState !== 'active' || this.spawnQueue.length === 0;
+      if (waveClear && this.waveState === 'active') {
+        if (PENDCOPY) { const en = this.enemies; for (let i = 0; i < en.length; i++) if (!en[i].dead) { waveClear = false; break; } }
+        else waveClear = this.enemies.every(e => e.dead);
+      }
       for (const p of piles) {
         if (p.gone) continue;
         if (k && Math.hypot(k.x - p.x, k.z - p.z) <= R.KING_CRUSH_R) { crush(this, p, 'king', k); continue; }
