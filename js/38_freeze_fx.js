@@ -17,6 +17,7 @@ const FREEZE_FX = { maxShards: 220, shardsPerBlock: 14, sparkleEvery: 0.16, shar
 // Frost sparkles are diamond dust: drag relaxes them to their terminal fall
 // speed with tau = vt / g (exact exponential, any frame rate), so they sink
 // slowly instead of floating up. `?icephys=0` = the old fake bounce.
+const SHARD_CNT = !/[?&]shardcnt=0/.test(location.search);   // perf: rebuild shard list only when one died
 const ICE_PHYS = { on: !/[?&]icephys=0/.test(location.search), e: 0.2, mu: 0.12, dustVt: 1.0, life: 1.3 };
 function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115; }
 
@@ -177,6 +178,7 @@ function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.
       // shards: fly, spin, bounce once, fade
       if (S.shards.length) {
         const g = iceGravity();
+        let died = false;
         for (const s of S.shards) {
           s.life -= dt;
           if (s.phys) stepIce(s, dt, g);
@@ -187,9 +189,9 @@ function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.
           s.m.rotation.x += s.sx * dt; s.m.rotation.z += s.sz * dt;
           }
           s.m.material.opacity = s.op * Math.min(1, s.life / (s.max * 0.5));
-          if (s.life <= 0) { this.sceneMgr.scene.remove(s.m); s.m.material.dispose(); s.dead = true; }
+          if (s.life <= 0) { this.sceneMgr.scene.remove(s.m); s.m.material.dispose(); s.dead = true; died = true; }
         }
-        S.shards = S.shards.filter(s => !s.dead);
+        if (died || !SHARD_CNT) S.shards = S.shards.filter(s => !s.dead);
       }
     } catch (err) { console.warn('freeze fx', err); }
     return r;
