@@ -53,6 +53,7 @@
     return (flakeTex = new THREE.CanvasTexture(c));
   }
 
+  const AIR_REUSE = new URLSearchParams(location.search).get('airobj') !== '0';
   class Weather {
     constructor(sceneMgr, kind) {
       this.sm = sceneMgr; this.k = KINDS[kind]; this.kind = kind; this.t = 0;
@@ -106,7 +107,11 @@
       // gusts: snow comes in waves of slanted wind, so it reads as weather and not floating dust
       const gust = k.gust ? k.gust * Math.max(0, Math.sin(t * 0.33) * Math.sin(t * 0.33 + 0.7)) : 0;
       // share the moving air with the flags (js/53_wind_flags.js): steady wind + gust, eddy size, clock
-      if (window.KingshotWeather) window.KingshotWeather.air = { u: k.wind + gust, sway: k.sway || 0, t };
+      if (window.KingshotWeather) {
+        // one reused object instead of a new one per frame (readers take fields fresh each frame); ?airobj=0 = old
+        const A = AIR_REUSE ? (this._air || (this._air = { u: 0, sway: 0, t: 0 })) : {};
+        A.u = k.wind + gust; A.sway = k.sway || 0; A.t = t; window.KingshotWeather.air = A;
+      }
       const ox = look.x - W / 2, oz = look.z - W / 2, oy = (k.low ? -2 : -1) + (look.y || 0);
       const h = k.low ? H * 0.45 : H * 0.8;
       const G = (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115, v = this.v;
