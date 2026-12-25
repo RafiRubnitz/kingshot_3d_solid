@@ -78,13 +78,19 @@
     label.style.display = 'block';
   }
 
+  const AB_PEND_OFF = /[?&]abpend=0\b/.test(typeof location !== 'undefined' ? location.search : '');
+  const NO_LANDING = [];
+  function anyLanding(list, dt) { for (let i = 0; i < list.length; i++) if (list[i].t - dt <= 0) return true; return false; }
   const origUpdate = P.update;
   P.update = function (dt) {
     // Meteors that land this frame: remember who was alive inside the blast
     const A = GameConfig.ABILITIES.meteor, e = this.engine;
-    const landing = this.pending.filter(p => p.t - dt <= 0).map(p =>
+    // perf: most frames nothing lands; skip the filter()/map() arrays then, and reuse the cooldown copy (?abpend=0 = old)
+    const landing = (!AB_PEND_OFF && !anyLanding(this.pending, dt)) ? NO_LANDING : this.pending.filter(p => p.t - dt <= 0).map(p =>
       e.enemies.filter(en => !en.dead && Math.hypot(en.x - p.x, en.z - p.z) <= A.radius));
-    const before = Object.assign({}, this.cd);
+    let before;
+    if (AB_PEND_OFF) before = Object.assign({}, this.cd);
+    else { before = this._cdBefore || (this._cdBefore = {}); for (const k in this.cd) before[k] = this.cd[k]; }
     origUpdate.call(this, dt);
     landing.forEach(inside => {
       const hits = inside.length, kills = inside.filter(en => en.dead || en.hp <= 0).length;

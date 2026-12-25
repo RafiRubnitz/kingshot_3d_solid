@@ -42,13 +42,18 @@ const HIT_STAGGER = {
     finally { this._stagBlast = prev; }
   };
   if (typeof AbilitySystem !== 'undefined') {
+    const ST_PEND_OFF = /[?&]abpend=0\b/.test(typeof location !== 'undefined' ? location.search : '');
+    const NONE = [];
     const baseAb = AbilitySystem.prototype.update;
     AbilitySystem.prototype.update = function (dt) {
       const eng = this.engine;
       const A = GameConfig.ABILITIES && GameConfig.ABILITIES.meteor;
-      const hits = (this.pending || []).filter(p => p.t - dt <= 0);
+      // perf: find the first landing meteor in a loop instead of a filter() array per frame (?abpend=0 = old)
+      let first = null;
+      if (ST_PEND_OFF) { const hits = (this.pending || []).filter(p => p.t - dt <= 0); first = hits.length ? hits[0] : null; }
+      else { const pl = this.pending || NONE; for (let i = 0; i < pl.length; i++) if (pl[i].t - dt <= 0) { first = pl[i]; break; } }
       const prev = eng && eng._stagBlast;
-      if (eng && hits.length && A) eng._stagBlast = { x: hits[0].x, z: hits[0].z, r: A.radius, meteor: true };
+      if (eng && first && A) eng._stagBlast = { x: first.x, z: first.z, r: A.radius, meteor: true };
       try { return baseAb.call(this, dt); }
       finally { if (eng) eng._stagBlast = prev; }
     };

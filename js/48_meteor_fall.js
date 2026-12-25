@@ -130,11 +130,17 @@
     return ok;
   };
 
+  const MF_PEND_OFF = /[?&]abpend=0\b/.test(typeof location !== 'undefined' ? location.search : '');
+  const NO_LANDING = [];
+  function anyLandingMF(list, dt) { for (let i = 0; i < list.length; i++) if (list[i].t - dt <= 0) return true; return false; }
   const origUpdate = P.update;
   P.update = function (dt) {
     const st = this._mf;
     // landings this frame (before the original removes them)
-    const landing = st ? st.falls.filter(f => this.pending.includes(f.p) && f.p.t - dt <= 0) : [];
+    // perf: skip the filter() array on frames where no meteor lands (?abpend=0 = old)
+    let landing = NO_LANDING;
+    if (st && (MF_PEND_OFF || st.falls.length && anyLandingMF(this.pending, dt))) landing = st.falls.filter(f => this.pending.includes(f.p) && f.p.t - dt <= 0);
+    else if (MF_PEND_OFF) landing = [];
     origUpdate.call(this, dt);
     if (!st) return;
     try {
