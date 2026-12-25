@@ -1,3 +1,4 @@
+const CAM_CACHE = !/[?&]camcache=0/.test(typeof location !== "undefined" ? location.search : "");
 class SceneManager {
   constructor(host) {
     this.host = host;
@@ -173,10 +174,19 @@ class SceneManager {
 
   updateCamera(dt, targetX, targetY, targetZ, isTitle) {
     const base = this.camModes[this.camMode].offset;
-    const desiredLook = isTitle
-      ? new THREE.Vector3(4 * SCALE, 1.5, 2 * SCALE)
-      : new THREE.Vector3(targetX, targetY + 0.5, targetZ);
-    const desiredPos = desiredLook.clone().addScaledVector(base, this.zoom);
+    // scratch vectors reused every frame (same math); ?camcache=0 = old per-frame allocations
+    let desiredLook, desiredPos;
+    if (CAM_CACHE) {
+      desiredLook = this._camLookS || (this._camLookS = new THREE.Vector3());
+      desiredPos = this._camPosS || (this._camPosS = new THREE.Vector3());
+      if (isTitle) desiredLook.set(4 * SCALE, 1.5, 2 * SCALE); else desiredLook.set(targetX, targetY + 0.5, targetZ);
+      desiredPos.copy(desiredLook).addScaledVector(base, this.zoom);
+    } else {
+      desiredLook = isTitle
+        ? new THREE.Vector3(4 * SCALE, 1.5, 2 * SCALE)
+        : new THREE.Vector3(targetX, targetY + 0.5, targetZ);
+      desiredPos = desiredLook.clone().addScaledVector(base, this.zoom);
+    }
     if (isTitle) {
       desiredPos.x += Math.sin(performance.now() * 0.0003) * 14;
       desiredPos.z += 12;

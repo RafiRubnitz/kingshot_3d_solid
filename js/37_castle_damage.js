@@ -108,6 +108,26 @@
 
 
 
+  // The 81-ray roof scan is costly (a periodic frame hitch). Re-run it only when the castle could have
+  // moved or changed: same castle spot, ground height and every part's geometry + world matrix = same result.
+  // ?castlecache=0 = old (scan every 2 s).
+  const CASTLE_CACHE = !/[?&]castlecache=0/.test(location.search);
+  CastleFx.prototype.measureIfChanged = function () {
+    if (!CASTLE_CACHE) { this.measure(); return; }
+    const c = WorldLayout.castle, wm = this.e.worldMap;
+    const g = wm && wm.castleParts && wm.castleParts.group;
+    let sig = c.x + ',' + c.z + ',' + (wm && wm.getHeightAt ? wm.getHeightAt(c.x, c.z) : 0) + '|' + (g ? g.id : 'none');
+    if (g) {
+      g.updateWorldMatrix(true, true);
+      g.traverse(o => {
+        sig += ';' + o.id + ':' + (o.geometry ? o.geometry.id : '') + ':' + (o.visible ? 1 : 0);
+        const m = o.matrixWorld.elements; for (let k = 0; k < 16; k++) sig += ',' + m[k];
+      });
+    }
+    if (this.box && sig === this._sig) return;
+    this._sig = sig; this.measure();
+  };
+
   CastleFx.prototype.emit = function (pool, x, y, z, o) {
     const p = pool.find(q => q.life <= 0); if (!p) return;
     p.x = x; p.y = y; p.z = z; p.vx = o.vx; p.vy = o.vy; p.vz = o.vz; p.life = p.max = o.life;
@@ -153,7 +173,7 @@
     const max = e.castleMaxHp || GameConfig.CASTLE_BASE_HP, hp = Math.max(0, e.castleHp);
     if (this.lastHp == null || hp > this.lastHp + 0.5) { if (this.lastHp != null) this.reset(); this.lastHp = hp; }
     this.boxT -= dt;
-    if (!this.box || this.boxT <= 0) { this.measure(); this.boxT = 2; }
+    if (!this.box || this.boxT <= 0) { this.measureIfChanged(); this.boxT = 2; }
     if (hp < this.lastHp - 0.01) this.hit(this.lastHp - hp);
     this.lastHp = hp;
 
