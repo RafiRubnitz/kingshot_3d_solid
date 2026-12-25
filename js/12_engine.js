@@ -856,32 +856,39 @@ class GameEngine {
     // ?hudcache=0 = old behavior.
     if (this._hudCache === undefined) this._hudCache = new URLSearchParams(window.location.search).get('hudcache') === '0' ? null : {};
     const C = this._hudCache;
-    const setText = (id, s) => { const el = document.getElementById(id); if (!el) return; if (!C || el.textContent !== s) el.textContent = s; };
+    // Perf (Dec 25 hourly): elements are looked up once and kept (C.el); ?hudcache=0 looks them up every frame as before.
+    const byId = C ? (id) => { const E = C.el || (C.el = {}); let el = E[id]; if (el === undefined || (el && !el.isConnected)) el = E[id] = document.getElementById(id); return el; } : (id) => document.getElementById(id);
+    const setText = (id, s) => { const el = byId(id); if (!el) return; if (!C || el.textContent !== s) el.textContent = s; };
     setText('coin-count', String(this.coins));
     setText('wave-num', String(this.waveIndex + 1));
     this.updatePlanStrip();
     setText('hp-text', `${Math.max(0, Math.round(this.castleHp))}/${this.castleMaxHp}`);
     let alive = 0; for (const e of this.enemies) if (!e.dead) alive++;
     setText('enemy-count', String(alive));
-    const mapBadge = document.getElementById('map-name-badge');
+    const mapBadge = byId('map-name-badge');
     if (mapBadge && WorldLayout.activeMapName) setText('map-name-badge', WorldLayout.activeMapName);
     const pct = Math.max(0, Math.min(100, (this.castleHp / this.castleMaxHp) * 100));
-    const fill = document.getElementById('hp-fill');
+    const fill = byId('hp-fill');
     const w = `${pct}%`, bg = pct < 30 ? 'linear-gradient(90deg,#ef4444,#b91c1c)' : 'linear-gradient(90deg,#4ade80,#16a34a)';
     if (!C || C.w !== w) { fill.style.width = w; if (C) C.w = w; }
     if (!C || C.bg !== bg) { fill.style.background = bg; if (C) C.bg = bg; }
 
-    document.getElementById('next-wave-btn').classList.toggle('visible', this.state === 'playing' && this.waveState === 'prep');
+    const nwVis = this.state === 'playing' && this.waveState === 'prep';
+    if (!C || C.nw !== nwVis) { byId('next-wave-btn').classList.toggle('visible', nwVis); if (C) C.nw = nwVis; }
 
     // Update wave enemy portrait preview strip
     const wDef = WAVES[this.waveIndex] || WAVES[WAVES.length - 1];
+    // Perf (Dec 25 hourly): the preview HTML depends only on the wave definition, so it is built only
+    // when that wave object changes (before: Object.entries + map + join every frame, then compared).
+    if (C && C.wpDef === wDef && C.wpGroups === wDef.groups) return;
     const counts = {};
     for (const g of wDef.groups) counts[g.type] = (counts[g.type] || 0) + g.count;
     const html = Object.entries(counts).map(([type, cnt]) => {
       const def = EnemyRegistry.get(type);
       return `<span class="wp-item" title="${def.name}"><img src="${def.portrait}" alt="${def.name}" />×${cnt}</span>`;
     }).join('');
-    if (!C || C.wp !== html) { document.getElementById('wave-preview').innerHTML = html; if (C) C.wp = html; }
+    if (C) { C.wpDef = wDef; C.wpGroups = wDef.groups; }
+    if (!C || C.wp !== html) { byId('wave-preview').innerHTML = html; if (C) C.wp = html; }
   }
 
   projectToScreen(x, y, z) {
