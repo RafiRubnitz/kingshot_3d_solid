@@ -41,10 +41,23 @@ class AudioSystem {
   _fetchAll() {
     if (typeof fetch !== 'function') return;
     const v = (window.KS_VERSION ? '?v=' + window.KS_VERSION : '');
-    AUDIO_FILES.forEach(n => {
-      fetch(`assets/audio/${n}.mp3${v}`).then(r => r.ok ? r.arrayBuffer() : null)
-        .then(ab => { if (ab) { this.raw[n] = ab; this._decode(n); } }).catch(() => {});
-    });
+    const get = n => fetch(`assets/audio/${n}.mp3${v}`).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => { if (ab) { this.raw[n] = ab; this._decode(n); } }).catch(() => {});
+    // Perf (download): the 640 KB battle music no longer races the 3D models during the loading
+    // screen. It is fetched once the models are in (or after 12 s), and only while the sound mode
+    // plays music; switching to 🔊 fetches it then. Music starts as before, on decode after unlock.
+    // ?lazymusic=0 = old (fetch everything at once).
+    const lazy = new URLSearchParams(location.search).get('lazymusic') !== '0';
+    AUDIO_FILES.forEach(n => { if (!(lazy && n === 'music_battle')) get(n); });
+    if (!lazy) return;
+    const t0 = Date.now();
+    this._musicCheck = () => {
+      if (!this._musicCheck || this.mode !== 'all') return;
+      const p = typeof ModelLibrary !== 'undefined' && ModelLibrary.progress ? ModelLibrary.progress() : 1;
+      if (p < 1 && Date.now() - t0 < 12000) return;
+      clearInterval(this._musicTimer); this._musicCheck = null; get('music_battle');
+    };
+    this._musicTimer = setInterval(() => this._musicCheck && this._musicCheck(), 250);
   }
   _decode(n) {
     if (!this.ctx || !this.raw[n] || this.buf[n]) return;
@@ -80,6 +93,7 @@ class AudioSystem {
     this.mode = AUDIO_MODES[(AUDIO_MODES.indexOf(this.mode) + 1) % AUDIO_MODES.length];
     this.muted = this.mode === 'off';
     this._save(); this._applyMode(false);
+    if (this._musicCheck) this._musicCheck();
     return this.muted;
   }
 
