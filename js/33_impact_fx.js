@@ -13,6 +13,9 @@
   if (/[?&]impact=0/.test(location.search)) return;
   const low = /[?&]q=low/.test(location.search);
   const N_DEB = low ? 70 : 150, N_SMOKE = low ? 18 : 36, N_MARK = low ? 10 : 22;
+  // Draw only up to the highest live debris slot, and skip the mesh (main + shadow pass) when none
+  // is live: dead slots sit at y -99 with scale 0.001, so they never showed a pixel. ?impcnt=0 = old.
+  const CNT = !/[?&]impcnt=0/.test(location.search);
 
   function radialTex(stops, size) {
     const c = document.createElement('canvas'); c.width = c.height = size;
@@ -173,7 +176,7 @@
     }
 
     update(dt) {
-      let any = false;
+      let any = false, top = -1;
       const D = this.dummy;
       for (let k = 0; k < N_DEB; k++) {
         const d = this.debS[k]; if (d.life <= 0) continue; any = true;
@@ -183,7 +186,9 @@
         D.position.set(d.x, d.y, d.z); D.rotation.set(d.rx, d.ry, 0); D.scale.setScalar(Math.max(0.001, d.s * shrink));
         if (d.life <= 0) { D.position.y = -99; D.scale.setScalar(0.001); }
         D.updateMatrix(); this.deb.setMatrixAt(k, D.matrix);
+        if (d.life > 0) top = k;
       }
+      if (CNT) { this.deb.visible = top >= 0; this.deb.count = Math.max(1, top + 1); }
       if (any || this.debDirty) { this.deb.instanceMatrix.needsUpdate = true; this.debDirty = any; }
       for (const s of this.smoke) {
         if (s.life <= 0) continue;
