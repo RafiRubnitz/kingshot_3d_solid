@@ -11,6 +11,7 @@
   if (/[?&]deathfx=0\b/.test(location.search)) return;
   const P = GameEngine.prototype;
   const D = { DUST_T: 0.72, START: 1.45, LEN: 1.35, END: 2.95, EMBERS: 7, MAX_SPARKS: 140 };
+  const LISTCNT = !/[?&]corpsecnt=0\b/.test(location.search); // perf: drop done corpses only when some are done
   const LOW = /[?&]q=low\b/.test(location.search);
   if (LOW) D.MAX_SPARKS = 60;
 
@@ -190,7 +191,9 @@
       }
       if (c.t > D.END) finish(this, c);
     }
-    this.corpses = this.corpses.filter(c => !c.done);
+    let anyDone = !LISTCNT;
+    for (const c of this.corpses) if (c.done) { anyDone = true; break; }
+    if (anyDone) this.corpses = this.corpses.filter(c => !c.done);
   };
   GameConfig.DEATH_FX = D; GameConfig.DEATH_PHYS = DP;
 })();

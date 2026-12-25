@@ -8,6 +8,7 @@
 (function () {
   if (typeof GameEngine === 'undefined') return;
   if (/[?&]bones=0\b/.test(location.search)) return;
+  const LISTCNT = !/[?&]corpsecnt=0\b/.test(location.search); // perf: drop done items only when some are done
   const R = { RISE_DELAY: 3.2, HP_FRAC: 0.4, KING_CRUSH_R: 2.8, TYPES: { soldier: true } };
   GameConfig.BONE_RISE = R;
   const P = GameEngine.prototype;
@@ -104,8 +105,9 @@
       }
       if (b.vy === 0 && b.vx === 0 && b.vz === 0 && p.y <= wm.getHeightAt(p.x, p.z) + b.r + 1e-3) b.rest = BP.REST;
     }
-    for (const b of list) if (b.done) eng.entityLayer.remove(b.m);
-    eng.flyingBones = list.filter(b => !b.done);
+    let anyDone = !LISTCNT;
+    for (const b of list) if (b.done) { eng.entityLayer.remove(b.m); anyDone = true; }
+    if (anyDone) eng.flyingBones = list.filter(b => !b.done);
   }
 
   function clearPile(eng, pile) {
@@ -193,7 +195,9 @@
           }
         }
       }
-      this.bonePiles = piles.filter(p => !p.gone);
+      let anyGone = !LISTCNT;
+      for (const p of piles) if (p.gone) { anyGone = true; break; }
+      if (anyGone) this.bonePiles = piles.filter(p => !p.gone);
       stepBones(this, dt);
       return;
     }
