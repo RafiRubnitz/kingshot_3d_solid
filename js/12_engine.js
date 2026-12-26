@@ -624,17 +624,41 @@ class GameEngine {
     });
   }
 
+  // Perf (2026-12-27): a finished projectile's mesh goes back to a pool keyed by geometry + material and the
+  // next shot with the same pair reuses it (reset to the fresh state), instead of a new Mesh per shot.
+  // `?projpool=0` = old (a new Mesh every shot).
+  projMesh(geo, mat) {
+    if (GameEngine.PROJ_POOL === undefined) GameEngine.PROJ_POOL = typeof location === 'undefined' || new URLSearchParams(location.search).get('projpool') !== '0';
+    if (GameEngine.PROJ_POOL) {
+      const free = this._projFree || (this._projFree = []);
+      for (let i = free.length - 1; i >= 0; i--) {
+        const m = free[i];
+        if (m.geometry === geo && m.material === mat) {
+          free[i] = free[free.length - 1]; free.pop();
+          m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
+          return m;
+        }
+      }
+    }
+    return new THREE.Mesh(geo, mat);
+  }
+
+  releaseProjMesh(m) {
+    this.entityLayer.remove(m);
+    if (GameEngine.PROJ_POOL && m && !m.parent && m.children.length === 0) (this._projFree || (this._projFree = [])).push(m);
+  }
+
   spawnProjectile(spec) {
     let mesh;
     if (spec.kind === 'bomb' || spec.kind === 'boulder') {
-      mesh = new THREE.Mesh(this.lib.geo.boulder, spec.kind === 'boulder' ? this.lib.mat.boulder : this.lib.mat.bombBlack);
+      mesh = this.projMesh(this.lib.geo.boulder, spec.kind === 'boulder' ? this.lib.mat.boulder : this.lib.mat.bombBlack);
       if (spec.kind === 'boulder') mesh.scale.setScalar(1.35);
     } else if (spec.kind === 'cannonball') {
-      mesh = new THREE.Mesh(this.lib.geo.bomb, this.lib.mat.bombBlack);
+      mesh = this.projMesh(this.lib.geo.bomb, this.lib.mat.bombBlack);
     } else if (spec.kind === 'frost' || spec.kind === 'arcane') {
-      mesh = new THREE.Mesh(this.lib.geo.iceShard, spec.colorMat);
+      mesh = this.projMesh(this.lib.geo.iceShard, spec.colorMat);
     } else {
-      mesh = new THREE.Mesh(this.lib.geo.arrow, spec.colorMat);
+      mesh = this.projMesh(this.lib.geo.arrow, spec.colorMat);
     }
     if (spec.kind === 'bomb' || spec.kind === 'boulder') this.aimBallistic(spec);
     mesh.position.set(spec.x ?? spec.startX, spec.y ?? spec.startY, spec.z ?? spec.startZ);
@@ -1265,12 +1289,12 @@ class GameEngine {
           this.spawnParticles(pr.targetX, pr.targetY + 0.6, pr.targetZ, '#fb923c', 14, 10);
           this.audio.boom();
           this.splashDamage(pr.targetX, pr.targetZ, pr.splash, pr.dmg);
-          this.entityLayer.remove(pr.mesh);
+          this.releaseProjMesh(pr.mesh);
           this.projectiles.splice(i, 1);
         }
       } else {
         if (!pr.target || pr.target.dead) {
-          this.entityLayer.remove(pr.mesh); this.projectiles.splice(i, 1); continue;
+          this.releaseProjMesh(pr.mesh); this.projectiles.splice(i, 1); continue;
         }
         const tx = pr.target.x, ty = pr.target.y + 1.0, tz = pr.target.z;
         const dx = tx - pr.x, dy = ty - pr.y, dz = tz - pr.z;
@@ -1297,7 +1321,7 @@ class GameEngine {
           } else {
             this.damageEnemy(pr.target, pr.dmg);
           }
-          this.entityLayer.remove(pr.mesh);
+          this.releaseProjMesh(pr.mesh);
           this.projectiles.splice(i, 1);
         } else {
           pr.x += (dx / dist) * pr.speed * dt;
