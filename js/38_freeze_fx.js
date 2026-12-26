@@ -18,6 +18,9 @@ const FREEZE_FX = { maxShards: 220, shardsPerBlock: 14, sparkleEvery: 0.16, shar
 // speed with tau = vt / g (exact exponential, any frame rate), so they sink
 // slowly instead of floating up. `?icephys=0` = the old fake bounce.
 const SHARD_CNT = !/[?&]shardcnt=0/.test(location.search);   // perf: rebuild shard list only when one died
+// perf: a finished shard keeps its mesh + material clone in a pool (one per material kind)
+// and the next shard reuses it, reset to what a fresh clone has. ?shardpool=0 = old.
+const SHARD_POOL = !/[?&]shardpool=0/.test(location.search);
 const ICE_PHYS = { on: !/[?&]icephys=0/.test(location.search), e: 0.2, mu: 0.12, dustVt: 1.0, life: 1.3 };
 function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.GRAVITY) || 115; }
 
@@ -28,6 +31,12 @@ function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.
   const baseUpdate = P.update;
 
   let G = null;   // shared geometry + materials, made on first use
+  const PoolGlint = [], PoolIce = [];
+  function releaseShard(eng, m) {
+    eng.sceneMgr.scene.remove(m);
+    if (SHARD_POOL) (m.userData.glint ? PoolGlint : PoolIce).push(m);
+    else m.material.dispose();
+  }
   function shared() {
     if (G) return G;
     const shell = new THREE.IcosahedronGeometry(1, 0);
@@ -87,7 +96,16 @@ function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.
     const S = eng.freezeFx;
     for (let i = 0; i < count; i++) {
       if (S.shards.length >= FREEZE_FX.maxShards) break;
-      const m = new THREE.Mesh(g.shard, i % 3 === 0 ? g.glint.clone() : g.ice.clone());
+      const glint = i % 3 === 0;
+      const pool = glint ? PoolGlint : PoolIce;
+      let m;
+      if (SHARD_POOL && pool.length) {
+        m = pool.pop();
+        m.material.opacity = (glint ? g.glint : g.ice).opacity;
+      } else {
+        m = new THREE.Mesh(g.shard, glint ? g.glint.clone() : g.ice.clone());
+        m.userData.glint = glint;
+      }
       const sc = size * (0.5 + Math.random() * 0.8);
       m.scale.set(sc, sc * 1.6, sc);
       m.position.set(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6);
@@ -129,7 +147,7 @@ function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.
   function clearAll(eng) {
     const S = eng.freezeFx; if (!S) return;
     S.blocks.forEach(b => remove(eng, b)); S.blocks.clear();
-    S.shards.forEach(s => { eng.sceneMgr.scene.remove(s.m); s.m.material.dispose(); }); S.shards = [];
+    S.shards.forEach(s => releaseShard(eng, s.m)); S.shards = [];
   }
 
   P.update = function (dt) {
@@ -189,7 +207,7 @@ function iceGravity() { return (typeof GameConfig !== 'undefined' && GameConfig.
           s.m.rotation.x += s.sx * dt; s.m.rotation.z += s.sz * dt;
           }
           s.m.material.opacity = s.op * Math.min(1, s.life / (s.max * 0.5));
-          if (s.life <= 0) { this.sceneMgr.scene.remove(s.m); s.m.material.dispose(); s.dead = true; died = true; }
+          if (s.life <= 0) { releaseShard(this, s.m); s.dead = true; died = true; }
         }
         if (died || !SHARD_CNT) S.shards = S.shards.filter(s => !s.dead);
       }
