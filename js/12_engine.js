@@ -708,8 +708,13 @@ class GameEngine {
   spawnParticles(x, y, z, hex, count = 7, speed = 6) {
     this.partMats = this.partMats || {};
     const mat = this.partMats[hex] || (this.partMats[hex] = new THREE.MeshBasicMaterial({ color: hex }));
+    // Perf: finished spark meshes wait in a pool and are reused (same geometry; material, position and scale reset
+    // to what a new mesh has), instead of a new Mesh per spark. ?sparkpool=0 = old.
+    const pool = GameEngine.SPARK_POOL ? (this._sparkPool || (this._sparkPool = [])) : null;
     for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(this.lib.geo.particle, mat);
+      let m = pool && pool.pop();
+      if (m && !m.parent) { m.material = mat; m.scale.set(1, 1, 1); }
+      else m = new THREE.Mesh(this.lib.geo.particle, mat);
       m.position.set(x, y, z);
       this.entityLayer.add(m);
       this.particles.push({
@@ -717,6 +722,11 @@ class GameEngine {
         vz: (Math.random() - 0.5) * speed, life: 0.45 + Math.random() * 0.25
       });
     }
+  }
+
+  releaseSpark(m) {
+    this.entityLayer.remove(m);
+    if (GameEngine.SPARK_POOL) { const pool = this._sparkPool || (this._sparkPool = []); if (pool.length < 400) pool.push(m); }
   }
 
   spawnFloat(x, y, z, text, color = '#fde047', size = 15) {
@@ -1349,7 +1359,7 @@ class GameEngine {
       pt.mesh.position.y += pt.vy * dt;
       pt.mesh.position.z += pt.vz * dt;
       pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 1.5));
-      if (pt.life <= 0) { this.entityLayer.remove(pt.mesh); this.particles.splice(i, 1); }
+      if (pt.life <= 0) { this.releaseSpark(pt.mesh); this.particles.splice(i, 1); }
     }
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i];
@@ -1401,6 +1411,8 @@ class GameEngine {
 GameEngine._towerCtxOff = /[?&]towerctx=0\b/.test(location.search);
 
 // Bootstrap
+GameEngine.SPARK_POOL = !/[?&]sparkpool=0/.test(location.search);
+
 try {
   new GameEngine();
 } catch (err) {

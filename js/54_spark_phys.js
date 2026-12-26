@@ -27,7 +27,7 @@ const SPARK_PHYS = { oldG: 14, rest: 0.3, mu: 0.5, radius: 0.08, hopMin: 1.5 };
     const g = GameConfig.GRAVITY || 115;
     const k = Math.sqrt(g / SPARK_PHYS.oldG);
     const mine = this.sparkPhys || (this.sparkPhys = { list: [], owner: list });
-    if (mine.owner !== list) { mine.list.forEach(p => this.entityLayer.remove(p.mesh)); mine.list = []; mine.owner = list; }
+    if (mine.owner !== list) { mine.list.forEach(p => this.releaseSpark(p.mesh)); mine.list = []; mine.owner = list; }
     const fresh = list.splice(n0, list.length - n0);
     for (const p of fresh) {
       p.vx *= k; p.vy *= k; p.vz *= k;
@@ -46,7 +46,7 @@ const SPARK_PHYS = { oldG: 14, rest: 0.3, mu: 0.5, radius: 0.08, hopMin: 1.5 };
     const S = this.sparkPhys;
     if (!S || !S.list.length) return r;
     if (S.owner !== this.particles) {   // game was reset: drop our sparks too
-      S.list.forEach(p => this.entityLayer.remove(p.mesh)); S.list = []; S.owner = this.particles; return r;
+      S.list.forEach(p => this.releaseSpark(p.mesh)); S.list = []; S.owner = this.particles; return r;
     }
     if (!(dt > 0)) return r;
     const g = GameConfig.GRAVITY || 115;
@@ -55,7 +55,7 @@ const SPARK_PHYS = { oldG: 14, rest: 0.3, mu: 0.5, radius: 0.08, hopMin: 1.5 };
       const p = S.list[i];
       const pos = p.mesh.position;
       p.life -= dt;
-      if (p.life <= 0) { this.entityLayer.remove(p.mesh); S.list.splice(i, 1); continue; }
+      if (p.life <= 0) { this.releaseSpark(p.mesh); S.list.splice(i, 1); continue; }
       if (p.rest) {
         // sliding on the ground: kinetic friction a = μg against the motion
         const sp = Math.hypot(p.vx, p.vz);
