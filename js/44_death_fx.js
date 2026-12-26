@@ -93,12 +93,20 @@
   // (buoyancy = drag) as Wt*(1 - e^(-t/TA)); it sways from vortex shedding at the Strouhal
   // frequency f = St*w/D (St 0.21, D = its size), so a bigger wisp (the boss) sways slower.
   const PHYS = !/[?&]deathphys=0\b/.test(location.search);
+  const EPOOL = !/[?&]emberpool=0\b/.test(location.search);
   const DP = { VT: 1.0, TB: 1.1, CONE: 0.12, TA: 0.35, ST: 0.21, SWAY: 0.3 };
   function spark(eng, x, y, z, hex, size, life, vy, spread, wisp, cx, cz) {
     eng.dfxSparks = eng.dfxSparks || [];
     if (eng.dfxSparks.length >= D.MAX_SPARKS) return;
-    const m = new THREE.SpriteMaterial({ map: glowTex(), color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const s = new THREE.Sprite(m); s.position.set(x, y, z); s.scale.setScalar(size);
+    // perf (Dec 26 hourly): reuse a finished ember sprite and its material, reset to what a new
+    // one has (colour, opacity 1), instead of a new Sprite + SpriteMaterial per ember. ?emberpool=0 = old.
+    let s = EPOOL && eng.dfxPool && eng.dfxPool.pop();
+    if (s) { s.material.color.setHex(hex); s.material.opacity = 1; s.rotation.set(0, 0, 0); }
+    else {
+      const m = new THREE.SpriteMaterial({ map: glowTex(), color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      s = new THREE.Sprite(m);
+    }
+    s.position.set(x, y, z); s.scale.setScalar(size);
     eng.entityLayer.add(s);
     const p = { s, life, max: life, vy, vx: (Math.random() - 0.5) * spread, vz: (Math.random() - 0.5) * spread, size, wisp, ph: Math.random() * 6, age: 0 };
     if (PHYS) {
@@ -147,7 +155,12 @@
       }
       p.s.material.opacity = p.wisp ? Math.sin(Math.min(1, t * 1.3) * Math.PI) * 0.7 : (1 - t);
       p.s.scale.setScalar(p.size * (p.wisp ? 0.7 + t * 0.9 : 1 - t * 0.6));
-      if (p.life <= 0) { eng.entityLayer.remove(p.s); p.s.material.dispose(); a.splice(i, 1); }
+      if (p.life <= 0) {
+        eng.entityLayer.remove(p.s);
+        if (EPOOL) { const pl = eng.dfxPool || (eng.dfxPool = []); if (pl.length < D.MAX_SPARKS) pl.push(p.s); else p.s.material.dispose(); }
+        else p.s.material.dispose();
+        a.splice(i, 1);
+      }
     }
   }
 
