@@ -37,6 +37,8 @@
     e.hpx = { trail, frac: 1, trailFrac: 1, hold: 0, lastHp: e.hp, state: '', jolt: 0 };
   }
 
+  // perf: write the trail width only when its text changes (a full-health bar re-wrote "100.0%" every frame); `?hpwcache=0` = old
+  const W_CACHE = !/[?&]hpwcache=0\b/.test(location.search);
   const P = GameEngine.prototype;
   const origUpdate = P.update;
   if (typeof origUpdate !== 'function') return;
@@ -61,7 +63,7 @@
       if (h.hold > 0) h.hold -= d;
       else h.trailFrac = Math.max(frac, h.trailFrac - d * 1.1);
       if (h.trailFrac < frac) h.trailFrac = frac;
-      if (Math.abs(h.trailFrac - h.frac) > 0.002 || h.frac === 1) { h.trail.style.width = (h.trailFrac * 100).toFixed(1) + '%'; h.frac = h.trailFrac; }
+      if (Math.abs(h.trailFrac - h.frac) > 0.002 || h.frac === 1) { const w = (h.trailFrac * 100).toFixed(1) + '%'; if (!W_CACHE || h.w !== w) { h.trail.style.width = w; h.w = w; } h.frac = h.trailFrac; }
       const st = e.freezeTimer > 0 ? 'frozen' : e.slowTimer > 0 ? 'slow' : '';
       if (st !== h.state) { if (h.state) e.bar.classList.remove(h.state); if (st) e.bar.classList.add(st); h.state = st; }
       e.bar.classList.toggle('low', frac > 0 && frac < 0.25);
