@@ -66,12 +66,17 @@ class InputController {
     return { x: 0, z: 0 };
   }
 
+  // While no finger is down and the canvas is already empty there is nothing to draw: skip the
+  // clientWidth read (it forced a layout every frame after the label style writes) and the
+  // full-screen clearRect (it re-uploaded an empty layer every frame). ?joycache=0 = old.
   drawJoystick() {
+    if (InputController.JOY_CACHE && !this.ptr.active && this._joyClear) return;
     const w = this.wrap.clientWidth, h = this.wrap.clientHeight;
     if (this.joyCanvas.width !== w || this.joyCanvas.height !== h) {
       this.joyCanvas.width = w; this.joyCanvas.height = h;
     }
     this.ctx.clearRect(0, 0, w, h);
+    this._joyClear = !this.ptr.active;
     if (!this.ptr.active) return;
     const jx = this.ptr.cx - this.ptr.sx, jy = this.ptr.cy - this.ptr.sy;
     const d = Math.hypot(jx, jy);
@@ -90,3 +95,4 @@ class InputController {
     this.ctx.restore();
   }
 }
+InputController.JOY_CACHE = !/[?&]joycache=0/.test(location.search);
