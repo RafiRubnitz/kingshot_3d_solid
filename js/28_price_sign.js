@@ -7,7 +7,7 @@
   if (typeof GameEngine === 'undefined' || typeof THREE === 'undefined' || typeof TextureLibrary === 'undefined') return;
   if (/[?&]sign=0\b/.test(location.search)) return;
   const P = GameEngine.prototype;
-  let woodMat = null, postGeo = null, boardGeo = null, capGeo = null, frameGeo = null;
+  let woodMat = null, postGeo = null, boardGeo = null, capGeo = null, frameGeo = null, faceGeo = null;
   const MERGE = !/[?&]signmerge=0\b/.test(location.search);   // perf: posts + board as one mesh (same material, same shadow flags)
   // Bake the two posts and the board (all woodMat, all castShadow) into one geometry: 3 draw calls → 1 per sign, main + shadow pass.
   function mergeFrame() {
@@ -58,7 +58,8 @@
     const cap = new THREE.Mesh(capGeo, woodMat);
     cap.position.y = 1.83;
     g.add(cap);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.05),
+    if (PAD_GEO_SHARE && !faceGeo) faceGeo = new THREE.PlaneGeometry(2.1, 1.05);   // perf: one face shape for every sign (`?padgeo=0` = old)
+    const face = new THREE.Mesh(PAD_GEO_SHARE ? faceGeo : new THREE.PlaneGeometry(2.1, 1.05),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
     face.position.set(0, 1.25, 0.065);
     g.add(face);

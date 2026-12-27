@@ -10,6 +10,7 @@ function padBadgeHide(pad) {
 const HP_BAR_CACHE = !/[?&]hpcache=0/.test(location.search);
 const PTS_CACHE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptscache') === '0';
 const PTS_OBJ_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptsobj') === '0';
+const PAD_GEO_SHARE = !/[?&]padgeo=0\b/.test(location.search);   // perf: pads share plane/foundation/sign-face shapes; old pad textures freed on restart
 class GameEngine {
   constructor() {
     this.wrap = document.getElementById('game-wrap');
@@ -351,6 +352,13 @@ class GameEngine {
   }
 
   clearDynamic() {
+    // perf (Dec 27): the old pads' own canvas textures + materials (pad ring, price sign face) were left in GPU memory
+    // on every restart; free them as the pads go away. `?padgeo=0` = old.
+    if (PAD_GEO_SHARE && this.pads) for (const p of this.pads) {
+      if (p.padTex && p.padTex.tex) p.padTex.tex.dispose();
+      if (p.padPlane && p.padPlane.material) p.padPlane.material.dispose();
+      if (p.sign) { if (p.sign.tex) p.sign.tex.dispose(); if (p.sign.face && p.sign.face.material) p.sign.face.material.dispose(); }
+    }
     while (this.entityLayer.children.length > 0) this.entityLayer.remove(this.entityLayer.children[0]);
     this.labelsLayer.innerHTML = '';
     this.pads = []; this.enemies = []; this.allies = [];
@@ -397,13 +405,16 @@ class GameEngine {
       pad.group.position.set(x, y, z);
 
       const pMat = new THREE.MeshBasicMaterial({ map: pad.padTex.tex, transparent: true, depthWrite: false });
-      pad.padPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), pMat);
+      // perf (Dec 27): every pad, on every restart, used to get its own plane + foundation geometry (never freed);
+      // now all pads share one of each. Same shapes. `?padgeo=0` = old.
+      if (PAD_GEO_SHARE && !this.padGeoShared) this.padGeoShared = { plane: new THREE.PlaneGeometry(4.2, 4.2), found: new THREE.CylinderGeometry(2.25, 2.45, 0.28, 6) };
+      pad.padPlane = new THREE.Mesh(PAD_GEO_SHARE ? this.padGeoShared.plane : new THREE.PlaneGeometry(4.2, 4.2), pMat);
       pad.padPlane.rotation.x = -Math.PI / 2;
       pad.padPlane.position.y = 0.3;
       pad.group.add(pad.padPlane);
       // stone hex foundation, in the KayKit hexagon style (towers stand on it)
       if (!this.padStoneMat) this.padStoneMat = new THREE.MeshStandardMaterial({ color: '#8d96a3', roughness: 0.92, flatShading: true });
-      const found = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.45, 0.28, 6), this.padStoneMat);
+      const found = new THREE.Mesh(PAD_GEO_SHARE ? this.padGeoShared.found : new THREE.CylinderGeometry(2.25, 2.45, 0.28, 6), this.padStoneMat);
       found.position.y = 0.14; found.rotation.y = Math.PI / 6; found.receiveShadow = true; found.castShadow = true;
       pad.group.add(found);
 
