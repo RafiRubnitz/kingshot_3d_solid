@@ -23,7 +23,8 @@ Meteor explosion, kill ring + gold pop. Visual only; nothing there touches gamep
 Every action should read as wind-up → hit → settle. Rules that keep it cheap and safe:
 - Read the game's own clocks (tower `cooldown`, distance to the castle, the boss's `windT`); never add a delay to the game itself.
 - Transforms only: no new meshes, no per-frame allocation, no randomness. Prove it with `node tools/same_game.mjs <oldRepo> <newRepo> 0,4,7`.
-- Towers (`61`): numbers per tower in `TOWER_BEATS`. The ballista's `arrow` node is really the whole bow, so slide it, never hide it.
+- Towers (`61`): numbers per tower in `TOWER_BEATS`. The ballista's `arrow` node is really the whole bow, so slide it, never hide it. Move only the
+  weapon, never the stone body: the body sits in a static batch (`js/58`) and squashing it cost 24 draw calls (905 vs 881, map 0 wave 4).
 - Enemies (`62b`): the strike is scrubbed by distance left, so the blade lands on the frame the castle loses life. Leap and chop clips live in
   `62_enemy_moves_data.js` (`tools/kaykit/moves.mjs`); the boss's slam is keyed in code as degrees around his body axes, because KayKit's two-hand clip looks wrong on the AI boss (axe in the left hand).
 - Hit stop and camera kick (`63`) only for meteor, boss stomp, boss death, never for ordinary shots. It lives in the frame loop, outside `update()`.

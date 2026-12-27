@@ -3,27 +3,27 @@
 // Every tower shot now has three beats: wind-up, release, settle.
 //  - turn: the weapon swings round to its target on a damped spring instead of jumping there,
 //    and already turns to an enemy that is about to walk into range;
-//  - wind-up: in the last part of the reload the weapon cocks (the ballista drags its bow back, cannon and mortar crouch, the catapult arm winds back and whips forward so it
-//    lets go as the boulder leaves, the magic shards close in on the orb, the ice crystal spins up);
-//  - release + settle: it snaps through rest and comes back on an underdamped spring; heavy
-//    towers shudder down to the base.
+//  - wind-up: in the last part of the reload the weapon cocks (the ballista drags its bow back,
+//    cannon and mortar crouch, the catapult arm winds back and whips forward so it lets go as the
+//    boulder leaves, the magic shards close in on the orb, the ice crystal spins up);
+//  - release + settle: it snaps through rest and comes back on an underdamped spring.
 // Timing is read from the reload the engine already runs (pad.cooldown), so nothing about when,
 // at what or how hard a tower shoots changes. Visual only: no randomness, no new meshes, no
-// allocation per frame. `?beats=0` = old. Loads after 52 (its recoil is kept).
+// allocation per frame. Only the weapon moves, never the stone body: that sits in a static batch
+// (js/58) and moving it would cost draw calls. `?beats=0` = old. Loads after 52 (its recoil is kept).
 // =========================================================================
 (function () {
   if (typeof GameEngine === 'undefined' || typeof THREE === 'undefined') return;
   if (/[?&]beats=0\b/.test(location.search)) return;
   const P = GameEngine.prototype;
-  // wind = wind-up seconds (at most 55% of the reload); w/z = release spring; kick = speed at the shot;
-  // body = how much the whole tower gives; recoil = barrel/bow slide back
+  // wind = wind-up seconds (at most 55% of the reload); w/z = release spring; kick = speed at the shot
   const B = {
-    ballista: { wind: 0.34, w: 34, z: 0.32, kick: 15, body: 0.008 },
-    cannon:   { wind: 0.45, w: 24, z: 0.38, kick: 11, body: 0.035 },
-    mortar:   { wind: 0.55, w: 22, z: 0.38, kick: 10, body: 0.045 },
-    catapult: { wind: 0.95, w: 20, z: 0.30, kick: 8,  body: 0.04 },
-    magic:    { wind: 0.40, w: 26, z: 0.30, kick: 16, body: 0 },
-    frost:    { wind: 0.45, w: 24, z: 0.30, kick: 14, body: 0 }
+    ballista: { wind: 0.34, w: 34, z: 0.32, kick: 15 },
+    cannon:   { wind: 0.45, w: 24, z: 0.38, kick: 11 },
+    mortar:   { wind: 0.55, w: 22, z: 0.38, kick: 10 },
+    catapult: { wind: 0.95, w: 20, z: 0.30, kick: 8 },
+    magic:    { wind: 0.40, w: 26, z: 0.30, kick: 16 },
+    frost:    { wind: 0.45, w: 24, z: 0.30, kick: 14 }
   };
   GameConfig.TOWER_BEATS = B;
   const LOOK = 1.3, LOOK_EVERY = 0.15;   // sees enemies a bit beyond its range, checked ~7 times a second
@@ -34,7 +34,7 @@
   function begin(pad, old) {
     const ud = pad.structMesh.userData, s = {
       mesh: pad.structMesh, type: pad.type, yaw: old ? old.yaw : pad.angle || 0, yv: 0, cd: pad.cooldown,
-      p: 0, v: 0, q: 0, qv: 0, since: 9, look: null, lookT: 0, hot: 0, base: null, turn: null, cs: null
+      p: 0, v: 0, q: 0, qv: 0, since: 9, look: null, lookT: 0, hot: 0, turn: null, cs: null
     };
     if (pad.type === 'catapult' && ud.arm && ud.arm.parent && /turret/.test(ud.arm.parent.name)) s.turn = ud.arm.parent;
     if (pad.type === 'frost' && ud.crystal) s.cs = ud.crystal.scale.clone();
@@ -46,12 +46,7 @@
   function spring(s, x, v, to, w, z, dt) {
     const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;   // small steps: stable at any frame rate
     for (let i = 0; i < n; i++) { s[v] += (-w * w * (s[x] - to) - 2 * z * w * s[v]) * h; s[x] += s[v] * h; }
-  }
-
-  function growing(eng, mesh) {
-    const l = eng.__bfx; if (!l) return false;
-    for (let i = 0; i < l.length; i++) if (l[i].kind === 'grow' && l[i].mesh === mesh) return true;
-    return false;
+    if (Math.abs(s[x] - to) < 1e-3 && Math.abs(s[v]) < 1e-2) { s[x] = to; s[v] = 0; }   // at rest means exactly still
   }
 
   function beat(eng, pad, dt) {
@@ -113,6 +108,7 @@
       else if (k > WHIP && inR) { const u = (k - WHIP) / (1 - WHIP); a = -ARM_BACK + (ARM_BACK + ARM_THROW) * u * u; }
       else a = -ARM_BACK * smooth(Math.min(1, k / WHIP));
       s.arm = s.since < rel || k > WHIP ? a : (s.arm || 0) + (a - (s.arm || 0)) * Math.min(1, dt * 14);
+      if (Math.abs(s.arm - a) < 1e-3) s.arm = a;
       ud.arm.rotation.x = s.arm;
     } else if (pad.type === 'magic' && ud.orb) {
       const o = Math.max(0.55, 1 + 0.3 * p);
@@ -123,13 +119,6 @@
       const y = 1 - 0.28 * p, xz = 1 + 0.2 * p;
       ud.crystal.scale.set(s.cs.x * xz, s.cs.y * y, s.cs.z * xz);
       ud.crystal.position.y += 0.35 * c; ud.crystal.rotation.y += dt * 14 * c;
-    }
-
-    // the whole tower gives a little under a heavy gun
-    if (D.body && !growing(eng, s.mesh)) {
-      if (!s.base) s.base = s.mesh.scale.clone();
-      const g = D.body * s.q * 2.2;
-      s.mesh.scale.set(s.base.x * (1 - g * 0.5), s.base.y * (1 + g), s.base.z * (1 - g * 0.5));
     }
   }
 
