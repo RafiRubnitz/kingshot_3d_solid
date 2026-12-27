@@ -40,13 +40,13 @@ await Promise.all(scenes.split(',').map(async sc => {
     } else if (sc === 'meteor' || sc === 'bossdeath') {
       const es = [0, 2, 4].map(d => E.spawnEnemy(sc === 'meteor' ? 'soldier' : d ? 'soldier' : 'boss', L * .42 + d, 0)); E.update(.001); const a = es[sc === 'meteor' ? 1 : 0];
       acts[2] = () => { if (sc === 'meteor') { E.abilities.cd.meteor = 0; E.abilities.castMeteorAt(a.x, a.z); } else { a.hp = 1; E.damageEnemy(a, 99); } };
-      look = V(a.x, a.y + 2, a.z); eye = V(a.x + 8, a.y + 6, a.z + 12);
+      E.king.x = a.x + 6; E.king.z = a.z + 9; look = V(a.x, a.y + 2, a.z); eye = V(a.x + 8, a.y + 6, a.z + 12);
     }
     document.querySelectorAll('body > *:not(canvas)').forEach(e => { if (!e.querySelector('canvas')) e.style.visibility = 'hidden'; });
     for (let f = 0; f < N; f++) {
       if (acts[f]) acts[f]();
       if (E.stepFrame) E.stepFrame(1 / 30); else E.update(1 / 30);
-      const kx = sm.camera.position.clone().sub(sm.camPos);          // keep the game's own shake/kick
+      const kx = sm.camera.position.clone().sub(sm.camPos).add(E.bigHitOffset || V(0, 0, 0)); // keep the game's own shake/kick
       cam.position.copy(eye).add(kx); cam.lookAt(look);
       if (f % EVERY === 0) { sm.renderer.render(sm.scene, cam); out.push(sm.renderer.domElement.toDataURL('image/jpeg', .85)); }
     }
