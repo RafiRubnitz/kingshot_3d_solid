@@ -9,6 +9,7 @@ function padBadgeHide(pad) {
 
 const HP_BAR_CACHE = !/[?&]hpcache=0/.test(location.search);
 const PTS_CACHE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptscache') === '0';
+const PTS_OBJ_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptsobj') === '0';
 class GameEngine {
   constructor() {
     this.wrap = document.getElementById('game-wrap');
@@ -945,11 +946,13 @@ class GameEngine {
       this._ptsAt = this._ptsFrame; this._ptsW = this.wrap.clientWidth; this._ptsH = this.wrap.clientHeight;
     }
     const v = (this._ptsV || (this._ptsV = new THREE.Vector3())).set(x, y, z).project(this.sceneMgr.camera);
-    return {
-      x: (v.x * 0.5 + 0.5) * this._ptsW,
-      y: (-v.y * 0.5 + 0.5) * this._ptsH,
-      inFront: v.z < 1
-    };
+    // Perf: one reused result object instead of a new {x,y,inFront} per label per frame.
+    // Every caller reads it at once and keeps nothing. ?ptsobj=0 = new object each call.
+    const o = PTS_OBJ_OFF ? {} : (this._ptsO || (this._ptsO = { x: 0, y: 0, inFront: false }));
+    o.x = (v.x * 0.5 + 0.5) * this._ptsW;
+    o.y = (-v.y * 0.5 + 0.5) * this._ptsH;
+    o.inFront = v.z < 1;
+    return o;
   }
 
   showEndOverlay(win) {
