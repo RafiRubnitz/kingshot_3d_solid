@@ -1275,7 +1275,11 @@ class GameEngine {
         } else e.bar.style.display = 'none';
       }
     }
-    this.enemies = this.enemies.filter(e => !e.dead);
+    // Perf: drop dead enemies only in frames where some died, instead of a new list every frame. ?enfilt=0 = old.
+    if (GameEngine.EN_FILT === undefined) GameEngine.EN_FILT = typeof location === 'undefined' || new URLSearchParams(location.search).get('enfilt') !== '0';
+    let enDead = !GameEngine.EN_FILT;
+    for (let i = 0, en = this.enemies; i < en.length && !enDead; i++) if (en[i].dead) enDead = true;
+    if (enDead) this.enemies = this.enemies.filter(e => !e.dead);
     this.updateCorpses(dt);
 
     // --- 5. ALLIES ---

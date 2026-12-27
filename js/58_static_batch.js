@@ -26,6 +26,9 @@
   const banned = new WeakSet();    // moved or changed once: drawn by itself from then on
   const member = new WeakMap();    // mesh -> batch
 
+  // Perf: same test as Object.keys(o).length > 0 without a new array per mesh per scan (?batchkeys=0 = old)
+  const KEYS_OLD = new URLSearchParams(location.search).get('batchkeys') === '0';
+  function hasKey(o) { if (KEYS_OLD) return Object.keys(o).length > 0; for (const k in o) if (Object.prototype.hasOwnProperty.call(o, k)) return true; return false; }
   function chainVisible(o, root) { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === root) return true; } return false; }
   function sig(o) {
     const g = o.geometry, m = o.material, a = g.attributes;
@@ -35,7 +38,7 @@
     if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || banned.has(o) || member.has(o)) return false;
     const m = o.material, g = o.geometry;
     if (!m || Array.isArray(m) || !shaderSafe(m) || m.transparent || m.depthWrite === false || m.depthTest === false || m.morphTargets || m.skinning) return false;
-    if (!g || !g.isBufferGeometry || Object.keys(g.morphAttributes).length || g.attributes.tangent || !g.attributes.position) return false;
+    if (!g || !g.isBufferGeometry || hasKey(g.morphAttributes) || g.attributes.tangent || !g.attributes.position) return false;
     if (g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false;
     if (o.onBeforeRender !== defaultOBR || o.onAfterRender !== defaultOAR || o.layers.mask !== 1) return false;
     for (const n in g.attributes) { const at = g.attributes[n]; if (at.isInterleavedBufferAttribute || !(at.array instanceof Float32Array) || at.normalized) return false; }
