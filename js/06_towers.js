@@ -3,6 +3,20 @@
 // =========================================================================
 const TowerRegistry = new Registry('towers');
 
+// Perf (2026-12-27): tower parts are built from a few dozen fixed shapes, but every build, upgrade and restart made
+// fresh BoxGeometry/CylinderGeometry/... objects that were never disposed (new GPU buffers each time). Same type +
+// same numbers now return the one shared geometry; nothing in the game edits a tower part's geometry.
+//   ?towergeo=0   old behaviour (a new geometry per part)
+const _towerGeoOn = new URLSearchParams(location.search).get('towergeo') !== '0';
+const _towerGeoCache = new Map();
+function towerGeo(Type, ...args) {
+  if (!_towerGeoOn) return new Type(...args);
+  const key = Type.name + '|' + args.join(',');
+  let g = _towerGeoCache.get(key);
+  if (!g) { g = new Type(...args); _towerGeoCache.set(key, g); }
+  return g;
+}
+
 // Shared architectural palette matching the cream-sandstone, dark-oak, bronze & lime-green designs
 let _towerMats = null;
 function getTowerMats(lib) {
@@ -70,9 +84,9 @@ function getTowerMats(lib) {
 
 function makeLimeBanner(mats, width = 0.52, height = 0.96) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(width, height * 0.75, 0.05), mats.limeBanner);
+  const body = new THREE.Mesh(towerGeo(THREE.BoxGeometry, width, height * 0.75, 0.05), mats.limeBanner);
   body.position.y = -height * 0.375;
-  const tailL = new THREE.Mesh(new THREE.ConeGeometry(width * 0.26, height * 0.3, 4), mats.limeBanner);
+  const tailL = new THREE.Mesh(towerGeo(THREE.ConeGeometry, width * 0.26, height * 0.3, 4), mats.limeBanner);
   tailL.rotation.x = Math.PI; tailL.rotation.y = Math.PI / 4;
   tailL.position.set(-width * 0.25, -height * 0.88, 0);
   const tailR = tailL.clone();
@@ -85,13 +99,13 @@ function makeCrenellations(mats, radius, y, count, mw = 0.62, mh = 0.54, md = 0.
   const g = new THREE.Group();
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, md), mats.sandstone);
+    const m = new THREE.Mesh(towerGeo(THREE.BoxGeometry, mw, mh, md), mats.sandstone);
     m.position.set(Math.sin(a) * radius, y + mh * 0.5, Math.cos(a) * radius);
     m.rotation.y = a;
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
     if (withGem) {
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), mats.magicGlow);
+      const gem = new THREE.Mesh(towerGeo(THREE.OctahedronGeometry, 0.14, 0), mats.magicGlow);
       gem.scale.set(0.7, 1.35, 0.45);
       gem.position.set(Math.sin(a) * (radius + md * 0.52), y + mh * 0.52, Math.cos(a) * (radius + md * 0.52));
       gem.rotation.y = a;
@@ -103,9 +117,9 @@ function makeCrenellations(mats, radius, y, count, mw = 0.62, mh = 0.54, md = 0.
 
 function makePointedWindow(mats, glowing = false) {
   const g = new THREE.Group();
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.14), mats.sandstoneDark);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.54, 0.18), glowing ? mats.magicGlow : mats.windowDark);
-  const top = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.24, 4), glowing ? mats.magicGlow : mats.windowDark);
+  const frame = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.42, 0.72, 0.14), mats.sandstoneDark);
+  const glass = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.24, 0.54, 0.18), glowing ? mats.magicGlow : mats.windowDark);
+  const top = new THREE.Mesh(towerGeo(THREE.ConeGeometry, 0.17, 0.24, 4), glowing ? mats.magicGlow : mats.windowDark);
   top.position.y = 0.36; top.rotation.y = Math.PI / 4;
   g.add(frame, glass, top);
   return g;
@@ -125,46 +139,46 @@ TowerRegistry.register('ballista', {
     const g = new THREE.Group();
 
     // Stone plinth & 6 sloped oak buttresses with lime bands
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.98, 0.48, 12), m.stonePlinth);
+    const plinth = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.78, 1.98, 0.48, 12), m.stonePlinth);
     plinth.position.y = 0.24; plinth.castShadow = true; plinth.receiveShadow = true;
     g.add(plinth);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.25;
       const b = new THREE.Group();
       b.rotation.y = a;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.92, 0.65), m.oak);
+      const post = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.36, 0.92, 0.65), m.oak);
       post.position.set(0, 0.42, 1.68); post.rotation.x = 0.34; post.castShadow = true;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.68), m.lime);
+      const band = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.4, 0.16, 0.68), m.lime);
       band.position.set(0, 0.46, 1.68); band.rotation.x = 0.34;
       b.add(post, band);
       g.add(b);
     }
 
     // Tapered cream sandstone tower body
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.56, 2.35, 14), m.sandstone);
+    const body = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.32, 1.56, 2.35, 14), m.sandstone);
     body.position.y = 1.6; body.castShadow = true; body.receiveShadow = true;
     g.add(body);
 
     // Arched door & pointed windows
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.92, 0.22), m.windowDark);
+    const door = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.62, 0.92, 0.22), m.windowDark);
     door.position.set(0.65, 1.05, 1.38); door.rotation.y = 0.44;
     const win1 = makePointedWindow(m, false);
     win1.position.set(0, 1.95, 1.44);
     const awning = new THREE.Group();
     awning.position.set(-1.12, 1.85, 0.85); awning.rotation.y = -0.92;
-    const awRoof = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.72), m.oak);
+    const awRoof = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.95, 0.1, 0.72), m.oak);
     awRoof.rotation.x = 0.55; awRoof.position.y = 0.22; awRoof.castShadow = true;
-    const awWin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.45, 0.18), m.windowDark);
+    const awWin = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.68, 0.45, 0.18), m.windowDark);
     awning.add(awRoof, awWin);
     g.add(door, win1, awning);
 
     // Overhanging wooden balcony deck & corbels
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.65, 0.38, 10), m.oakDark);
+    const deck = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.88, 1.65, 0.38, 10), m.oakDark);
     deck.position.y = 2.86; deck.castShadow = true;
     g.add(deck);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const corb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.48, 0.48), m.oak);
+      const corb = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.26, 0.48, 0.48), m.oak);
       corb.position.set(Math.sin(a) * 1.42, 2.58, Math.cos(a) * 1.42);
       corb.rotation.y = a; corb.rotation.x = 0.4;
       g.add(corb);
@@ -173,10 +187,10 @@ TowerRegistry.register('ballista', {
     // Octagonal timber railing parapet
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.58, 0.22), m.oak);
+      const rail = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 1.38, 0.58, 0.22), m.oak);
       rail.position.set(Math.sin(a) * 1.68, 3.3, Math.cos(a) * 1.68);
       rail.rotation.y = a; rail.castShadow = true;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.78, 0.3), m.oakDark);
+      const post = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.3, 0.78, 0.3), m.oakDark);
       post.position.set(Math.sin(a + Math.PI / 8) * 1.72, 3.36, Math.cos(a + Math.PI / 8) * 1.72);
       post.rotation.y = a + Math.PI / 8;
       g.add(rail, post);
@@ -184,10 +198,10 @@ TowerRegistry.register('ballista', {
 
     // Two side hanging lime-green banners on brass crossbars
     [-1, 1].forEach(side => {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.05, 6), m.oakDark);
+      const pole = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.05, 0.05, 1.05, 6), m.oakDark);
       pole.rotation.z = Math.PI / 2;
       pole.position.set(side * 2.15, 3.32, 0);
-      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), m.bronze);
+      const finial = new THREE.Mesh(towerGeo(THREE.SphereGeometry, 0.09, 6, 6), m.bronze);
       finial.position.set(side * 2.68, 3.32, 0);
       const ban = makeLimeBanner(m, 0.48, 0.92);
       ban.position.set(side * 2.28, 3.28, 0);
@@ -197,34 +211,34 @@ TowerRegistry.register('ballista', {
     // Rotating Ballista Turret
     const turret = new THREE.Group();
     turret.position.y = 3.12;
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.78, 0.42, 10), m.iron);
+    const ped = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.66, 0.78, 0.42, 10), m.iron);
     ped.position.y = 0.2;
-    const riser = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.78, 0.55), m.oak);
+    const riser = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.45, 0.78, 0.55), m.oak);
     riser.position.y = 0.62;
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 2.35), m.oak);
+    const beam = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.42, 0.28, 2.35), m.oak);
     beam.position.set(0, 0.98, 0.15); beam.castShadow = true;
 
     // Crossbow bow arms with lime wraps and gold caps
-    const armL = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.2, 0.24), m.oak);
+    const armL = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 1.38, 0.2, 0.24), m.oak);
     armL.position.set(-0.74, 0.98, 0.95); armL.rotation.y = 0.34;
-    const armR = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.2, 0.24), m.oak);
+    const armR = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 1.38, 0.2, 0.24), m.oak);
     armR.position.set(0.74, 0.98, 0.95); armR.rotation.y = -0.34;
-    const wrapL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.28), m.lime);
+    const wrapL = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.28, 0.24, 0.28), m.lime);
     wrapL.position.set(-0.42, 0.98, 1.06);
     const wrapR = wrapL.clone(); wrapR.position.x = 0.42;
-    const tipL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.26), m.bronze);
+    const tipL = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.18, 0.24, 0.26), m.bronze);
     tipL.position.set(-1.38, 0.98, 0.72);
     const tipR = tipL.clone(); tipR.position.x = 1.38;
 
     // Rear brass winch drums
     [-0.26, 0.26].forEach(wx => {
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 10), m.bronze);
+      const drum = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.18, 0.18, 0.14, 10), m.bronze);
       drum.rotation.z = Math.PI / 2; drum.position.set(wx, 1.08, -0.92);
       turret.add(drum);
     });
 
     // Bowstring & loaded steel bolt
-    const string = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.04, 0.04), m.rope);
+    const string = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 2.55, 0.04, 0.04), m.rope);
     string.position.set(0, 0.98, 0.45);
     const bolt = new THREE.Mesh(lib.geo.arrow, level >= 3 ? lib.mat.boltFire : m.steel);
     bolt.scale.set(1.5, 1.5, 1.65);
@@ -276,35 +290,35 @@ TowerRegistry.register('cannon', {
     const g = new THREE.Group();
 
     // Heavy dark base ring & 4 wood/lime buttresses
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.86, 2.02, 0.5, 12), m.darkBase);
+    const base = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.86, 2.02, 0.5, 12), m.darkBase);
     base.position.y = 0.25; base.castShadow = true; base.receiveShadow = true;
     g.add(base);
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       const b = new THREE.Group(); b.rotation.y = a;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.85, 0.6), m.oak);
+      const post = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.4, 0.85, 0.6), m.oak);
       post.position.set(0, 0.42, 1.72); post.rotation.x = 0.3; post.castShadow = true;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.64), m.lime);
+      const band = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.44, 0.16, 0.64), m.lime);
       band.position.set(0, 0.45, 1.72); band.rotation.x = 0.3;
       b.add(post, band);
       g.add(b);
     }
 
     // Cream sandstone body + shuttered window
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.62, 2.25, 14), m.sandstone);
+    const body = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.42, 1.62, 2.25, 14), m.sandstone);
     body.position.y = 1.55; body.castShadow = true; body.receiveShadow = true;
     g.add(body);
     const win = new THREE.Group();
     win.position.set(-0.92, 1.85, 1.25); win.rotation.y = -0.62;
-    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.16), m.windowDark);
-    const winShutter = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.52, 0.08), m.oak);
+    const winFrame = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.62, 0.55, 0.16), m.windowDark);
+    const winShutter = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.66, 0.52, 0.08), m.oak);
     winShutter.position.set(0, 0.22, 0.2);
     winShutter.rotation.x = -0.75;
     win.add(winFrame, winShutter);
     g.add(win);
 
     // Thick overhanging stone parapet + 6 merlons
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.56, 0.62, 14), m.sandstone);
+    const collar = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.88, 1.56, 0.62, 14), m.sandstone);
     collar.position.y = 2.86; collar.castShadow = true;
     g.add(collar);
     g.add(makeCrenellations(m, 1.62, 3.12, 6, 0.92, 0.58, 0.46, false));
@@ -320,27 +334,27 @@ TowerRegistry.register('cannon', {
     // Rotating Cannon on wheeled timber carriage
     const turret = new THREE.Group();
     turret.position.y = 3.2;
-    const carriage = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.52, 1.38), m.oakDark);
+    const carriage = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 1.18, 0.52, 1.38), m.oakDark);
     carriage.position.y = 0.28; carriage.castShadow = true;
     [-0.62, 0.62].forEach(wx => {
       [-0.36, 0.36].forEach(wz => {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 10), m.oak);
+        const w = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.24, 0.24, 0.14, 10), m.oak);
         w.rotation.z = Math.PI / 2; w.position.set(wx, 0.22, wz);
         turret.add(w);
       });
     });
 
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 2.05, 14), m.iron);
+    const barrel = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.42, 0.54, 2.05, 14), m.iron);
     barrel.rotation.x = Math.PI / 2 - 0.14;
     barrel.position.set(0, 0.88, 0.36); barrel.castShadow = true;
     // Signature twin lime-green bands near muzzle!
-    const ring1 = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.2, 14), m.lime);
+    const ring1 = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.46, 0.48, 0.2, 14), m.lime);
     ring1.rotation.x = Math.PI / 2 - 0.14; ring1.position.set(0, 0.96, 0.92);
-    const ring2 = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.16, 14), m.lime);
+    const ring2 = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.44, 0.46, 0.16, 14), m.lime);
     ring2.rotation.x = Math.PI / 2 - 0.14; ring2.position.set(0, 1.01, 1.24);
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), m.iron);
+    const muzzle = new THREE.Mesh(towerGeo(THREE.SphereGeometry, 0.42, 12, 10), m.iron);
     muzzle.position.set(0, 1.04, 1.36);
-    const breech = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), m.iron);
+    const breech = new THREE.Mesh(towerGeo(THREE.SphereGeometry, 0.5, 12, 10), m.iron);
     breech.position.set(0, 0.74, -0.58);
 
     turret.add(carriage, barrel, ring1, ring2, muzzle, breech);
@@ -388,32 +402,32 @@ TowerRegistry.register('catapult', {
     const g = new THREE.Group();
 
     // Massive dark foundation & 6 bronze-capped sloped stone buttresses
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.38, 0.48, 12), m.darkBase);
+    const base = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 2.15, 2.38, 0.48, 12), m.darkBase);
     base.position.y = 0.24; base.castShadow = true; base.receiveShadow = true;
     g.add(base);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.52;
       const b = new THREE.Group(); b.rotation.y = a;
-      const butt = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.8, 0.62), m.sandstone);
+      const butt = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.48, 1.8, 0.62), m.sandstone);
       butt.position.set(0, 0.95, 1.92); butt.rotation.x = 0.24; butt.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.24, 0.56), m.bronze);
+      const cap = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.54, 0.24, 0.56), m.bronze);
       cap.position.set(0, 1.82, 1.72);
       b.add(butt, cap);
       g.add(b);
     }
 
     // Wide squat sandstone bastion drum
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.98, 2.3, 14), m.sandstone);
+    const body = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.78, 1.98, 2.3, 14), m.sandstone);
     body.position.y = 1.52; body.castShadow = true; body.receiveShadow = true;
     g.add(body);
 
     // Horizontal bolted timber belt + front lime banner
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(1.94, 1.94, 0.28, 14), m.oakDark);
+    const belt = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.94, 1.94, 0.28, 14), m.oakDark);
     belt.position.y = 2.48;
     g.add(belt);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.16), m.bronze);
+      const plate = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.32, 0.34, 0.16), m.bronze);
       plate.position.set(Math.sin(a) * 1.96, 2.48, Math.cos(a) * 1.96);
       plate.rotation.y = a;
       g.add(plate);
@@ -424,17 +438,17 @@ TowerRegistry.register('catapult', {
 
     // 2 side crane booms with hanging iron hooks
     [-1, 1].forEach(side => {
-      const boom = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.22), m.oak);
+      const boom = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.95, 0.2, 0.22), m.oak);
       boom.position.set(side * 2.25, 2.55, 0);
-      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.72, 5), m.iron);
+      const chain = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.035, 0.035, 0.72, 5), m.iron);
       chain.position.set(side * 2.62, 2.15, 0);
-      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 6, 8, Math.PI * 1.4), m.iron);
+      const hook = new THREE.Mesh(towerGeo(THREE.TorusGeometry, 0.14, 0.04, 6, 8, Math.PI * 1.4), m.iron);
       hook.position.set(side * 2.62, 1.72, 0);
       g.add(boom, chain, hook);
     });
 
     // Wide stone parapet deck + 8 crenellations
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.88, 0.26, 14), m.oakDark);
+    const deck = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.88, 1.88, 0.26, 14), m.oakDark);
     deck.position.y = 2.75;
     g.add(deck);
     g.add(makeCrenellations(m, 1.82, 2.78, 8, 0.78, 0.56, 0.44, false));
@@ -442,32 +456,32 @@ TowerRegistry.register('catapult', {
     // Wheeled Wooden Siege Catapult
     const cat = new THREE.Group();
     cat.position.y = 2.92;
-    const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.28, 2.15), m.oak);
+    const baseFrame = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 1.58, 0.28, 2.15), m.oak);
     baseFrame.position.y = 0.34; baseFrame.castShadow = true;
     [-0.86, 0.86].forEach(wx => {
       [-0.72, 0.72].forEach(wz => {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 10), m.oakDark);
+        const w = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.32, 0.32, 0.16, 10), m.oakDark);
         w.rotation.z = Math.PI / 2; w.position.set(wx, 0.3, wz); w.castShadow = true;
         cat.add(w);
       });
     });
     // A-frame uprights & green torsion rope bar
     [-0.58, 0.58].forEach(sx => {
-      const up = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.35, 0.24), m.oak);
+      const up = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.2, 1.35, 0.24), m.oak);
       up.position.set(sx, 1.05, 0.1); up.castShadow = true;
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.35, 0.2), m.oak);
+      const brace = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.18, 1.35, 0.2), m.oak);
       brace.position.set(sx, 0.96, 0.55); brace.rotation.x = -0.58;
       cat.add(up, brace);
     });
-    const torsion = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.24, 10), m.lime);
+    const torsion = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.22, 0.22, 1.24, 10), m.lime);
     torsion.rotation.z = Math.PI / 2; torsion.position.set(0, 1.48, 0.1);
 
     // Animated throwing arm + iron spoon + boulder
     const arm = new THREE.Group();
     arm.position.set(0, 1.48, 0.1);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 2.35), m.oak);
+    const beam = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.24, 0.22, 2.35), m.oak);
     beam.position.set(0, 0.25, -0.75); beam.rotation.x = 0.42; beam.castShadow = true;
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.28, 0.34, 10), m.iron);
+    const cup = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.46, 0.28, 0.34, 10), m.iron);
     cup.position.set(0, 0.85, -1.78);
     const rock = new THREE.Mesh(lib.geo.boulder, m.boulder);
     rock.scale.setScalar(0.82); rock.position.set(0, 1.15, -1.78);
@@ -516,29 +530,29 @@ TowerRegistry.register('magic', {
     const g = new THREE.Group();
 
     // Broad cream sandstone base + 4 bronze-capped crystal buttresses
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.76, 1.98, 0.52, 12), m.stonePlinth);
+    const plinth = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.76, 1.98, 0.52, 12), m.stonePlinth);
     plinth.position.y = 0.26; plinth.castShadow = true;
     g.add(plinth);
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       const b = new THREE.Group(); b.rotation.y = a;
-      const butt = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.25, 0.55), m.sandstoneDark);
+      const butt = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.5, 1.25, 0.55), m.sandstoneDark);
       butt.position.set(0, 0.72, 1.66); butt.rotation.x = 0.22; butt.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.2, 0.5), m.bronze);
+      const cap = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.54, 0.2, 0.5), m.bronze);
       cap.position.set(0, 1.32, 1.54);
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), m.magicGlow);
+      const gem = new THREE.Mesh(towerGeo(THREE.OctahedronGeometry, 0.14, 0), m.magicGlow);
       gem.position.set(0, 0.65, 1.96);
       b.add(butt, cap, gem);
       g.add(b);
     }
 
     // Tall graceful sandstone spire
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.52, 2.75, 14), m.sandstone);
+    const body = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.22, 1.52, 2.75, 14), m.sandstone);
     body.position.y = 1.82; body.castShadow = true; body.receiveShadow = true;
     g.add(body);
 
     // Arched door + glowing green pointed windows
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.96, 0.22), m.oakDark);
+    const door = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.66, 0.96, 0.22), m.oakDark);
     door.position.set(0, 0.98, 1.48);
     g.add(door);
     [-0.78, 0.78].forEach(a => {
@@ -549,19 +563,19 @@ TowerRegistry.register('magic', {
     });
 
     // Spiral stone rune collar + bronze clasps
-    const spiral = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.16, 8, 24), m.sandstoneDark);
+    const spiral = new THREE.Mesh(towerGeo(THREE.TorusGeometry, 1.42, 0.16, 8, 24), m.sandstoneDark);
     spiral.position.y = 1.72; spiral.rotation.x = Math.PI / 2 - 0.26;
     g.add(spiral);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.22), m.bronze);
+      const clasp = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.28, 0.34, 0.22), m.bronze);
       clasp.position.set(Math.sin(a) * 1.42, 1.72 + Math.cos(a) * 0.35, Math.cos(a) * 1.42);
       clasp.rotation.y = a;
       g.add(clasp);
     }
 
     // Crown parapet + 6 merlons with glowing emerald diamond gems
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.66, 1.38, 0.56, 14), m.sandstone);
+    const crown = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.66, 1.38, 0.56, 14), m.sandstone);
     crown.position.y = 3.22; crown.castShadow = true;
     g.add(crown);
     g.add(makeCrenellations(m, 1.46, 3.44, 6, 0.76, 0.62, 0.42, true));
@@ -570,25 +584,25 @@ TowerRegistry.register('magic', {
     const banner = makeLimeBanner(m, 0.54, 1.05);
     banner.position.set(0, 3.25, 1.72);
     g.add(banner);
-    const sideGear = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 6, 10), m.bronze);
+    const sideGear = new THREE.Mesh(towerGeo(THREE.TorusGeometry, 0.45, 0.1, 6, 10), m.bronze);
     sideGear.position.set(-1.38, 3.05, 0.65); sideGear.rotation.y = -0.9;
     g.add(sideGear);
 
     // Bronze gear turntable & 4 curved golden claws cradling glowing emerald orb
-    const gear = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.22, 12), m.bronze);
+    const gear = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.02, 1.02, 0.22, 12), m.bronze);
     gear.position.y = 3.68;
     const claws = new THREE.Group();
     claws.position.y = 3.78;
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2;
-      const prong = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.08, 0.22), m.bronze);
+      const prong = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.18, 1.08, 0.22), m.bronze);
       prong.position.set(Math.sin(a) * 0.72, 0.62, Math.cos(a) * 0.72);
       prong.rotation.y = a; prong.rotation.x = -0.22; prong.castShadow = true;
       claws.add(prong);
     }
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 12), m.magicGlow);
+    const orb = new THREE.Mesh(towerGeo(THREE.SphereGeometry, 0.54, 14, 12), m.magicGlow);
     orb.position.y = 4.62;
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), m.magicCore);
+    const core = new THREE.Mesh(towerGeo(THREE.SphereGeometry, 0.32, 10, 8), m.magicCore);
     core.position.y = 4.62;
 
     g.add(gear, claws, orb, core);
@@ -635,26 +649,26 @@ TowerRegistry.register('mortar', {
     const g = new THREE.Group();
 
     // Stone plinth & 4 oak buttresses with lime bands
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.46, 12), m.darkBase);
+    const plinth = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.9, 2.1, 0.46, 12), m.darkBase);
     plinth.position.y = 0.23; plinth.castShadow = true; plinth.receiveShadow = true;
     g.add(plinth);
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
       const b = new THREE.Group(); b.rotation.y = a;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.85, 0.58), m.oak);
+      const post = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.4, 0.85, 0.58), m.oak);
       post.position.set(0, 0.45, 1.72); post.rotation.x = 0.3; post.castShadow = true;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.15, 0.62), m.lime);
+      const band = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.44, 0.15, 0.62), m.lime);
       band.position.set(0, 0.48, 1.72); band.rotation.x = 0.3;
       b.add(post, band);
       g.add(b);
     }
 
     // Dressed sandstone bastion body & parapet ring
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.76, 1.4, 14), m.sandstone);
+    const base = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.56, 1.76, 1.4, 14), m.sandstone);
     base.position.y = 1.1; base.castShadow = true; base.receiveShadow = true;
     g.add(base);
 
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.62, 0.3, 14), m.oakDark);
+    const deck = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.78, 1.62, 0.3, 14), m.oakDark);
     deck.position.y = 1.85; deck.castShadow = true;
     g.add(deck);
     g.add(makeCrenellations(m, 1.62, 1.98, 6, 0.72, 0.48, 0.38, false));
@@ -665,9 +679,9 @@ TowerRegistry.register('mortar', {
 
     // Timber cradle mounts holding the mortar barrel
     [-0.86, 0.86].forEach(sx => {
-      const mount = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.95), m.oak);
+      const mount = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.28, 0.95, 0.95), m.oak);
       mount.position.set(sx, 2.25, 0); mount.castShadow = true;
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.38, 10), m.bronze);
+      const axle = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.16, 0.16, 0.38, 10), m.bronze);
       axle.rotation.z = Math.PI / 2; axle.position.set(sx, 2.42, 0);
       g.add(mount, axle);
     });
@@ -677,21 +691,21 @@ TowerRegistry.register('mortar', {
     barrelGroup.position.set(0, 2.45, 0);
     barrelGroup.rotation.x = 0.52;
 
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.84, 1.8, 16), m.iron);
+    const barrel = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.68, 0.84, 1.8, 16), m.iron);
     barrel.castShadow = true; barrel.receiveShadow = true;
 
-    const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 16), m.windowDark);
+    const bore = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.5, 0.5, 0.06, 16), m.windowDark);
     bore.position.y = 0.89;
 
-    const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.09, 8, 18), m.bronze);
+    const muzzleRing = new THREE.Mesh(towerGeo(THREE.TorusGeometry, 0.68, 0.09, 8, 18), m.bronze);
     muzzleRing.rotation.x = Math.PI / 2;
     muzzleRing.position.y = 0.88;
 
-    const breechRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.08, 8, 18), m.bronze);
+    const breechRing = new THREE.Mesh(towerGeo(THREE.TorusGeometry, 0.82, 0.08, 8, 18), m.bronze);
     breechRing.rotation.x = Math.PI / 2;
     breechRing.position.y = -0.78;
 
-    const limeBand = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.79, 0.16, 16), m.lime);
+    const limeBand = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.75, 0.79, 0.16, 16), m.lime);
     limeBand.position.y = 0.25;
 
     barrelGroup.add(barrel, bore, muzzleRing, breechRing, limeBand);
@@ -737,9 +751,9 @@ TowerRegistry.register('frost', {
     const codeModel = () => {
       const m = getTowerMats(lib);
       const g = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.72, 1.1, 10), m.sandstone);
+      const base = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 1.5, 1.72, 1.1, 10), m.sandstone);
       base.position.y = 0.55; base.castShadow = true;
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.3 + level * 0.35, 6), lib.mat.iceBlue);
+      const spire = new THREE.Mesh(towerGeo(THREE.ConeGeometry, 0.75, 2.3 + level * 0.35, 6), lib.mat.iceBlue);
       spire.position.y = 2.15; spire.castShadow = true;
       const crystal = new THREE.Mesh(lib.geo.iceShard, lib.mat.iceGlow);
       crystal.position.y = 3.55 + level * 0.25;
@@ -789,11 +803,11 @@ TowerRegistry.register('barracks', {
     const codeModel = () => {
       const m = getTowerMats(lib);
       const g = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 2.5), m.stonePlinth);
+      const base = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 2.6, 0.45, 2.5), m.stonePlinth);
       base.position.y = 0.22;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.55, 2.1), m.sandstone);
+      const body = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 2.2, 1.55, 2.1), m.sandstone);
       body.position.y = 1.22; body.castShadow = true;
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.25, 4), lib.mat.allyBlue);
+      const roof = new THREE.Mesh(towerGeo(THREE.ConeGeometry, 1.9, 1.25, 4), lib.mat.allyBlue);
       roof.position.y = 2.6; roof.rotation.y = Math.PI / 4; roof.castShadow = true;
       g.add(base, body, roof);
       return g;
@@ -845,33 +859,33 @@ TowerRegistry.register('goldmine', {
     const m = getTowerMats(lib);
     const g = new THREE.Group();
     if (!m.mineRock) m.mineRock = new THREE.MeshStandardMaterial({ color: '#6e6255', roughness: 0.95, flatShading: true });
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 0), m.mineRock);
+    const rock = new THREE.Mesh(towerGeo(THREE.DodecahedronGeometry, 1.7, 0), m.mineRock);
     rock.scale.set(1.15, 0.62 + level * 0.06, 0.9); rock.position.set(0, 0.7, -0.45); rock.castShadow = true; g.add(rock);
-    const hole = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.2), new THREE.MeshBasicMaterial({ color: '#120c08' }));
+    const hole = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 1.15, 1.15, 0.2), new THREE.MeshBasicMaterial({ color: '#120c08' }));
     hole.position.set(0, 0.78, 0.98); g.add(hole);
-    const beam = (w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m.oak); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
+    const beam = (w, h, d, x, y, z) => { const b = new THREE.Mesh(towerGeo(THREE.BoxGeometry, w, h, d), m.oak); b.position.set(x, y, z); b.castShadow = true; g.add(b); };
     beam(0.2, 1.5, 0.22, -0.68, 0.85, 1.02); beam(0.2, 1.5, 0.22, 0.68, 0.85, 1.02); beam(1.7, 0.22, 0.26, 0, 1.62, 1.02);
     const gold = lib.mat.gold;
     const n = 3 + level * 4;
     for (let i = 0; i < n; i++) {
       const a = i * 2.39, r = 0.25 + 0.11 * Math.sqrt(i);
-      const nug = new THREE.Mesh(new THREE.OctahedronGeometry(0.2 + (i % 3) * 0.05, 0), gold);
+      const nug = new THREE.Mesh(towerGeo(THREE.OctahedronGeometry, 0.2 + (i % 3) * 0.05, 0), gold);
       nug.position.set(1.2 + Math.cos(a) * r * 0.8, 0.32 + (n - i) * 0.018, 1.15 + Math.sin(a) * r * 0.6);
       nug.rotation.set(i, i * 0.7, 0); nug.castShadow = true; g.add(nug);
     }
     if (level >= 2) { // mine cart full of gold
-      const cart = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 0.65), m.iron);
+      const cart = new THREE.Mesh(towerGeo(THREE.BoxGeometry, 0.95, 0.5, 0.65), m.iron);
       cart.position.set(-1.25, 0.55, 1.25); cart.castShadow = true; g.add(cart);
       for (const wx of [-0.32, 0.32]) for (const wz of [-0.34, 0.34]) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 10), m.oakDark);
+        const w = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.15, 0.15, 0.08, 10), m.oakDark);
         w.rotation.x = Math.PI / 2; w.position.set(-1.25 + wx, 0.22, 1.25 + wz); g.add(w);
       }
-      const load = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), gold);
+      const load = new THREE.Mesh(towerGeo(THREE.DodecahedronGeometry, 0.36, 0), gold);
       load.scale.y = 0.55; load.position.set(-1.25, 0.84, 1.25); g.add(load);
     }
     if (level >= 3) { // winch on top of the hill
       beam(0.18, 1.3, 0.18, -0.45, 1.85, -0.4); beam(0.18, 1.3, 0.18, 0.45, 1.85, -0.4); beam(1.15, 0.16, 0.16, 0, 2.5, -0.4);
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.75, 10), m.oakDark);
+      const drum = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.22, 0.22, 0.75, 10), m.oakDark);
       drum.rotation.z = Math.PI / 2; drum.position.set(0, 2.3, -0.4); g.add(drum); g.userData.drum = drum;
     }
     g.scale.setScalar(1.35);
@@ -887,7 +901,7 @@ TowerRegistry.register('castle_upgrade', {
   label: 'שדרוג טירה',
   maxLevel: 3,
   buildModel(level, lib) {
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), lib.mat.gold);
+    const star = new THREE.Mesh(towerGeo(THREE.OctahedronGeometry, 0.68, 0), lib.mat.gold);
     star.position.y = 1.25;
     return star;
   },
@@ -1061,7 +1075,7 @@ function knWeapon(name, scale) {
     const S = 1.6 + level * 0.25; big.scale.setScalar(S); glow(big, m.magicGlow);
     big.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(big);
     big.position.y = -(bb.min.y + bb.max.y) / 2; orb.add(big);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), m.magicCore); core.position.y = orbY;
+    const core = new THREE.Mesh(towerGeo(THREE.SphereGeometry, 0.22, 8, 6), m.magicCore); core.position.y = orbY;
     const claws = new THREE.Group(); claws.position.y = orbY - 0.2;
     for (let i = 0; i < 3; i++) {
       const sh = kkClone('kn_crystal_large'); sh.scale.setScalar(0.55 + level * 0.05); glow(sh, m.magicGlow);
@@ -1118,7 +1132,7 @@ const PENNANT = (() => {
     const w = Math.min(box.max.x - box.min.x, box.max.z - box.min.z);
     const cx = (box.max.x + box.min.x) / 2, cz = (box.max.z + box.min.z) / 2;
     const top = box.max.y + 1.0 * scale, bottom = Math.max(0.3, box.max.y * 0.35);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, top - bottom, 6), poleMat);
+    const pole = new THREE.Mesh(towerGeo(THREE.CylinderGeometry, 0.06, 0.08, top - bottom, 6), poleMat);
     const px = cx + w * 0.28, pz = cz + w * 0.28;
     pole.position.set(px, (top + bottom) / 2, pz); pole.castShadow = true;
     const knob = new THREE.Mesh(knobGeo, knobMat); knob.position.set(px, top + 0.08, pz);
