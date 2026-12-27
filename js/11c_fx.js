@@ -28,20 +28,30 @@ class FX {
     return this.mats[key].clone();   // own opacity per effect
   }
 
+  // Perf: finished rings and flash balls wait in a pool (per kind + colour) and are reused, their own material
+  // clone reset to opacity 1 as a new clone has, instead of a new Mesh + material clone per effect. ?fxpool=0 = old.
+  take(kind, hex, additive) {
+    const pool = FX.POOL && this.pool && this.pool[kind + hex + (additive ? '+' : '')];
+    const m = pool && pool.pop();
+    if (!m) return new THREE.Mesh(kind === 'ring' ? this.ringGeo : this.ballGeo, this.mat(hex, additive));
+    m.material.opacity = 1;
+    return m;
+  }
+
   ring(x, y, z, radius, hex = '#fde68a', life = 0.45) {
-    const m = new THREE.Mesh(this.ringGeo, this.mat(hex, false));
+    const m = this.take('ring', hex, false);
     m.position.set(x, y + 0.15, z);
     m.scale.setScalar(0.2);
     this.e.sceneMgr.scene.add(m);
-    this.items.push({ m, kind: 'ring', r: radius, life, max: life });
+    this.items.push({ m, kind: 'ring', r: radius, life, max: life, pk: 'ring' + hex });
   }
 
   ball(x, y, z, radius, hex = '#fff1c1', life = 0.28) {
-    const m = new THREE.Mesh(this.ballGeo, this.mat(hex, true));
+    const m = this.take('ball', hex, true);
     m.position.set(x, y, z);
     m.scale.setScalar(radius * 0.3);
     this.e.sceneMgr.scene.add(m);
-    this.items.push({ m, kind: 'ball', r: radius, life, max: life });
+    this.items.push({ m, kind: 'ball', r: radius, life, max: life, pk: 'ball' + hex + '+' });
   }
 
   pulse(x, y, z, power = 1, hex = '#ffb35c') {
@@ -77,7 +87,8 @@ class FX {
       it.m.material.opacity = (1 - t) * (it.kind === 'ring' ? 0.9 : 0.75);
       if (it.life <= 0) {
         this.e.sceneMgr.scene.remove(it.m);
-        it.m.material.dispose();
+        const pool = FX.POOL ? ((this.pool || (this.pool = {}))[it.pk] || (this.pool[it.pk] = [])) : null;
+        if (pool && pool.length < 64) pool.push(it.m); else it.m.material.dispose();
         this.items.splice(i, 1);
       }
     }
@@ -87,3 +98,4 @@ class FX {
     } else if (this.light.intensity) this.light.intensity = 0;
   }
 }
+FX.POOL = new URLSearchParams(location.search).get('fxpool') !== '0';
