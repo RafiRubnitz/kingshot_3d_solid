@@ -55,6 +55,7 @@ Each file is ~400–550 KB (the originals carry 76–95 clips and are 3.5–4.7 
 In game (`buildRiggedEnemy` in js/05_enemies.js): scaled to 1.75 × the enemy's `scale` (then × `ENEMY_VISUAL_SCALE`),
 walk speed follows a stride measured from the clip (`measureStride`, foot travel), so feet don't slide. Fallbacks: the older Blender models, then code.
 The packs have ~70 more clips (attacks, cheer, spawn-from-ground, idle) — add them to a recipe when the game needs them.
+Attack moves are not inside the enemy files: `node tools/kaykit/moves.mjs <Skeleton_Minion.glb> js/62_enemy_moves_data.js` writes one 10 KB file that plays on every KayKit enemy by bone name (js/62b_enemy_strikes.js).
 
 ## CC0 buildings (KayKit Medieval Hexagon) — towers, castle, flags
 

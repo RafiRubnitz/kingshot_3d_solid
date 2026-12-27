@@ -19,6 +19,16 @@ Headless test browsers (`navigator.webdriver`) skip the auto switch, so screensh
 Shockwave rings, additive flash balls, one reusable pulse light (adding lights at runtime recompiles shaders — don't).
 Meteor explosion, kill ring + gold pop. Visual only; nothing there touches gameplay.
 
+## Animation beats (2026-12-27, `js/61`, `js/62*`, `js/63`)
+Every action should read as wind-up → hit → settle. Rules that keep it cheap and safe:
+- Read the game's own clocks (tower `cooldown`, distance to the castle, the boss's `windT`); never add a delay to the game itself.
+- Transforms only: no new meshes, no per-frame allocation, no randomness. Prove it with `node tools/same_game.mjs <oldRepo> <newRepo> 0,4,7`.
+- Towers (`61`): numbers per tower in `TOWER_BEATS`. The ballista's `arrow` node is really the whole bow, so slide it, never hide it.
+- Enemies (`62b`): the strike is scrubbed by distance left, so the blade lands on the frame the castle loses life. Leap and chop clips live in
+  `62_enemy_moves_data.js` (`tools/kaykit/moves.mjs`); the boss's slam is keyed in code as degrees around his body axes, because KayKit's two-hand clip looks wrong on the AI boss (axe in the left hand).
+- Hit stop and camera kick (`63`) only for meteor, boss stomp, boss death, never for ordinary shots. It lives in the frame loop, outside `update()`.
+- Look at it: `node tools/beat_strip.mjs . out cannon,gate_soldier,stomp,meteor` (add `beats=0`, `strikes=0` or `bighits=0` as last argument for the old look).
+
 ## World dressing (`js/07_world.js`)
 Seeded hills (zero on the road, pads, plateau, ramp, spawn, pond), instanced rocks/bushes/grass tufts, road-edge stones, plateau stone rim,
 foliage tinted per theme. Ground texture: `TextureLibrary.makeGroundTex` in `03_materials.js`.

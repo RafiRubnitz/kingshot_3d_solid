@@ -34,6 +34,8 @@ Code: `js/01_config.js` numbers · `01b_maps.js` maps · `05_enemies.js` enemies
 
 - `tools/shot_game.mjs` — the real game in headless Chromium, screenshots (`SPAWN`, `BUILD_TYPE`, map index arg).
 - `tools/clip_game.mjs` — close-up frames of enemies walking, getting hit, dying, inside the real game.
+- `tools/beat_strip.mjs` — frame strips of one action (each tower's shot, enemies at the castle, boss stomp, meteor) for before/after.
+- `tools/same_game.mjs` — proves two copies of the repo play the same seeded game, second by second.
 - `tools/anim_strip.mjs` — every clip of a GLB as a row of frames (`side` for a side view).
 - `tools/studio.mjs` — any tower/enemy/GLB from 4 angles; can export a code model to GLB.
 
