@@ -14,6 +14,8 @@ const ModelLibrary = {
     king: ['king_kk'], tower_barracks: ['kk_barracks_blue', 'kk_barracks_red', 'kk_barracks_yellow']
   },
 
+  FB_SKIP: typeof location === 'undefined' || !/[?&]fbskip=0/.test(location.search),
+
   load(name) {
     if (this.cache.has(name)) return this.cache.get(name);
     const entry = { scene: null, failed: false, waiters: [] };
@@ -25,7 +27,10 @@ const ModelLibrary = {
       const deps = primaries.map(n => this.load(n));
       const settle = () => {
         if (!deps.every(d => d.scene || d.failed)) return;
-        if (deps.some(d => d.failed)) this.fetch(name, entry, done);
+        // A dep that was itself skipped (its own primary is in) is no reason to fetch this one either (perf, Dec 27):
+        // enemy_boss.glb (142 KB) downloaded on every visit behind enemy_boss_kk → enemy_boss_ai and was never shown,
+        // because the AI boss always wins once it is in. `?fbskip=0` = old.
+        if (deps.some(d => d.failed && !(d.skipped && ModelLibrary.FB_SKIP))) this.fetch(name, entry, done);
         else { entry.failed = true; entry.skipped = true; done(); }   // not needed: the primary is in
       };
       deps.forEach(d => { if (!(d.scene || d.failed)) d.waiters.push(settle); });
