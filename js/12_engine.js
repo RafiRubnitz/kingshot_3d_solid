@@ -607,13 +607,22 @@ class GameEngine {
     this.spawnEnemy('boss', 6, 0);
   }
 
+  // Perf (2026-12-27): every ally soldier shares one body/head/shield geometry instead of building three new
+  // geometries (and GPU buffers, never disposed) per ally. Same shapes, same materials. `?allygeo=0` = old.
+  allyGeos() {
+    if (GameEngine.ALLY_GEO === undefined) GameEngine.ALLY_GEO = typeof location === 'undefined' || new URLSearchParams(location.search).get('allygeo') !== '0';
+    const mk = () => ({ body: new THREE.CylinderGeometry(0.32, 0.38, 0.85, 7), head: new THREE.SphereGeometry(0.26, 7, 7), shield: new THREE.BoxGeometry(0.55, 0.65, 0.12) });
+    if (!GameEngine.ALLY_GEO) return mk();
+    return GameEngine._allyGeo || (GameEngine._allyGeo = mk());
+  }
+
   spawnAlly(pad) {
-    const g = new THREE.Group();
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.85, 7), this.lib.mat.allyBlue);
+    const g = new THREE.Group(), ag = this.allyGeos();
+    const b = new THREE.Mesh(ag.body, this.lib.mat.allyBlue);
     b.position.y = 0.45;
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 7), this.lib.mat.enemySkin);
+    const h = new THREE.Mesh(ag.head, this.lib.mat.enemySkin);
     h.position.y = 1.05;
-    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.12), this.lib.mat.allyShield);
+    const sh = new THREE.Mesh(ag.shield, this.lib.mat.allyShield);
     sh.position.set(0, 0.65, 0.36);
     g.add(b, h, sh);
     g.position.set(pad.x, pad.y, pad.z + 2.5);
