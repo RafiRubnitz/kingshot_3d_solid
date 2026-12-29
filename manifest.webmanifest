@@ -1,0 +1,16 @@
+{
+  "name": "Kingshot",
+  "short_name": "Kingshot",
+  "description": "קרב חדש כל יום",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2a1d14",
+  "theme_color": "#2a1d14",
+  "icons": [
+    { "src": "assets/art/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/art/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

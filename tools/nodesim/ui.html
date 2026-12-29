@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- The game's real page, styles and scripts with the 3D drawing switched off, for checking screens in a browser that
+     has no WebGL. ui.html?scene=win|loss|practice|vs|hud|pause&frame=1 (frame = phone size 390x844). Made-up board data. -->
+<meta charset="utf-8"><title>ui</title>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('frame')) { q.delete('frame'); const h = q.get('h') || 844; document.body.style.margin = '0'; document.body.innerHTML = `<iframe src="ui.html?${q}" style="border:0;width:${q.get('w') || 390}px;height:${h}px"></iframe>`; return; }
+  let html = await (await fetch('../../index.html')).text();
+  const stub = `<script>localStorage.clear();
+    THREE.WebGLRenderer = class { constructor(){ this.domElement=document.createElement('canvas'); this.shadowMap={}; this.info={render:{},memory:{},programs:[],reset(){}}; this.capabilities={isWebGL2:false,maxTextures:16,getMaxAnisotropy:()=>1,precision:'highp'}; this.extensions={get:()=>null,has:()=>false}; this.properties={get:()=>({})}; this.pr=1; }
+      setSize(){} setPixelRatio(v){this.pr=v} getPixelRatio(){return this.pr} render(){} dispose(){} setClearColor(){} setRenderTarget(){} getRenderTarget(){return null} clear(){} compile(){} getSize(v){return v.set(390,844)} getDrawingBufferSize(v){return v.set(390,844)} getContext(){return{getExtension:()=>null,getParameter:()=>16}} initTexture(){} };<\/script>`;
+  const drive = `<script>(${drivePage})(${JSON.stringify(Object.fromEntries(q))});<\/script>`;
+  html = html.replace('<head>', '<head><base href="../../">').replace(/(<script src="https:\/\/cdnjs[^>]*><\/script>)/, '$1' + stub).replace('</body>', drive + '</body>');
+  document.open(); document.write(html); document.close();
+})();
+function drivePage(q) {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), me = { rank: 3, score: 8940, code: 'Mine1234', name: null, below: 11 };
+  const top = [['נועה', 9610, 'Abcd1111'], ['הדוד של יוסי', 9120, 'Abcd2222'], [null, 8940, 'Mine1234', true], [null, 7015, 'Abcd4444'], ['בן', 5230, 'Abcd5555'], ['ליאור', 1220, 'Abcd6666']].map((r, i) => ({ rank: i + 1, name: r[0], score: r[1], code: r[2], me: !!r[3], ghost: true }));
+  Board.rpc = async fn => { if (q.board === '0') throw new Error('off'); if (fn === 'day_run') return { ghost: null, name: 'נועה' }; return { n: 14, me, top }; };
+  const t0 = setInterval(async () => {
+    const e = GameEngine.prototype._live; if (!e) return; clearInterval(t0);
+    const today = DayPlan.today(), s = Score.load(); [2, 3, 5, 6, 8].forEach(k => { s.days[today - k] = { off: { score: 6000 + k * 137, won: k % 3 > 0 }, plays: 1, best: 6000 }; }); s.days[today - 1] = { off: { score: 5400, won: false }, plays: 2, best: 5400 }; s.total = 38000; s.streak = 6; s.lastDay = today - 1; Score.save(s);
+    e.run = Score.newRun(e); await wait(300);
+    const end = (win, wave, lost) => { e.waveIndex = wave - 1; e.waveState = 'active'; e.run.lost = lost; e.run.secs = 640; e.castleHp = win ? 210 : 0; e._hpSeen = e.castleHp; e.coins = 120; e.showEndOverlay(win); };
+    if (q.scene === 'win' || q.scene === 'vs') { if (q.scene === 'vs') Challenge.link = { code: '', day: today, score: 8400, name: 'נועה' }; end(true, 9, [0, 0, 0, 12, 0, 28, 0, 0, 0]); }
+    if (q.scene === 'loss') end(false, 7, [0, 0, 4, 0, 9, 0]);
+    if (q.scene === 'practice') { end(true, 9, [0, 0, 0, 12]); await wait(1500); document.getElementById('restart-btn').click(); await wait(300); end(false, 5, [0, 0, 4]); }
+    if (q.scene === 'pause') { e.togglePause(); }
+    if (q.scene === 'hud') { Challenge.link = { code: '', day: today, score: 8400, name: 'נועה' }; e.waveIndex = 4; }
+    if (q.scroll) { await wait(1600); const c = document.querySelector('#end-overlay .card'); c.scrollTop = +q.scroll; }
+  }, 50);
+}
+</script>

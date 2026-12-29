@@ -27,9 +27,14 @@ const MAP_WAVE_PLAN = {
   map_05_crystal_canyon: 'swarm', map_06_iron_harbor: 'siege', map_08_twin_bridges: 'rush', map_09_shadow_citadel: 'siege'
 };
 
-function applyWorldMap(mapId) {
+function applyWorldMap(mapId, planId) {
   const def = MapRegistry.get(mapId);
-  const plan = WAVE_PLANS[MAP_WAVE_PLAN[def.id]] || WAVE_PLANS.classic;
+  const own = MAP_WAVE_PLAN[def.id] || 'classic';
+  if (!planId || !WAVE_PLANS[planId]) planId = own;
+  const plan = WAVE_PLANS[planId];
+  // enemy HP multiplier of this map + plan (js/70_day_plan.js); null = the map's own number
+  WorldLayout.hpMult = planId !== own && typeof DAY_HP !== 'undefined' && DAY_HP[def.id] ? DAY_HP[def.id][planId] || null : null;
+  WorldLayout.wavePlanId = planId;
   WAVES.length = 0; for (const w of plan.waves) WAVES.push(w);
   WorldLayout.wavePlan = plan;
   WorldLayout.activeMapId = def.id;

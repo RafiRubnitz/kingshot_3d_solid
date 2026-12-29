@@ -3,7 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kingshot 3D — מהדורת SOLID ×3</title>
+  <title>Kingshot · קרב חדש כל יום</title>
+  <meta name="description" content="משחק הגנת מגדלים תלת־ממדי. כל יום קרב אחד חדש, אותו קרב לכולם, ותוצאה אחת שקובעת." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Kingshot" />
+  <meta property="og:title" content="Kingshot · הקרב של היום" />
+  <meta property="og:description" content="כל יום קרב אחד, אותו קרב לכולם. כמה נקודות תוציא?" />
+  <meta property="og:image" content="https://rafirubnitz.github.io/kingshot_3d_solid/assets/art/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#2a1d14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kingshot" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/art/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/art/icon-192.png" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="stylesheet" href="css/style.css?v=202612280841" />
 </head>
@@ -55,20 +71,19 @@
             </div>
           </div>
           <div class="pill" style="font-size:11px;padding:3px 10px;">
-            <span><span id="map-name-badge">הממלכה הקלאסית</span> (×<span id="map-scale-badge">3</span>) • אויבים: <span id="enemy-count">0</span></span>
+            <span><span id="map-name-badge">הממלכה הקלאסית</span><span id="map-scale-badge" style="display:none">3</span> • אויבים: <span id="enemy-count">0</span></span>
           </div>
           <button id="plan-btn" class="pill plan-pill" title="תוכנית הגלים של היום"><span>📜 <span id="plan-name"></span></span><span id="plan-strip"></span></button>
         </div>
       </div>
 
       <div class="hud-bottom">
-        <div id="minimap-wrap" title="מיני־מפה חיה של העולם (לחץ לניווט מהיר)">
+        <div id="minimap-wrap" title="מפה: לחיצה שולחת את המלך לשם">
           <canvas id="minimap-canvas" width="272" height="240"></canvas>
-          <span class="minimap-tag">×3</span>
         </div>
 
         <div id="hint-pill" class="hint-pill">
-          WASD / חיצים / גרירה לשוטטות חופשית בכל המפה ×3 • Shift לספרינט • C מצלמה • B מגדיר אויבים • רווח גל הבא
+          WASD, חיצים או גרירה: תנועה • Shift: ספרינט • 1 מטאור • 2 הקפאה • F מהירות • רווח: גל הבא
         </div>
 
         <button id="sprint-btn" class="sprint-btn">⚡ ספרינט</button>
@@ -84,10 +99,9 @@
         <div class="avatar-badge">
           <img src="assets/hero_avatar.jpg" alt="מגן הממלכה" />
         </div>
-        <div class="tag-3d">SOLID ARCHITECTURE • מפה ×3</div>
         <h1>מגן הממלכה 3D</h1>
         <p class="subtitle">
-          כל יום מפה חדשה. הובל את המלך בחופשיות על פני המפה ×3 ובנה מגדלי הגנה כדי לעצור את צבא האויבים!
+          כל יום קרב חדש. הובל את המלך, בנה מגדלים ועצור את צבא האויבים!
         </p>
         <div class="enemy-showcase" id="title-enemies"></div>
         <div class="map-picker-section">
@@ -106,11 +120,10 @@
     <!-- Bestiary Overlay -->
     <div id="bestiary-overlay" class="overlay hidden">
       <div class="card wide">
-        <div class="tag-3d">ENEMY REGISTRY — OPEN/CLOSED</div>
         <h1>מגדיר צבא האויבים</h1>
-        <p class="subtitle">כל כרטיס נטען דינמית מתוך ה־EnemyRegistry. כדי להוסיף אויב חדש צריך רק לרשום אותו במרשם.</p>
+        <p class="subtitle">מי עולה על הטירה, ומה כל מגדל יודע לעשות.</p>
         <div id="bestiary-grid" class="bestiary-grid"></div>
-        <div class="tag-3d" style="margin-top:8px;">TOWER REGISTRY — מגדלי הגנה חדשים</div>
+        <div class="tag-3d" style="margin-top:8px;">מגדלי ההגנה</div>
         <div id="towers-grid" class="bestiary-grid"></div>
         <button id="close-bestiary-btn" class="primary-btn">חזור לקרב</button>
       </div>
@@ -201,6 +214,8 @@
     <script src="js/01_config.js?v=202612280841"></script>
   <script src="js/02_registry.js?v=202612280841"></script>
   <script src="js/01b_maps.js?v=202612280841"></script>
+  <script src="js/70_day_plan.js?v=202612280841"></script>
+  <script src="js/74_challenge.js?v=202612280841"></script>
   <script src="js/vendor/meshopt_decoder.js?v=202612280841"></script>
   <script src="js/vendor/GLTFLoader.js?v=202612280841"></script>
   <script src="js/vendor/SkeletonUtils.js?v=202612280841"></script>
@@ -227,6 +242,8 @@
   <script src="js/46_spawn_gate.js?v=202612280841"></script>
   <script src="js/13_feedback.js?v=202612280841"></script>
   <script src="js/14_daily_result.js?v=202612280841"></script>
+  <script src="js/71_score.js?v=202612280841"></script>
+  <script src="js/72_board.js?v=202612280841"></script>
   <script src="js/29_best_hint.js?v=202612280841"></script>
   <script src="js/17_next_wave.js?v=202612280841"></script>
   <script src="js/45_hp_bars.js?v=202612280841"></script>
@@ -270,5 +287,8 @@
   <script src="js/62_enemy_moves_data.js?v=202612280841"></script>
   <script src="js/62b_enemy_strikes.js?v=202612280841"></script>
   <script src="js/63_big_hits.js?v=202612280841"></script>
+  <script src="js/73_end_screen.js?v=202612280841"></script>
+  <script src="js/75_ghost_king.js?v=202612280841"></script>
+  <script src="js/76_feel.js?v=202612280841"></script>
 </body>
 </html>

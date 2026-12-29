@@ -9,7 +9,7 @@
 // =========================================================================
 (function () {
   if (typeof GameEngine === 'undefined' || typeof DailyResult === 'undefined') return;
-  if (/[?&]besthint=0/.test(location.search)) return;
+  if (/[?&]besthint=0/.test(location.search) || window.KS_SCORE) return;   // js/71's score pill replaces it
   const P = GameEngine.prototype;
 
   const fmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

@@ -75,16 +75,14 @@ class GameEngine {
     document.getElementById('start-overlay').classList.add('hidden');
     this.resetGame(false, false);
     this.state = 'playing';
-    this.showBanner('הגן על הממלכה ×3!');
+    this.showBanner('הגן על הממלכה!');
   }
 
-  // Daily map (like Wordle): the player's local date picks one map, cycling through all maps in order.
-  // ?map=<id> in the URL unlocks every map (for testing and the balance tools).
+  // Daily battle (like Wordle): the player's local date picks the map and its wave plan (js/70_day_plan.js).
+  // ?map=<id>[&plan=<id>] unlocks every map (for testing and the balance tools); ?day=<n> plays another day.
   dailyMapIndex(offsetDays = 0) {
-    const maps = MapRegistry.all();
-    const now = new Date();
-    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000) + offsetDays;
-    return ((day % maps.length) + maps.length) % maps.length;
+    const n = MapRegistry.all().length, day = DayPlan.today() + offsetDays;
+    return ((day % n) + n) % n;
   }
 
   isMapLocked(mapId) {
@@ -92,21 +90,23 @@ class GameEngine {
     return MapRegistry.all()[this.dailyMapIndex()].id !== mapId;
   }
 
+  // Sets this.day (the day being played, or null for a free ?map= game) and loads its map and waves.
   resolveInitialMapId() {
-    let candidate = 'classic_kingdom';
-    this.allMapsUnlocked = false;
-    try {
-      if (typeof MapRegistry !== 'undefined') candidate = MapRegistry.all()[this.dailyMapIndex()].id;
-      const param = new URLSearchParams(window.location.search).get('map');
-      if (param && typeof MapRegistry !== 'undefined' && MapRegistry.has(param)) {
-        candidate = param;
-        this.allMapsUnlocked = true;
-      }
-    } catch (_) {}
-    if (typeof applyWorldMap === 'function' && typeof MapRegistry !== 'undefined' && MapRegistry.has(candidate)) {
-      applyWorldMap(candidate);
+    this.allMapsUnlocked = false; this.day = null;
+    const q = new URLSearchParams(window.location.search), param = q.get('map');
+    if (param && MapRegistry.has(param)) {
+      this.allMapsUnlocked = true;
+      applyWorldMap(param, q.get('plan'));
+      return param;
     }
-    return candidate;
+    const today = DayPlan.today();
+    let day = typeof Challenge !== 'undefined' && Challenge.day ? Challenge.day(today) : today;
+    if (/^\d+$/.test(q.get('day') || '')) day = Math.min(today + 400, +q.get('day'));
+    this.day = DayPlan.forDay(day);
+    this.day.today = day === today;
+    DaySpawn.start(day);
+    applyWorldMap(this.day.mapId, this.day.planId);
+    return this.day.mapId;
   }
 
   populateMapPicker() {
@@ -572,11 +572,13 @@ class GameEngine {
     const D = GameConfig.DIFFICULTY;
     const mapDef = (typeof MapRegistry !== 'undefined' && MapRegistry.has(this.selectedMapId)) ? MapRegistry.get(this.selectedMapId) : null;
     // per-map enemy HP multiplier, calibrated with tools/calibrate.mjs (docs/BALANCE.md)
-    const mapMult = (mapDef && mapDef.hpMult) || 1;
+    const mapMult = WorldLayout.hpMult || (mapDef && mapDef.hpMult) || 1;
     return D.BASE_HP_MULT * Math.pow(D.HP_GROWTH, Math.max(0, this.waveIndex)) * mapMult;
   }
 
-  spawnEnemy(type, dist = 0, lane = null) {
+  spawnEnemy(type, dist = 0, lane = null) { return DaySpawn.run(() => this.spawnEnemyNow(type, dist, lane)); }
+
+  spawnEnemyNow(type, dist, lane) {
     const def = EnemyRegistry.get(type);
     const waveScale = this.enemyHpScale();
     const laneOffset = lane !== null ? lane : (GameRng.random() - 0.5) * 5.2;
@@ -866,6 +868,7 @@ class GameEngine {
       this.spawnFloat(pad.x, pad.y + 3.2, pad.z, `+${inc} ⛏️`, '#fde047', 18);
     }
     this.waveState = 'active';
+    DaySpawn.wave(this.waveIndex);
     this.spawnQueue = this.buildWaveQueue(this.waveIndex);
     this.spawnTimer = 0.1;
     const label = (WAVES[this.waveIndex] && WAVES[this.waveIndex].label) || `גל אינסופי ${this.waveIndex + 1}`;
@@ -971,7 +974,7 @@ class GameEngine {
     this.state = win ? 'victory' : 'defeat';
     document.getElementById('end-title').textContent = win ? 'ניצחון מוחץ!' : 'הטירה נפלה';
     document.getElementById('end-badge').textContent = win ? '🏆' : '💥';
-    document.getElementById('end-subtitle').textContent = win ? 'בלמת את כל הגלים על המפה ×3!' : 'נסה לבנות מגדלי קרח ומרגמות גם בעמק.';
+    document.getElementById('end-subtitle').textContent = win ? 'בלמת את כל הגלים!' : 'נסה לבנות מגדלי קרח ומרגמות גם בעמק.';
     document.getElementById('stat-wave').textContent = String(this.waveIndex + 1);
     document.getElementById('stat-kills').textContent = String(this.totalKills);
     document.getElementById('stat-gold').textContent = String(this.totalGold);
