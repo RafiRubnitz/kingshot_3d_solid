@@ -31,6 +31,7 @@
     const share = mk('ke-share', 'primary-btn', ''), ghost = mk('ke-ghost', 'secondary-btn ke-ghostbtn', ''), pic = mk('ke-pic', 'ke-link', 'שתף תמונה 🖼️');
     btns.prepend(share, again, ghost); btns.append(pic);
     share.addEventListener('click', () => challengeShare()); pic.addEventListener('click', () => pictureShare());
+    again.addEventListener('click', () => { if (!Challenge.link) Ghost.set(null); }, true);            // a plain replay is played alone
     ghost.addEventListener('click', () => { if (cur && cur.ghost) playGhost(cur.ghost); });
     box.querySelector('.ke-board').addEventListener('click', async e => {
       const row = e.target.closest('[data-code]'); if (row && row.dataset.ghost === '1') { row.classList.add('wait'); const r = await Board.run(row.dataset.code); row.classList.remove('wait'); if (r && r.ghost) playGhost({ g: r.ghost, name: nameOf(r.name, row.dataset.code) }); }
@@ -115,7 +116,7 @@
   }
   function renderEnd(e, win) {
     const res = e.lastResult, info = e.lastInfo || {}; if (!res || !dom()) return;
-    eng = e; const R = e.run, day = e.day, box = $('ks-end'), q = s => box.querySelector(s);
+    eng = e; $('ks-end').classList.remove('endless'); const R = e.run, day = e.day, box = $('ks-end'), q = s => box.querySelector(s);
     cur = { res, day: day ? day.day : DayPlan.today(), board: null, ghost: null };
     const parts = Score.of(res), today = !!(day && day.today), off = day ? Score.official(day.day) : null, avg = R.official ? Score.average(cur.day) : null;
     $('end-title').textContent = win ? 'ניצחון!' : `הטירה נפלה בגל ${res.wave}`;
@@ -156,6 +157,17 @@
     const card = document.querySelector('#end-overlay .card'); if (card) card.scrollTop = 0;
   }
   DailyResult.show = function (e, win) { renderEnd(e, win); };
+  // falling in endless mode: no score, just how far
+  const baseEnd = P.showEndOverlay;
+  P.showEndOverlay = function (win) {
+    const r = baseEnd.apply(this, arguments);
+    if (this.endlessMode && dom()) {
+      const b = $('ks-end'); b.classList.add('endless');
+      $('end-title').textContent = 'מצב אינסופי'; b.querySelector('.ke-tag').textContent = 'החזקת עד'; b.querySelector('.ke-tag').classList.add('off');
+      b.querySelector('.ke-score').textContent = String(this.waveIndex + 1); b.querySelector('.ke-note').textContent = 'גלים';
+    }
+    return r;
+  };
   Score.ui = { shareText, drawCard, drawBoard, renderEnd, squares, nameOf };
 
   // ---- the first seconds of a battle: which day this is, and who to beat ----

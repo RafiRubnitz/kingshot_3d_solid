@@ -141,6 +141,13 @@ const Score = {
     touch(e);
     if (e.state === 'playing' && !navigator.webdriver) e.togglePause();       // a phone call must not cost the castle
   });
+  const baseTogglePause = P.togglePause;
+  P.togglePause = function () {
+    const r = baseTogglePause.apply(this, arguments), el = document.querySelector('#pause-overlay .subtitle');
+    if (el && this.state === 'paused' && this.run) el.textContent = !this.run.official ? 'ריצת אימון. התוצאה הרשמית של היום כבר נקבעה.' : this.waveIndex > 0 ? 'הריצה הרשמית נשמרת. אפשר לסגור ולהמשיך אחר כך מתחילת הגל.' : 'זו הריצה הרשמית של היום.';
+    return r;
+  };
+
   // ---- restarting in the middle ----
   const baseRestart = P.restartActive;
   P.restartActive = function () {

@@ -1003,3 +1003,4 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
   #next-wave-btn.visible { position: absolute; right: 8px; top: 244px; z-index: 16; }
   #wave-banner { top: 288px; max-width: 94vw; white-space: normal; text-align: center; }
 }
+#ks-end.endless .ke-sq, #ks-end.endless .ke-parts, #ks-end.endless .ke-vs, #ks-end.endless .ke-board, #ks-end.endless #ke-share, #ks-end.endless #ke-ghost, #ks-end.endless #ke-pic { display: none !important; }
