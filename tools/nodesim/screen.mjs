@@ -11,8 +11,8 @@ const today = D && D.today();
 if (S) {                                                              // a player with a week of history, and a made-up board
   const s = S.load(); [2, 3, 5, 6, 8].forEach(k => { s.days[today - k] = { off: { score: 6000 + k * 137, won: k % 3 > 0 }, plays: 1, best: 6000 }; });
   s.days[today - 1] = { off: { score: 5400, won: false }, plays: 2, best: 5400 }; s.total = 38000; s.streak = 6; s.lastDay = today - 1; S.save(s);
-  const top = [['נועה', 9610], ['הדוד של יוסי', 9120], [null, 8940, 1], [null, 7015], ['בן', 5230], ['ליאור', 1220]].map((r, i) => ({ rank: i + 1, name: r[0], score: r[1], code: 'Abcd111' + i, me: !!r[2], ghost: true }));
-  X('Board').rpc = async fn => { if (process.env.NOBOARD) throw new Error('off'); return fn === 'day_run' ? { ghost: null, name: 'נועה' } : { n: 14, me: { rank: 3, score: 8940, code: 'Abcd1112', name: null, below: 11 }, top }; };
+  const top = [['נועה', 9610], ['הדוד של יוסי', 9120], [null, 8840, 1], [null, 7015], ['בן', 5230], ['ליאור', 1220]].map((r, i) => ({ rank: i + 1, name: r[0], score: r[1], code: 'Abcd111' + i, me: !!r[2], ghost: true }));
+  X('Board').rpc = async fn => { if (process.env.NOBOARD) throw new Error('off'); return fn === 'day_run' ? { ghost: null, name: 'נועה' } : { n: 14, me: { rank: 3, score: 8840, code: 'Abcd1112', name: null, below: 11 }, top }; };
 }
 if ((scene === 'vs' || scene === 'hud') && C) C.link = { code: '', day: today, score: 8400, name: 'נועה' };
 const end = (win, wave, lost) => { e.waveIndex = wave - 1; e.waveState = 'active'; if (e.run) { e.run.lost = lost; e.run.secs = 640; } e.castleHp = win ? 210 : 0; e._hpSeen = e.castleHp; e.coins = 120; e.showEndOverlay(win); };
