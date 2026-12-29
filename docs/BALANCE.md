@@ -83,6 +83,12 @@ castle damage = base dmg x DMG_MULT
 
 Current values: `BASE_HP_MULT 4.5`, `HP_GROWTH 1.10`, `DMG_MULT 1.6`, wave 1 has 22 shield + 22 soldiers. Castle HP 250.
 
+## Map + wave plan pairs (DAY_HP, 2026-12-29)
+Each day is a map with one of 8 wave plans; the 70 pairs that aren't a map's own plan have their own multiplier in `DAY_HP` (js/70_day_plan.js).
+Same bot ('strong') and targets as the maps, seeds 1-3, a second pass with seeds 1-4 for those over 0.12 off (tools/nodesim/calibrate_days.mjs).
+One battle swings a lot between seeds (a lost wave 8 and a win with 230 castle at the same number), so +-0.15 is normal. Still off by more than 0.2:
+easier than the label: emerald valley siege, volcano sabotage, iron harbor tides, shadow citadel swarm; harder: classic kingdom swarm, crystal canyon siege.
+
 ## Per-map hpMult (calibrated)
 
 *2026-12-21: rush and swarm maps recalibrated with all four enemy tricks loaded together (runner dodge, shield block, sapper dash, bone rise), strong bot, RUNS=3: frost peaks 1.53, desert dunes 2.03, emerald valley 1.53, crystal canyon 1.87, twin bridges 2.2. Frost and crystal dropped because the tricks made the same HP harder. Siege and classic maps were not rerun.*
