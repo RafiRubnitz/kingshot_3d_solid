@@ -129,11 +129,12 @@
     else if (avg !== null) notes.push(res.score >= avg ? `${F(res.score - avg)} מעל הממוצע שלך` : `${F(avg - res.score)} מתחת לממוצע שלך`);
     if (!R.official && off && today) notes.push(res.score > off.score ? `${F(res.score - off.score)} מעל הרשמית שלך` : `הרשמית שלך: ${F(off.score)}`);
     q('.ke-note').textContent = notes.join(' · ');
+    q('.ke-note').classList.toggle('up', !!(info.titleUp || info.record || (avg !== null ? res.score >= avg : off && res.score > off.score)));
     q('.ke-sq').textContent = squares(res.squares);
     q('.ke-parts').innerHTML = [['גלים', parts.waves], ['ניצחון', parts.win], [`טירה ${res.castle}%`, parts.castle], ['גלים בלי שריטה', parts.clean], ['זהב שנשאר', parts.gold]].filter(p => p[1] > 0).map(p => `<div><span>${p[0]}</span><b dir="ltr">+${F(p[1])}</b></div>`).join('');
     const c = Challenge.link, vs = q('.ke-vs');
     if (c && day && c.day === day.day) { const d = res.score - c.score; vs.style.display = ''; vs.className = 'ke-vs ' + (d > 0 ? 'win' : 'lose'); vs.textContent = d > 0 ? `עברת את ${c.name} ב־${F(d)} נקודות!` : d === 0 ? `תיקו מדויק עם ${c.name}` : `${c.name} עדיין לפניך ב־${F(-d)} נקודות`; } else vs.style.display = 'none';
-    $('ke-share').textContent = c && res.score > c.score ? `שלח ל־${c.name} את התוצאה 📤` : 'אתגר חבר 📤';
+    $('ke-share').textContent = c && day && c.day === day.day && (off || res).score > c.score ? `שלח ל־${c.name} את התוצאה 📤` : 'אתגר חבר 📤';
     $('ke-share').style.display = day ? '' : 'none'; $('ke-pic').style.display = day ? '' : 'none';
     $('restart-btn').textContent = today ? 'שחק שוב (אימון) 🔄' : 'שחק שוב 🔄'; $('restart-btn').className = 'secondary-btn';
     $('ke-ghost').style.display = 'none';

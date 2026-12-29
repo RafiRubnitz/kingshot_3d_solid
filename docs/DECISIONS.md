@@ -34,3 +34,14 @@ One line each, newest at the bottom. These come from Rafi's own words; don't und
 - 2026-12-27 (hourly, perf): projectToScreen returns one reused result object (no per-label garbage each frame). Safe because no caller keeps the result past its next line; a new caller that stores it must copy x/y. `?ptsobj=0` = old.
 - 2026-12-27 (hourly, perf, download weight): a fallback GLB is not fetched when its primary was itself skipped because that primary's own primary loaded (js/03b_models.js, `?fbskip=0` = old). The chain enemy_boss → enemy_boss_kk → enemy_boss_ai made enemy_boss.glb (142 KB) download on every visit (the title horde builds a boss before models load), and it could never be shown: it only arrived after the AI boss was in, and the AI boss always wins. A real failure anywhere in the chain still fetches the next fallback as before.
 - 2026-12-27 (hourly, perf, download weight): js/vendor/GLTFLoader.js, SkeletonUtils.js and postfx.js are minified copies (mangle + whitespace only, never terser compress, which can fold float math). Source of truth is tools/vendor_src/*.js; rebuild with `sh tools/minify_vendor.sh`. 64 KB less raw download per visit.
+- 2026-12-29: "take the game as far as you can" (Rafi: "קח את המשחק as far that you can"). Claude's reading: graphics and difficulty are strong, the gap is a reason to return. The lines below are Claude's own choices, each easy to change; how they work is in docs/DAILY.md.
+  - Score: 100 x wave number per cleared wave, 1,000 for a win, 30 per castle %, 100 per wave without damage, 1 per gold left. A win always beats a loss.
+  - The first finished run of a day is official, later runs are practice. Restarting is free until wave 3 starts; after that it ends the official run. Closing the tab doesn't: it continues from the start of that wave, castle damage kept.
+  - The streak counts days played, not won. Shabbat and Yom Tov never break it.
+  - The day = map + one of 8 wave plans, so 80 days before one repeats. Four new hand-made plans: everything arrives together, tides, sappers' night, convoy of giants. Same rules every day.
+  - Same spawn lanes and walking speeds for everyone on the same day.
+  - A friend's link opens that day's battle for 7 days (after today it is practice). This is the only way to play a day that isn't today.
+  - Ghost king only in practice, never in the official run.
+  - Speed button x2. Points don't depend on time, so it gives no advantage.
+  - Ranks (squire to legend) from official points; no power in the game.
+  - On phones the camera, guide and damage-number buttons moved into the pause screen.

@@ -31,7 +31,7 @@
     if (G.root) return G.root;
     const entry = ModelLibrary.cache && ModelLibrary.cache.get('king_kk');
     if (!entry || (!entry.scene && !entry.failed)) return null;
-    const root = new THREE.Group(), mat = sk => new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, skinning: sk });
+    const root = new THREE.Group(), mat = sk => new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0ea5e9', emissiveIntensity: 0.55, roughness: 0.6, transparent: true, opacity: 0.5, skinning: sk });
     if (entry.scene && THREE.SkeletonUtils && (entry.animations || []).length) {
       const m = THREE.SkeletonUtils.clone(entry.scene), box = new THREE.Box3().setFromObject(entry.scene);
       m.scale.setScalar(2.3 / Math.max(0.01, box.max.y - box.min.y));

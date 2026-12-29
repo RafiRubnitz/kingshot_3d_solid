@@ -6,6 +6,8 @@
 //   Android browsers only (Safari has no vibration); switch in the pause screen. `?buzz=0` = off.
 // - Front marker: when no enemy is on screen, an arrow at the edge points to the one closest to the castle, red when
 //   he is near it. The camera follows only the king, so this is how you know where the fight is. `?front=0` = off.
+// - Phone HUD: camera, enemy guide and damage-number buttons move into the pause screen, so the top of a small screen
+//   shows only what a battle needs. `?slimhud=0` = off.
 // Loads last: the speed step must wrap everything else.
 // =========================================================================
 (function () {
@@ -29,6 +31,17 @@
     if (at) at.parentNode.insertBefore(btn, at.nextSibling);
   }
 
+  // ---- phone HUD ----
+  const slim = () => {
+    const at = document.getElementById('restart-pause-btn'), row = document.createElement('div'); row.className = 'pause-tools';
+    [['cam-btn', 'מצלמה'], ['bestiary-btn', 'אויבים ומגדלים'], ['dmg-btn', 'מספרי נזק']].forEach(([id, txt]) => {
+      const el = document.getElementById(id); if (!el || !at) return;
+      const w = document.createElement('label'); w.append(el, txt); row.appendChild(w);
+    });
+    if (at) at.parentNode.insertBefore(row, at.nextSibling);
+  };
+  if (!q('slimhud') && window.innerWidth <= 640) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', slim); else slim(); }   // js/18 adds its button then too
+
   // ---- front marker ----
   const mark = q('front') ? null : document.createElement('div');
   if (mark) { mark.id = 'front-marker'; mark.innerHTML = '<i></i><b></b>'; mark.style.display = 'none'; document.getElementById('game-wrap').appendChild(mark); }
@@ -44,7 +57,7 @@
     mSeen = seen ? 0 : mSeen + dt;
     if (!lead || seen || mSeen < 0.4) { if (mKey) { mark.style.display = 'none'; mKey = ''; } return; }
     const s = eng.projectToScreen(lead.x, lead.y + 1, lead.z), k = s.inFront ? 1 : -1, a = Math.atan2((s.y - H / 2) * k, (s.x - W / 2) * k);
-    const rx = W / 2 - 40, ry = H / 2 - 170, c = Math.cos(a), d = Math.sin(a), f = Math.min(rx / Math.max(0.001, Math.abs(c)), ry / Math.max(0.001, Math.abs(d)));
+    const rx = W / 2 - 40, c = Math.cos(a), d = Math.sin(a), ry = H / 2 - (d < 0 ? 215 : 170), f = Math.min(rx / Math.max(0.001, Math.abs(c)), ry / Math.max(0.001, Math.abs(d)));
     const near = lead.dist / eng.worldMap.totalLen > 0.7, x = Math.round(W / 2 + c * f), y = Math.round(H / 2 + d * f), key = `${x},${y},${n},${near}`;
     if (key === mKey) return; if (!mKey) mark.style.display = ''; mKey = key;
     mark.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
