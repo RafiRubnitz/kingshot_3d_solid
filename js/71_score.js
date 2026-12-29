@@ -106,7 +106,7 @@ const Score = {
     if (!s || s.v !== 1 || !this.day || !this.day.today || s.day !== this.day.day || Score.official(s.day) || !(s.wave > 0) || !(s.hp > 0)) { if (s && this.day && this.day.today) drop(); return false; }
     this.waveIndex = s.wave; this.waveState = 'prep'; this.prepTimer = 8;
     this.coins = s.coins; this.totalGold = s.totalGold; this.totalKills = s.kills;
-    this.castleHp = s.hp; this.castleMaxHp = s.maxHp; this.castleLevel = s.castleLevel;
+    this.castleHp = this._hpSeen = s.hp; this.castleMaxHp = s.maxHp; this.castleLevel = s.castleLevel;
     for (const [id, level, paid] of s.pads) { const p = this.pads.find(q => q.id === id); if (p && (p.level !== level || p.paid !== paid)) { p.level = level; p.paid = paid; this.rebuildPadMesh(p); } }
     Object.assign(this.abilities.cd, s.cd);
     this.king.x = s.king[0]; this.king.z = s.king[1];

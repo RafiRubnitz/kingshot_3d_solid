@@ -22,7 +22,7 @@ export async function openSim(repo) {
 }
 
 // strategy: 'nothing' | 'single' | 'greedy' | 'active' (greedy + uses the king's abilities). hpMult: overrides the map's hpMult when given.
-export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0, seed = null, trace = false }) {
+export async function runGame(sim, { mapIdx = 0, plan = null, strategy = 'greedy', hpMult = null, wantTable = false, mineLevel = 0, seed = null, trace = false }) {
   // Each game in its own fresh browser context (2026-12-22): localStorage (onboarding, daily best, streak, perf step)
   // used to carry over from earlier games in the same sim, so the same seed played a different game later in a run.
   const ctx = seed !== null ? await sim.browser.createBrowserContext() : null;
@@ -34,7 +34,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto(`http://localhost:${sim.port}/`, {waitUntil:'load'});
   const mapId = await page.evaluate(i => MapRegistry.all()[+i].id, mapIdx);
-  await page.goto(`http://localhost:${sim.port}/?map=${mapId}`, {waitUntil:'load'});
+  await page.goto(`http://localhost:${sim.port}/?map=${mapId}${plan ? '&plan=' + plan : ''}`, {waitUntil:'load'});
   // Seeded: stop the real frame loop at once. Before this the game ran for however long the page took (load wait, 800 ms),
   // and state that resetGame does not clear depended on that wall-clock time, so seed 1 could play two different games.
   if (seed !== null) await page.evaluate(() => { window.__engine.loop = () => {}; });
@@ -47,7 +47,7 @@ export async function runGame(sim, { mapIdx = 0, strategy = 'greedy', hpMult = n
   }
   const res = await page.evaluate((strategy, wantTable, hpMult, mineLevel, seed, trace) => {
     if (seed !== null) { window.__seed(seed * 7919 + 1); GameRng.seed(seed * 7919 + 1); } // restart both streams here: the real frames before this point vary run to run
-    if (hpMult !== null) MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult;
+    if (hpMult !== null) { MapRegistry.get(window.__engine.selectedMapId).hpMult = hpMult; if (WorldLayout.hpMult) WorldLayout.hpMult = hpMult; }
 
     const e = window.__engine; e.loop = () => {};
     const road = e.worldMap.roadSamples;
