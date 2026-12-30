@@ -17,7 +17,7 @@ Added 2026-12-29. Every part has a switch back.
 - `?map=<id>` alone is exactly the game the balance tools always played.
 
 ## The board (Supabase project `kingshot`)
-- Schema: docs/sql/day_scores.sql. **Status 2026-12-29: written and tested on a local Postgres 16, NOT applied yet** (waits for Rafi's ok). Until it is, the game gets 404 and hides the board; everything else works.
+- Schema: docs/sql/day_scores.sql. **Status 2026-12-30: applied to the game's Supabase project** (migration `day_scores`, Rafi's ok). Checked as an anonymous player in a rolled-back transaction: submit, second submit ignored, name, run by code; bad gold, old day, direct select/delete and ks_score refused. If the board is unreachable the game hides it and everything else works.
 - The table is closed (row level security, no policy). The game may only call `day_submit`, `day_board`, `day_name`, `day_run`.
 - The server recomputes the score with the same formula as js/71 (`ks_score`), takes one result per device per day, checks that the numbers fit together, and only accepts yesterday to tomorrow. It cannot prove a run was really played: replaying a full input log would need a fixed time step in the engine first.
 - Stored: a random id made on the device, the result, the ghost path, and a nickname only if typed. To take a row off the board: `update public.day_scores set hidden = true where code = '...'`.
