@@ -986,7 +986,7 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
 .ke-name button { flex: none; }
 /* Phone HUD (2026-12-30): three rows as wide as the screen, nothing can run off its edge (the old two columns were 40 px
    too wide at 360). Row 1 purse, buttons, wave, castle; row 2 plan, score, enemies; row 3 who is in this wave. The next
-   wave card and its button share one line under them. Checked with tools/phone.html at 360, 390 and 430. */
+   wave card and its button share one line under them. */
 @media (max-width: 640px) {
   .hero-mini { display: none; }
   .hud-top { flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 5px; }
