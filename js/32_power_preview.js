@@ -60,15 +60,15 @@
     const pad = R.pad;
     const max = pad.level >= pad.maxLevel;
     const lvN = max ? pad.level : pad.level + 1;
-    const key = pad.id + ':' + pad.level;
+    const way = typeof TowerPaths !== 'undefined' ? TowerPaths.of(pad) : null, key = pad.id + ':' + pad.level + ':' + (pad.path || '');
     if (c.dataset.key !== key) {
       c.dataset.key = key;
       const name = pad.label || pad.type;
-      const head = max ? `${name} · רמה מקסימלית` : pad.level === 0 ? `${name} · בנייה` : `${name} · רמה ${pad.level} ← ${lvN}`;
+      const head = way ? `${name} · ${way.icon} ${way.name}` : max ? `${name} · רמה מקסימלית` : pad.level === 0 ? `${name} · בנייה` : `${name} · רמה ${pad.level} ← ${lvN}`;
       const d0 = max ? 0 : dps(pad.type, pad.level), d1 = dps(pad.type, lvN);
       const m0 = max || pad.level === 0 ? 0 : roadMetres(this, pad, towerStat(pad.type, 'range', pad.level));
       const m1 = roadMetres(this, pad, towerStat(pad.type, 'range', lvN));
-      const sp = special(pad.type, lvN);
+      const sp = way ? way.desc : special(pad.type, lvN);
       c.innerHTML = `<div class="pc-t">${head}</div>` +
         `<div class="pc-r"><span>⚔ <b>${arrow(d0, d1, '')}</b> נזק/ש׳</span><span>🛣 <b>${arrow(m0, m1, '')}</b> מ׳ דרך</span></div>` +
         (sp ? `<div class="pc-x">${sp}</div>` : '');

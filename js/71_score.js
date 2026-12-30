@@ -93,7 +93,7 @@ const Score = {
 
   // ---- saving and resuming an official run ----
   const snapshot = eng => ({ day: eng.run.day, v: 1, wave: eng.waveIndex, coins: eng.coins, totalGold: eng.totalGold, kills: eng.totalKills, hp: eng.castleHp, maxHp: eng.castleMaxHp, castleLevel: eng.castleLevel,
-    pads: eng.pads.map(p => [p.id, p.level, p.paid]), cd: { ...eng.abilities.cd }, king: [eng.king.x, eng.king.z], run: { ...eng.run, lost: eng.run.lost.slice() } });
+    pads: eng.pads.map(p => [p.id, p.level, p.paid, p.path || '']), cd: { ...eng.abilities.cd }, king: [eng.king.x, eng.king.z], run: { ...eng.run, lost: eng.run.lost.slice() } });
   let saved = null;                                          // the snapshot of this wave's start
   const write = () => { try { if (saved) localStorage.setItem(Score.RUN_KEY, JSON.stringify(saved)); } catch (_) {} };
   const drop = () => { saved = null; try { localStorage.removeItem(Score.RUN_KEY); } catch (_) {} };
@@ -107,7 +107,7 @@ const Score = {
     this.waveIndex = s.wave; this.waveState = 'prep'; this.prepTimer = 8;
     this.coins = s.coins; this.totalGold = s.totalGold; this.totalKills = s.kills;
     this.castleHp = this._hpSeen = s.hp; this.castleMaxHp = s.maxHp; this.castleLevel = s.castleLevel;
-    for (const [id, level, paid] of s.pads) { const p = this.pads.find(q => q.id === id); if (p && (p.level !== level || p.paid !== paid)) { p.level = level; p.paid = paid; this.rebuildPadMesh(p); } }
+    for (const [id, level, paid, path] of s.pads) { const p = this.pads.find(q => q.id === id); if (p && (p.level !== level || p.paid !== paid || path)) { p.level = level; p.paid = paid; if (path) p.path = path; this.rebuildPadMesh(p); } }
     Object.assign(this.abilities.cd, s.cd);
     this.king.x = s.king[0]; this.king.z = s.king[1];
     this.run = { ...s.run, rec: (s.run.rec || []).slice(0, s.wave), resumes: (s.run.resumes || 0) + 1 };

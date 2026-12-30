@@ -1296,7 +1296,7 @@ class GameEngine {
           a.z += (dz / d) * 6.5 * dt;
         } else if (a.atkCd <= 0) {
           a.atkCd = 0.7;
-          this.damageEnemy(t, 16);
+          this.damageEnemy(t, a.dmg || 16, a.slow || 0);
         }
         a.y = this.worldMap.getHeightAt(a.x, a.z);
         a.mesh.position.set(a.x, a.y, a.z);
@@ -1306,7 +1306,7 @@ class GameEngine {
 
     // --- 6. PROJECTILES ---
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const pr = this.projectiles[i];
+      const pr = this.curShot = this.projectiles[i];     // js/78 reads which shot is landing
       if (pr.kind === 'bomb' || pr.kind === 'boulder') {
         pr.t += dt / pr.duration;
         const u = Math.min(1, pr.t);
@@ -1377,6 +1377,8 @@ class GameEngine {
         }
       }
     }
+
+    this.curShot = null;
 
     // --- 7. COINS (Auto magnet across generous radius) ---
     for (let i = this.coinDrops.length - 1; i >= 0; i--) {
