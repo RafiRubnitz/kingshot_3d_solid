@@ -52,7 +52,7 @@
   let mKey = '', mSeen = 0;
   function front(eng, dt) {
     let lead = null, n = 0, seen = false;
-    const W = eng.wrap.clientWidth, H = eng.wrap.clientHeight;
+    const ws = eng.wrapSize(), W = ws.w, H = ws.h;
     if (eng.state === 'playing' && eng.waveState === 'active') for (const e of eng.enemies) {
       if (e.dead) continue; n++;
       if (!seen) { const s = eng.projectToScreen(e.x, e.y + 1, e.z); if (s.inFront && s.x > 10 && s.x < W - 10 && s.y > 90 && s.y < H - 90) seen = true; }

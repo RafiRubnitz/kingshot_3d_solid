@@ -8,6 +8,7 @@ function padBadgeHide(pad) {
 }
 
 const HP_BAR_CACHE = !/[?&]hpcache=0/.test(location.search);
+const WRAP_CACHE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('wrapcache') === '0';
 const PTS_CACHE_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptscache') === '0';
 const PTS_OBJ_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ptsobj') === '0';
 const PAD_GEO_SHARE = !/[?&]padgeo=0\b/.test(location.search);   // perf: pads share plane/foundation/sign-face shapes; old pad textures freed on restart
@@ -947,6 +948,17 @@ class GameEngine {
     }).join('');
     if (C) { C.wpDef = wDef; C.wpGroups = wDef.groups; }
     if (!C || C.wp !== html) { byId('wave-preview').innerHTML = html; if (C) C.wp = html; }
+  }
+
+  // Perf (2026-12-30): the wrap size for this frame, read once and shared with projectToScreen.
+  // Overlay code (front marker, ghost tag, onboarding arrow, boss pointer) read clientWidth/Height
+  // every frame after the label style writes, forcing a layout each time. ?wrapcache=0 = old.
+  wrapSize() {
+    if (WRAP_CACHE_OFF || PTS_CACHE_OFF) { const o = this._wsO || (this._wsO = { w: 0, h: 0 }); o.w = this.wrap.clientWidth; o.h = this.wrap.clientHeight; return o; }
+    if (this._ptsAt !== this._ptsFrame || this._ptsAt === undefined) {
+      this._ptsAt = this._ptsFrame; this._ptsW = this.wrap.clientWidth; this._ptsH = this.wrap.clientHeight;
+    }
+    const o = this._wsO || (this._wsO = { w: 0, h: 0 }); o.w = this._ptsW; o.h = this._ptsH; return o;
   }
 
   projectToScreen(x, y, z) {

@@ -113,7 +113,7 @@
     if (!b && !engine.__bossUi) return;
     const u = ui(engine);
     if (!b) { setPtr(u, 'display', 'none'); return; }
-    const W = engine.wrap.clientWidth, H = engine.wrap.clientHeight;
+    const ws = engine.wrapSize(), W = ws.w, H = ws.h;
     const p = engine.projectToScreen(b.x, b.y + 2, b.z);
     let x = p.x, y = p.y;
     if (!p.inFront) { x = W - x; y = H - y; }
@@ -147,7 +147,7 @@
       const d = (e.x - (k.x || 0)) ** 2 + (e.z - (k.z || 0)) ** 2;
       if (d < best) { best = d; b = e; }
     }
-    const W = engine.wrap.clientWidth, H = engine.wrap.clientHeight;
+    const ws = engine.wrapSize(), W = ws.w, H = ws.h;
     const p = engine.projectToScreen(b.x, b.y + 2, b.z);
     let x = p.x, y = p.y;
     if (!p.inFront) { x = W - x; y = H - y; }

@@ -76,7 +76,7 @@
       eng.spawnFloat(pad.x, pad.y + 3.4, pad.z, `${Ghost.name}: רמה ${lv}`, '#7dd3fc', 14);
     }
     while (G.mi < w.m.length && w.m[G.mi][0] <= G.t) { const [, mx, mz] = w.m[G.mi++]; eng.fx.ring(mx, eng.worldMap.getHeightAt(mx, mz) + 0.2, mz, GameConfig.ABILITIES.meteor.radius, '#7dd3fc', 0.9); }
-    const el = tag(eng), sc = eng.projectToScreen(G.x, root.position.y + 3.1, G.z), on = sc.inFront && sc.x > -40 && sc.x < eng.wrap.clientWidth + 40;
+    const el = tag(eng), sc = eng.projectToScreen(G.x, root.position.y + 3.1, G.z), on = sc.inFront && sc.x > -40 && sc.x < eng.wrapSize().w + 40;
     el.style.display = on ? '' : 'none';
     if (on) { if (el.textContent !== '👻 ' + Ghost.name) el.textContent = '👻 ' + Ghost.name; el.style.transform = `translate(${sc.x.toFixed(1)}px,${sc.y.toFixed(1)}px) translate(-50%,-50%)`; }
   }

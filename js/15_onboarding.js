@@ -30,7 +30,7 @@
   // the pad to walk to can be outside a narrow screen: then a gold arrow at the screen edge points there
   const edge = document.createElement('div'); edge.id = 'onb-edge'; bubble.parentNode.appendChild(edge);
   function pointAt(eng, p) {
-    const W = eng.wrap.clientWidth, H = eng.wrap.clientHeight, s = p && eng.projectToScreen(p.x, p.y + 1, p.z);
+    const ws = eng.wrapSize(), W = ws.w, H = ws.h, s = p && eng.projectToScreen(p.x, p.y + 1, p.z);
     if (!s || (s.inFront && s.x > 34 && s.x < W - 34 && s.y > 190 && s.y < H - 190)) { edge.style.display = 'none'; return; }
     const k = s.inFront ? 1 : -1, a = Math.atan2((s.y - H / 2) * k, (s.x - W / 2) * k), c = Math.cos(a), d = Math.sin(a);
     const f = Math.min((W / 2 - 22) / Math.max(0.001, Math.abs(c)), (H / 2 - 205) / Math.max(0.001, Math.abs(d))) + Math.sin(t * 6) * 4;
