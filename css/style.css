@@ -992,17 +992,17 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
   .hud-top { flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 5px; }
   .hud-top > .hud-col { display: contents; }
   .hud-group { gap: 5px; flex-wrap: nowrap; }
-  .hud-col:not(.end) > .hud-group { order: 1; flex: none; }
-  .hud-col.end > .hud-group { order: 2; flex: 1 1 0; min-width: 0; }
-  .hud-col.end > .hud-group .pill { padding: 4px 8px; border-width: 2px; white-space: nowrap; }
-  .hud-col.end > .hud-group .pill:last-child { flex: 1 1 0; min-width: 0; }
+  .hud-purse { order: 1; flex: none; }
+  .hud-castle { order: 2; flex: 1 1 0; min-width: 0; }
+  .hud-castle .pill { padding: 4px 8px; border-width: 2px; white-space: nowrap; }
+  .hud-castle .pill:last-child { flex: 1 1 0; min-width: 0; }
   .hp-wrap { flex: 1 1 0; min-width: 0; }
   .hp-bar { width: 100%; box-sizing: border-box; height: 9px; }
   .hp-label { font-size: 10.5px; gap: 3px; }
   .hp-label span:first-child { width: 14px; overflow: hidden; white-space: nowrap; flex: none; }
   .plan-pill { order: 3; }
-  #score-pill { order: 4; font-size: 11.5px; padding: 4px 9px; white-space: nowrap; max-width: 46vw; overflow: hidden; }
-  .hud-col.end > .pill:not(#score-pill) { order: 5; }
+  #score-pill { order: 4; font-size: 11.5px; padding: 4px 9px; white-space: nowrap; max-width: 62vw; overflow: hidden; }
+  .hud-foes { order: 5; white-space: nowrap; }
   #wave-preview { order: 6; }
   .hud-top .icon-btn { width: 34px; height: 34px; flex: none; }
   .coin-pill { min-width: 68px; padding: 3px 8px 3px 5px; }
@@ -1011,11 +1011,11 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
   #plan-name { display: none; }
   .plan-pill { padding: 4px 8px; gap: 4px; }
   #plan-strip i { width: 11px; }
-  #next-wave-card { left: auto !important; right: 8px; top: 118px !important; transform: none !important; max-width: calc(100vw - 172px); }
+  #next-wave-card { left: auto !important; right: 8px; top: 126px !important; transform: none !important; max-width: calc(100vw - 172px); }
   #next-wave-card .nw-label { white-space: normal !important; margin: 1px 0 0 !important; }
   #next-wave-card .nw-units { display: none !important; }
   #next-wave-btn { font-size: 12.5px; padding: 8px 10px; width: 142px; line-height: 1.25; }
-  #next-wave-btn.visible { position: absolute; right: auto; left: 8px; top: 118px; z-index: 16; }
-  #wave-banner { top: 186px; max-width: 94vw; white-space: normal; text-align: center; }
+  #next-wave-btn.visible { position: absolute; right: auto; left: 8px; top: 126px; z-index: 16; }
+  #wave-banner { top: 192px; max-width: 94vw; white-space: normal; text-align: center; }
 }
 #ks-end.endless .ke-sq, #ks-end.endless .ke-parts, #ks-end.endless .ke-vs, #ks-end.endless .ke-board, #ks-end.endless #ke-share, #ks-end.endless #ke-ghost, #ks-end.endless #ke-pic { display: none !important; }

@@ -6,7 +6,7 @@
 // An unsent score waits on the device and goes out on the next visit. `?board=0` = off.
 // =========================================================================
 const Board = {
-  ON: !/[?&]board=0\b/.test(location.search) && !window.KS_PREVIEW, missing: false,     // a preview page never sends scores
+  ON: !/[?&]board=0\b/.test(location.search), missing: false,
   BASE: 'https://upyoqgwlpxrhevsrqeul.supabase.co/rest/v1/rpc/', KEY: 'sb_publishable_3cq9voWCoyTez9N7Kp0mPg_QncJs46D',
   PENDING: 'kingshot_pending_v1',
 

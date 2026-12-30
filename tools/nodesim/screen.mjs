@@ -33,6 +33,7 @@ doc.querySelectorAll('canvas').forEach(c => { if (c.id === 'joystick-canvas') re
 const ls = doc.getElementById('loading-screen'); if (ls) ls.remove();
 doc.querySelectorAll('input').forEach(i => { const d = doc.createElement('div'); d.textContent = i.value || i.placeholder; d.className = i.className; d.setAttribute('style', 'flex:1;border:2px solid #d6c7a1;border-radius:10px;padding:6px 10px;font-size:14px;text-align:right;color:#8a7a5c'); i.replaceWith(d); });
 doc.querySelectorAll('.hidden').forEach(x => x.remove());
+if (W <= 640) doc.querySelectorAll('.hud-top > .hud-col').forEach(c => c.replaceWith(...c.childNodes));      // WeasyPrint has no display:contents
 const css = fs.readFileSync(path.join(repo, 'css/style.css'), 'utf8') + [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n'); doc.querySelectorAll('style,link,meta').forEach(s => s.remove());
 const f = '/tmp/ksdom_' + process.pid; fs.writeFileSync(f + '.html', '<!DOCTYPE html>' + root.outerHTML.replace('<head>', '<head><meta charset="utf-8">')); fs.writeFileSync(f + '.css', css);
 execFileSync('python3', [path.join(path.dirname(new URL(import.meta.url).pathname), 'layout.py'), f + '.html', f + '.css', path.resolve(repo) + '/', out, String(W), String(H), process.env.TALL || '0'], { stdio: 'inherit' });
