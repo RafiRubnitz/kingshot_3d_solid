@@ -9,9 +9,9 @@ export function play(g, opt = {}) {
   const e = g.engine, X = g.x, GC = X('GameConfig'), TS = X('TOWER_STATS'), WL = X('WorldLayout'), WV = X('WAVES'), Rng = X('GameRng'), padPower = X('padPower');
   if (hpMult !== null) { X('MapRegistry').get(e.selectedMapId).hpMult = hpMult; if (WL.hpMult) WL.hpMult = hpMult; }
   const road = e.worldMap.roadSamples, power = (p, L) => padPower(p.type, L, p.x, p.z, road, e.worldMap.totalLen);
-  // tower paths (js/78): one path is worth about 45% more power; WAYS says which one the bot takes per tower type
+  // tower paths (js/78): a path is worth about 20% of the tower per coin: a good player tops up every tower first (buying paths early loses) WAYS says which one the bot takes per tower type
   const TP = X('typeof TowerPaths === "undefined" ? null : TowerPaths'), WAYS = { ballista: 0, cannon: 1, mortar: 0, catapult: 0, magic: 0, frost: 0, ...(opt.ways || {}) };
-  const ways = () => !TP || !TP.ON || opt.noWays ? [] : e.pads.filter(p => TS[p.type] && TP.open(p) && (!WAYS.only || WAYS.only === p.type)).map(p => { const cost = TP.cost(p); return { p, cost, way: X('PATHS')[p.type][WAYS[p.type]].id, value: power(p, p.level) * 0.45 / cost }; });
+  const ways = () => !TP || !TP.ON || opt.noWays ? [] : e.pads.filter(p => TS[p.type] && TP.open(p) && (!WAYS.only || WAYS.only === p.type)).map(p => { const cost = TP.cost(p); return { p, cost, way: X('PATHS')[p.type][WAYS[p.type]].id, value: power(p, p.level) * (WAYS.k || 0.2) / cost }; });
   const actions = () => e.pads.filter(p => TS[p.type] && p.level < p.maxLevel).map(p => ({ p, cost: p.costs[p.level], gain: power(p, p.level + 1) - power(p, p.level) })).map(a => ({ ...a, value: a.gain / a.cost })).concat(ways());
   let singlePad = null;
   if (strategy === 'single') { let best = -1; for (const p of e.pads.filter(p => TS[p.type])) { const total = p.costs.slice(p.level).reduce((a, b) => a + b, 0) || 1, v = (power(p, p.maxLevel) - power(p, p.level)) / total; if (v > best) { best = v; singlePad = p; } } }

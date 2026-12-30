@@ -25,7 +25,7 @@ async function one(p) {
     if (Math.abs(avg - target) < 0.07) break;
     const lo = seen.filter(s => s.avg > target).sort((x, y) => y.hp - x.hp)[0], hi = seen.filter(s => s.avg <= target).sort((x, y) => x.hp - y.hp)[0];
     if (lo && hi && lo.hp < hi.hp) { const t = Math.max(0.2, Math.min(0.8, (lo.avg - target) / (lo.avg - hi.avg))); hp = +(lo.hp + (hi.hp - lo.hp) * t).toFixed(2); }
-    else hp = +(hp * (avg > target ? 1.13 : 0.88)).toFixed(2);
+    else hp = +(hp * (avg > target ? 1.18 : 0.88)).toFixed(2);
   }
   const best = seen.slice().sort((x, y) => Math.abs(x.avg - target) - Math.abs(y.avg - target))[0];
   done[p.mapId + '|' + p.planId] = { ...best, target, seen }; fs.writeFileSync(out, JSON.stringify(done, null, 1)); console.log(p.day, p.mapId, p.planId, JSON.stringify(best), 'target', target);
