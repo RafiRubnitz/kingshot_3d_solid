@@ -1243,6 +1243,7 @@ class GameEngine {
       // Reached Castle!
       if (p.u >= 0.99) {
         this.castleHp -= e.dmg;
+        const lk = this.leak || (this.leak = {}); lk[e.type] = (lk[e.type] || 0) + e.dmg;   // js/79: who got through
         this.sceneMgr.shake = Math.min(1.6, e.def.explodeOnHitCastle ? 1.5 : 0.7);
         if (e.def.explodeOnHitCastle) {
           this.spawnParticles(e.x, e.y + 1.2, e.z, '#fb923c', 18, 12);

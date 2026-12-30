@@ -11,32 +11,32 @@
 // =========================================================================
 const PATHS = {
   ballista: [
-    { id: 'pierce', icon: '➶', name: 'חץ חודר', desc: 'עובר דרך הראשון ופוגע בעוד 5 מאחוריו', color: '#facc15', n: 5, len: 12, wide: 2, dmg: 1.1 },
+    { id: 'pierce', icon: '🏹', name: 'חץ חודר', desc: 'עובר דרך הראשון ופוגע בעוד 5 מאחוריו', color: '#facc15', n: 5, len: 12, wide: 2, dmg: 1.1 },
     { id: 'sniper', icon: '🎯', name: 'צלף', desc: 'רחוק, איטי וחזק. מכוון לאויב הכי קשה, ואי אפשר לחסום', color: '#f87171', mul: { range: 1.35, rate: 2, dmg: 6.5 } }
   ],
   cannon: [
     { id: 'cluster', icon: '💥', name: 'פגז מצרר', desc: 'מתפצל ל־5 פצצות קטנות סביב הפגיעה', color: '#fb923c', n: 5, ring: 3.6, r: 3.6, dmg: 1, delay: 0.28 },
-    { id: 'ram', icon: '⏪', name: 'פגז הודף', desc: 'זורק אחורה את כל מי שנפגע', color: '#60a5fa', push: 3, boss: 0.8, cd: 2.5 }
+    { id: 'ram', icon: '💨', name: 'פגז הודף', desc: 'זורק אחורה את כל מי שנפגע', color: '#60a5fa', push: 3, boss: 0.8, cd: 2.5 }
   ],
   mortar: [
     { id: 'fire', icon: '🔥', name: 'אש יוונית', desc: 'משאיר על הדרך אש שממשיכה לשרוף', color: '#f97316', secs: 4.5, r: 0.72, dps: 0.09 },
     { id: 'thunder', icon: '💫', name: 'רעם', desc: 'מי שנפגע עומד במקום לרגע', color: '#fde047', stun: 0.55, boss: 0.25, cd: 3 }
   ],
   catapult: [
-    { id: 'volley', icon: '☄', name: 'מטח', desc: '3 סלעים בבת אחת לאורך הטור', color: '#fbbf24', gap: 5, dmg: 0.52 },
+    { id: 'volley', icon: '☄️', name: 'מטח', desc: '3 סלעים בבת אחת לאורך הטור', color: '#fbbf24', gap: 5, dmg: 0.52 },
     { id: 'roller', icon: '🪨', name: 'סלע מתגלגל', desc: 'הסלע ממשיך להתגלגל במעלה הדרך ודורס', color: '#d6d3d1', run: 16, speed: 13, r: 2.4, dmg: 0.13 }
   ],
   magic: [
     { id: 'storm', icon: '⚡', name: 'סופת ברקים', desc: 'הברק קופץ לעוד 4 אויבים, כמעט בלי להיחלש', color: '#a3e635', chains: 4, chain: 1.38 },
-    { id: 'curse', icon: '☠', name: 'קללה', desc: 'מי שנפגע סופג יותר נזק מכולם', color: '#c084fc', secs: 5, more: 0.55, boss: 0.3 }
+    { id: 'curse', icon: '🔮', name: 'קללה', desc: 'מי שנפגע סופג יותר נזק מכולם', color: '#c084fc', secs: 5, more: 0.55, boss: 0.3 }
   ],
   frost: [
     { id: 'deep', icon: '🧊', name: 'קיפאון עמוק', desc: 'כל ירייה רביעית מקפיאה לגמרי', color: '#67e8f9', every: 4, freeze: 1, boss: 0.35 },
-    { id: 'shatter', icon: '❄', name: 'ניפוץ', desc: 'אויב מואט שמת מתנפץ ופוצע את מי שלידו', color: '#bfdbfe', part: 0.28, r: 3.8 }
+    { id: 'shatter', icon: '❄️', name: 'ניפוץ', desc: 'אויב מואט שמת מתנפץ ופוצע את מי שלידו', color: '#bfdbfe', part: 0.28, r: 3.8 }
   ],
   barracks: [
-    { id: 'knights', icon: '⚔', name: 'אבירים', desc: 'מכה חזקה פי 3 שגם מאטה', color: '#fca5a5', hit: 48, slow: 1.2 },
-    { id: 'legion', icon: '🛡', name: 'גדוד', desc: 'עוד 4 לוחמים, ומחליפים אותם מהר', color: '#93c5fd', cap: 4, every: 2 }
+    { id: 'knights', icon: '⚔️', name: 'אבירים', desc: 'מכה חזקה פי 3 שגם מאטה', color: '#fca5a5', hit: 48, slow: 1.2 },
+    { id: 'legion', icon: '🛡️', name: 'גדוד', desc: 'עוד 4 לוחמים, ומחליפים אותם מהר', color: '#93c5fd', cap: 4, every: 2 }
   ]
 };
 const TowerPaths = {
@@ -251,14 +251,16 @@ const TowerPaths = {
 #path-panel{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:20;direction:rtl;width:min(94vw,440px);padding:8px 10px 10px;border-radius:16px;
  background:linear-gradient(180deg,rgba(38,27,18,.95),rgba(20,14,10,.97));border:2px solid #f5c542;color:#fff3d6;font:700 14px/1.3 system-ui,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.5);pointer-events:auto}
 #path-panel.off{display:none}
+body.path-open #power-card{display:none}
 #path-panel .pp-t{display:flex;justify-content:space-between;align-items:center;margin:0 2px 7px;font-size:14px}
 #path-panel .pp-t b{color:#fde047;font-size:15px}
-#path-panel .pp-c{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#path-panel button{font:inherit;color:inherit;text-align:right;cursor:pointer;border-radius:12px;padding:8px 9px 9px;border:2px solid var(--c);background:rgba(255,255,255,.06);min-height:92px;display:flex;flex-direction:column;gap:3px;touch-action:manipulation}
+#path-panel .pp-c{display:flex;gap:8px}
+#path-panel button{font:inherit;color:inherit;text-align:right;cursor:pointer;border-radius:12px;padding:8px 9px 9px;border:2px solid var(--c);background:rgba(255,255,255,.06);min-height:92px;flex:1 1 0;min-width:0;white-space:normal;display:block;touch-action:manipulation}
+#path-panel button>*{display:block;margin-bottom:3px}
 #path-panel button:active{transform:scale(.97)}
 #path-panel button i{font-style:normal;font-size:20px;line-height:1}
 #path-panel button b{color:var(--c);font-size:15.5px}
-#path-panel button small{font-size:12px;font-weight:600;opacity:.92;line-height:1.3}
+#path-panel button small{font-size:12px;font-weight:600;color:#efe6d2;line-height:1.3}
 #path-panel.poor button{opacity:.5;cursor:default}
 .path-star{position:absolute;z-index:11;transform:translate(-50%,-50%);pointer-events:none;direction:ltr;background:#1c1410;border:2px solid #f5c542;border-radius:999px;color:#fde047;font:900 12px/1 system-ui,sans-serif;padding:4px 8px;white-space:nowrap}
 @media (max-width:640px){#path-panel{bottom:124px}}`;
@@ -274,7 +276,7 @@ const TowerPaths = {
     if (eng.state === 'playing') for (const p of eng.pads) { if (!TowerPaths.open(p)) continue; const d = Math.hypot(eng.king.x - p.x, eng.king.z - p.z); if (d < bd) { bd = d; near = p; } }
     const cost = near ? TowerPaths.cost(near) : 0, rich = near && eng.coins >= cost, k = near ? `${near.id}|${rich}|${rich ? 0 : Math.ceil(cost - eng.coins)}` : '';
     if (k !== key) {
-      key = k; shown = near; panel.classList.toggle('off', !near);
+      key = k; shown = near; panel.classList.toggle('off', !near); document.body.classList.toggle('path-open', !!near);
       if (near) { panel.classList.toggle('poor', !rich);
         panel.innerHTML = `<div class="pp-t"><b>${near.label}: בוחרים דרך</b><span>${rich ? `🪙 ${cost}` : `חסרים ${Math.ceil(cost - eng.coins)} 🪙`}</span></div><div class="pp-c">` + PATHS[near.type].map((p, i) => `<button type="button" data-i="${i}" style="--c:${p.color}"><i>${p.icon}</i><b>${p.name}</b><small>${p.desc}</small></button>`).join('') + '</div>'; }
     }

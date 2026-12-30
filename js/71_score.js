@@ -92,13 +92,13 @@ const Score = {
   P.bankedScore = function () { const R = this.run, c = Math.min(9, this.waveIndex); let n = 50 * c * (c + 1); for (let i = 0; i < c; i++) if (!(R.lost[i] > 0)) n += Score.PERFECT; return n; };
 
   // ---- saving and resuming an official run ----
-  const snapshot = eng => ({ day: eng.run.day, v: 1, wave: eng.waveIndex, coins: eng.coins, totalGold: eng.totalGold, kills: eng.totalKills, hp: eng.castleHp, maxHp: eng.castleMaxHp, castleLevel: eng.castleLevel,
+  const snapshot = eng => ({ day: eng.run.day, v: 1, wave: eng.waveIndex, coins: eng.coins, totalGold: eng.totalGold, kills: eng.totalKills, hp: eng.castleHp, leak: { ...eng.leak }, maxHp: eng.castleMaxHp, castleLevel: eng.castleLevel,
     pads: eng.pads.map(p => [p.id, p.level, p.paid, p.path || '']), cd: { ...eng.abilities.cd }, king: [eng.king.x, eng.king.z], run: { ...eng.run, lost: eng.run.lost.slice() } });
   let saved = null;                                          // the snapshot of this wave's start
   const write = () => { try { if (saved) localStorage.setItem(Score.RUN_KEY, JSON.stringify(saved)); } catch (_) {} };
   const drop = () => { saved = null; try { localStorage.removeItem(Score.RUN_KEY); } catch (_) {} };
   // leaving mid-wave keeps the damage taken since the wave began
-  const touch = eng => { if (!saved || !eng.run.official || eng.run.ended || eng.state === 'title') return; saved.hp = Math.min(saved.hp, eng.castleHp); saved.run.lost = eng.run.lost.slice(); saved.run.secs = eng.run.secs; write(); };
+  const touch = eng => { if (!saved || !eng.run.official || eng.run.ended || eng.state === 'title') return; saved.hp = Math.min(saved.hp, eng.castleHp); saved.leak = { ...eng.leak }; saved.run.lost = eng.run.lost.slice(); saved.run.secs = eng.run.secs; write(); };
   P.saveRun = function () { touch(this); };
 
   P.resumeRun = function () {
@@ -111,6 +111,7 @@ const Score = {
     Object.assign(this.abilities.cd, s.cd);
     this.king.x = s.king[0]; this.king.z = s.king[1];
     this.run = { ...s.run, rec: (s.run.rec || []).slice(0, s.wave), resumes: (s.run.resumes || 0) + 1 };
+    this.leak = { ...s.leak };
     saved = snapshot(this); write();
     this.showBanner(`ממשיכים את הקרב מגל ${s.wave + 1}`, 3);
     return true;
