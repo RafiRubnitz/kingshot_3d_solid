@@ -40,7 +40,11 @@
     });
     if (at) at.parentNode.insertBefore(row, at.nextSibling);
   };
-  if (!q('slimhud') && window.innerWidth <= 640) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', slim); else slim(); }   // js/18 adds its button then too
+  if (!q('slimhud')) {                                       // also when a phone that was held sideways is turned upright
+    let done = false; const go = () => { if (!done && window.innerWidth <= 640) { done = true; slim(); } };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();   // js/18 adds its button then too
+    window.addEventListener('resize', go);
+  }
 
   // ---- front marker ----
   const mark = q('front') ? null : document.createElement('div');
