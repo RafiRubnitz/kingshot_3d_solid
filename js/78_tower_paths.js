@@ -266,8 +266,8 @@ body.path-open #power-card{display:none}
 @media (max-width:640px){#path-panel{bottom:124px}}`;
   document.head.appendChild(st);
   const panel = document.createElement('div'); panel.id = 'path-panel'; panel.className = 'off'; (document.getElementById('game-wrap') || document.body).appendChild(panel);
-  let shown = null, key = '', engine = null;
-  const pick = i => { if (shown && engine && engine.state === 'playing') engine.choosePath(shown, PATHS[shown.type][i].id); };
+  let shown = null, key = '', engine = null; let knows = false; try { knows = localStorage.getItem('ks_paths_v1') === '1'; } catch (_) {}      // told until the first path ever
+  const pick = i => { if (shown && engine && engine.state === 'playing' && engine.choosePath(shown, PATHS[shown.type][i].id)) { knows = true; try { localStorage.setItem('ks_paths_v1', '1'); } catch (_) {} } };
   panel.addEventListener('pointerdown', ev => { ev.stopPropagation(); });
   panel.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) pick(+b.dataset.i); });
   window.addEventListener('keydown', ev => { if (ev.target && /^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) return; if (ev.code === 'KeyQ') pick(0); if (ev.code === 'KeyE') pick(1); });
@@ -284,6 +284,7 @@ body.path-open #power-card{display:none}
       const on = eng.state === 'playing' && p !== near && TowerPaths.open(p) && eng.coins >= TowerPaths.cost(p); let el = p.starEl;
       if (!on) { if (el && el._on) { el.style.display = 'none'; el._on = false; } continue; }
       if (!el) { el = p.starEl = document.createElement('div'); el.className = 'path-star'; el.textContent = `★ ${TowerPaths.cost(p)}`; eng.labelsLayer.appendChild(el); }
+      if (!knows && !eng._pathTold) { eng._pathTold = true; eng.showBanner('⭐ מגדל מלא! תעמוד לידו ותבחר לו דרך', 4); }
       const s = eng.projectToScreen(p.x, p.y + 6.2, p.z); if (!s.inFront) { el.style.display = 'none'; el._on = false; continue; }
       if (!el._on) { el.style.display = 'block'; el._on = true; } const l = `${Math.round(s.x)}px`, t = `${Math.round(s.y)}px`; if (el._l !== l) el.style.left = el._l = l; if (el._t !== t) el.style.top = el._t = t;
     }
@@ -297,7 +298,7 @@ body.path-open #power-card{display:none}
   };
 
   const baseReset = P.resetGame;
-  P.resetGame = function () { clearAll(); this.curShot = null; return baseReset.apply(this, arguments); };
+  P.resetGame = function () { clearAll(); this.curShot = null; this._pathTold = false; return baseReset.apply(this, arguments); };
   const baseUpdate = P.update;
   P.update = function (dt) {
     if (!scene && this.sceneMgr) scene = this.sceneMgr.scene;
