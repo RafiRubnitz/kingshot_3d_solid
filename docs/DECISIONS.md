@@ -45,3 +45,7 @@ One line each, newest at the bottom. These come from Rafi's own words; don't und
   - Speed button x2. Points don't depend on time, so it gives no advantage.
   - Ranks (squire to legend) from official points; no power in the game.
   - On phones the camera, guide and damage-number buttons moved into the pause screen.
+- 2026-12-30: "do everything, upgrade as much as you can" (Rafi: "תעשה הכל. תשדרג כמה שאתה יגול"). Next leap after the daily release: two paths for every full tower (js/78, docs/PATHS.md). Claude's own choices, each easy to change:
+  - A path is final for that battle and costs 1.5 x the tower's last upgrade.
+  - All 80 days were made harder to match (DAY_HP measured again by the strong bot, which buys paths after its towers are full). A player who ignores paths falls around wave 7-8.
+  - The end screen names the enemy that did most of the castle damage and one answer to it (js/79).

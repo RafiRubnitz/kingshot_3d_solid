@@ -54,18 +54,18 @@ Object.assign(WAVE_PLANS, {
   ] }
 });
 
-// Enemy HP multiplier per map (row) and plan; a pair without a number uses the map's own hpMult.
+// Enemy HP multiplier per map (row) and plan; measured with tower paths on (Dec 30). `?map=` alone still uses the map's own hpMult.
 const DAY_HP = {
-  classic_kingdom: { rush: 2.37, siege: 4.05, swarm: 1.8, converge: 2.29, tides: 2.12, sabotage: 2.32, giants: 2.34 },
-  map_01_frost_peaks: { classic: 3.4, rush: 1.93, siege: 3.47, converge: 2.17, tides: 2.21, sabotage: 1.86, giants: 2.19 },
-  map_02_desert_dunes: { classic: 3.45, siege: 4.02, swarm: 1.89, converge: 2.34, tides: 2.12, sabotage: 1.95, giants: 2.22 },
-  map_03_volcano_ridge: { classic: 3.5, rush: 2.65, swarm: 2.06, converge: 2.36, tides: 2.38, sabotage: 2.47, giants: 2.43 },
-  map_04_emerald_valley: { classic: 3.58, siege: 3.82, swarm: 1.74, converge: 2.28, tides: 2.17, sabotage: 2.23, giants: 2.36 },
-  map_05_crystal_canyon: { classic: 4.53, rush: 2.57, siege: 3.89, converge: 2.99, tides: 2.7, sabotage: 2.95, giants: 2.8 },
-  map_06_iron_harbor: { classic: 3, rush: 2.06, swarm: 1.6, converge: 1.74, tides: 1.61, sabotage: 1.89, giants: 1.94 },
-  map_07_autumn_highlands: { rush: 2.05, siege: 3.34, swarm: 2.02, converge: 2.38, tides: 2.19, sabotage: 2.21, giants: 2.09 },
-  map_08_twin_bridges: { classic: 3.58, siege: 3.9, swarm: 1.66, converge: 2.46, tides: 2.2, sabotage: 2.22, giants: 2.28 },
-  map_09_shadow_citadel: { classic: 3.25, rush: 2.23, swarm: 1.55, converge: 1.74, tides: 1.8, sabotage: 2.28, giants: 2.31 }
+  classic_kingdom: { classic: 4.22, rush: 2.47, siege: 4.2, swarm: 1.57, converge: 2.25, tides: 2.12, sabotage: 2.02, giants: 2.34 },
+  map_01_frost_peaks: { classic: 4.06, rush: 2.34, siege: 4.68, swarm: 2.18, converge: 2.87, tides: 2.93, sabotage: 1.84, giants: 2.67 },
+  map_02_desert_dunes: { classic: 3.86, rush: 2.14, siege: 4.07, swarm: 2.34, converge: 2.63, tides: 2.42, sabotage: 1.92, giants: 2.43 },
+  map_03_volcano_ridge: { classic: 4.63, rush: 3.53, siege: 4.91, swarm: 3.2, converge: 3.55, tides: 3.49, sabotage: 3.59, giants: 2.95 },
+  map_04_emerald_valley: { classic: 5.58, rush: 1.73, siege: 6.9, swarm: 3.58, converge: 2.68, tides: 4, sabotage: 2.6, giants: 3.56 },
+  map_05_crystal_canyon: { classic: 5.07, rush: 2.88, siege: 5.56, swarm: 3.34, converge: 4.09, tides: 3.64, sabotage: 3.65, giants: 3.52 },
+  map_06_iron_harbor: { classic: 3.36, rush: 2.44, siege: 4.16, swarm: 2.03, converge: 2.2, tides: 2.3, sabotage: 2.14, giants: 2.37 },
+  map_07_autumn_highlands: { classic: 3.28, rush: 2.3, siege: 3.87, swarm: 2.91, converge: 2.86, tides: 2.99, sabotage: 2.26, giants: 2.48 },
+  map_08_twin_bridges: { classic: 4.49, rush: 2.46, siege: 5.16, swarm: 2.19, converge: 2.97, tides: 2.96, sabotage: 2.76, giants: 2.75 },
+  map_09_shadow_citadel: { classic: 5.71, rush: 3.87, siege: 5.17, swarm: 2.86, converge: 3.2, tides: 3.52, sabotage: 3.93, giants: 3.76 }
 };
 
 const DayPlan = {

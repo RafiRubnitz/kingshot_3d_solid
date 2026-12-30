@@ -166,3 +166,10 @@ The bots play the real game code (`GameEngine.update`) headless and fast, with t
 *2026-12-22 22:20 (hourly): crystal canyon checked with the grid (strong bot seeds 1–6: 1.7 won 6/6 avg 0.81; 2.05 won 2/6 avg 0.03, four lose w8) → 'בינוני' 0.42 target at ≈1.88, current 1.87 kept. Grid-verified: classic, frost, desert, volcano, emerald, crystal, citadel. Left: iron harbor, autumn, twin bridges.*
 
 *2026-12-22 23:20 (hourly): iron harbor 3.22 → 3.35 from the grid (strong bot seeds 1–6: 3.0 won 6/6 avg 0.77, castle 48–250; 3.5 won 4/6 avg 0.13, two lose w9) → 'קשה' 0.32 target at ≈3.35, a little harder. Grid-verified: classic, frost, desert, volcano, emerald, crystal, iron harbor, citadel. Left: autumn, twin bridges.*
+
+## Tower paths and the 80 days (Dec 30 2026)
+
+`DAY_HP` (js/70) was measured again with paths on: 4 seeds per step, strong bot, target = share of castle HP left (easy maps 0.6, hardest 0.2; a loss counts below zero).
+75 of 80 pairs landed within 0.15 of the target. Five sat on a cliff (a few percent more HP turns a clean win into a loss) and got a number between
+the two sides: crystal canyon tides / siege / swarm, shadow citadel tides / sabotage. Checked again with 4 seeds each: canyon 3, 4 and 4 wins of 4, citadel 2 and 3 of 4.
+Before paths the strong bot finished with up to 1,300 gold unspent; now usually under 150 (shadow citadel sabotage: about 500).
