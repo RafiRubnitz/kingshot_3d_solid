@@ -192,7 +192,7 @@ const Score = {
     if (!pill) {
       const host = document.getElementById('map-name-badge'), row = host && host.closest('.pill'); if (!row) return;
       pill = document.createElement('div'); pill.id = 'score-pill'; pill.className = 'pill';
-      pill.innerHTML = '<span class="sp-kind"></span> <b class="sp-n"></b><span class="sp-goal"></span>';
+      pill.innerHTML = '<span class="sp-kind"></span> <b class="sp-n"></b><span class="sp-goal"><span></span><span class="sp-who"></span><span></span></span>';
       row.parentNode.insertBefore(pill, row.nextSibling);
     }
     const show = eng.run && !eng.endlessMode && eng.state !== 'title', n = show ? eng.bankedScore() : 0, g = show ? eng.scoreTarget() : null;
@@ -201,7 +201,8 @@ const Score = {
     if (show) {
       pill.querySelector('.sp-kind').textContent = eng.run.official ? '🏆' : 'אימון';
       pill.querySelector('.sp-n').textContent = Score.fmt(n);
-      pill.querySelector('.sp-goal').textContent = g ? ` 🎯 ${g.name}: ${Score.fmt(g.score)}` : '';
+      const [t, who, num] = pill.querySelector('.sp-goal').children;               // a phone shows the number without the name
+      t.textContent = g ? ' 🎯 ' : ''; who.textContent = g ? `${g.name}: ` : ''; num.textContent = g ? Score.fmt(g.score) : '';
       pill.classList.toggle('ahead', !!g && n > g.score);
       if (last && n > 0) { pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }
     }

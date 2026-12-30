@@ -1005,6 +1005,8 @@ body.aiming-meteor #canvas-host { cursor: crosshair; }
   #score-pill { order: 4; font-size: 11.5px; padding: 4px 9px; white-space: nowrap; max-width: 62vw; overflow: hidden; }
   .hud-foes { order: 5; white-space: nowrap; }
   #wave-preview { order: 6; }
+  .foes-lbl, .sp-who { display: none; }        /* short enough for one row, so the next-wave card never covers a row */
+  .hud-foes::before { content: '👥'; }
   .hud-top .icon-btn { width: 34px; height: 34px; flex: none; }
   .coin-pill { min-width: 68px; padding: 3px 8px 3px 5px; }
   .coin-icon { width: 23px; height: 23px; }
