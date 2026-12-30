@@ -30,10 +30,11 @@ const MAP_WAVE_PLAN = {
 function applyWorldMap(mapId, planId) {
   const def = MapRegistry.get(mapId);
   const own = MAP_WAVE_PLAN[def.id] || 'classic';
-  if (!planId || !WAVE_PLANS[planId]) planId = own;
+  const day = !!(planId && WAVE_PLANS[planId]);      // a day (or ?plan=) names its plan; ?map= alone keeps the map's own numbers
+  if (!day) planId = own;
   const plan = WAVE_PLANS[planId];
   // enemy HP multiplier of this map + plan (js/70_day_plan.js); null = the map's own number
-  WorldLayout.hpMult = planId !== own && typeof DAY_HP !== 'undefined' && DAY_HP[def.id] ? DAY_HP[def.id][planId] || null : null;
+  WorldLayout.hpMult = day && typeof DAY_HP !== 'undefined' && DAY_HP[def.id] ? DAY_HP[def.id][planId] || null : null;
   WorldLayout.wavePlanId = planId;
   WAVES.length = 0; for (const w of plan.waves) WAVES.push(w);
   WorldLayout.wavePlan = plan;

@@ -11,20 +11,20 @@
 // =========================================================================
 const PATHS = {
   ballista: [
-    { id: 'pierce', icon: '➶', name: 'חץ חודר', desc: 'עובר דרך הראשון ופוגע בעוד 5 מאחוריו', color: '#facc15', n: 5, len: 12, wide: 1.8, dmg: 1 },
-    { id: 'sniper', icon: '🎯', name: 'צלף', desc: 'רחוק, איטי וחזק. מכוון לאויב הכי קשה, ואי אפשר לחסום', color: '#f87171', mul: { range: 1.35, rate: 2.2, dmg: 4.6 } }
+    { id: 'pierce', icon: '➶', name: 'חץ חודר', desc: 'עובר דרך הראשון ופוגע בעוד 5 מאחוריו', color: '#facc15', n: 5, len: 12, wide: 2, dmg: 1.1 },
+    { id: 'sniper', icon: '🎯', name: 'צלף', desc: 'רחוק, איטי וחזק. מכוון לאויב הכי קשה, ואי אפשר לחסום', color: '#f87171', mul: { range: 1.35, rate: 2, dmg: 6.5 } }
   ],
   cannon: [
-    { id: 'cluster', icon: '💥', name: 'פגז מצרר', desc: 'מתפצל ל־4 פצצות קטנות סביב הפגיעה', color: '#fb923c', n: 4, ring: 3.6, r: 3.2, dmg: 0.7, delay: 0.28 },
+    { id: 'cluster', icon: '💥', name: 'פגז מצרר', desc: 'מתפצל ל־5 פצצות קטנות סביב הפגיעה', color: '#fb923c', n: 5, ring: 3.6, r: 3.6, dmg: 1, delay: 0.28 },
     { id: 'ram', icon: '⏪', name: 'פגז הודף', desc: 'זורק אחורה את כל מי שנפגע', color: '#60a5fa', push: 3, boss: 0.8, cd: 2.5 }
   ],
   mortar: [
-    { id: 'fire', icon: '🔥', name: 'אש יוונית', desc: 'משאיר על הדרך אש שממשיכה לשרוף', color: '#f97316', secs: 4.5, r: 0.72, dps: 0.12 },
-    { id: 'thunder', icon: '💫', name: 'רעם', desc: 'מי שנפגע עומד במקום לרגע', color: '#fde047', stun: 0.6, boss: 0.25, cd: 3 }
+    { id: 'fire', icon: '🔥', name: 'אש יוונית', desc: 'משאיר על הדרך אש שממשיכה לשרוף', color: '#f97316', secs: 4.5, r: 0.72, dps: 0.09 },
+    { id: 'thunder', icon: '💫', name: 'רעם', desc: 'מי שנפגע עומד במקום לרגע', color: '#fde047', stun: 0.55, boss: 0.25, cd: 3 }
   ],
   catapult: [
-    { id: 'volley', icon: '☄', name: 'מטח', desc: '3 סלעים בבת אחת לאורך הטור', color: '#fbbf24', gap: 5, dmg: 0.7 },
-    { id: 'roller', icon: '🪨', name: 'סלע מתגלגל', desc: 'הסלע ממשיך להתגלגל במעלה הדרך ודורס', color: '#d6d3d1', run: 20, speed: 15, r: 2.6, dmg: 0.2 }
+    { id: 'volley', icon: '☄', name: 'מטח', desc: '3 סלעים בבת אחת לאורך הטור', color: '#fbbf24', gap: 5, dmg: 0.52 },
+    { id: 'roller', icon: '🪨', name: 'סלע מתגלגל', desc: 'הסלע ממשיך להתגלגל במעלה הדרך ודורס', color: '#d6d3d1', run: 16, speed: 13, r: 2.4, dmg: 0.13 }
   ],
   magic: [
     { id: 'storm', icon: '⚡', name: 'סופת ברקים', desc: 'הברק קופץ לעוד 4 אויבים, כמעט בלי להיחלש', color: '#a3e635', chains: 4, chain: 1.38 },
@@ -229,8 +229,8 @@ const TowerPaths = {
   function sign(p) {
     if (signs[p.id]) return signs[p.id];
     const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
-    g.beginPath(); g.arc(48, 48, 42, 0, Math.PI * 2); g.fillStyle = '#1c1410'; g.fill(); g.lineWidth = 8; g.strokeStyle = p.color; g.stroke();
-    g.fillStyle = p.color; g.font = '900 50px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.icon, 48, 52);
+    g.beginPath(); g.arc(48, 48, 42, 0, Math.PI * 2); g.fillStyle = p.color; g.fill(); g.lineWidth = 7; g.strokeStyle = '#1c1410'; g.stroke();
+    g.fillStyle = '#1c1410'; g.font = '900 50px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.icon, 48, 52);
     return signs[p.id] = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
   }
   const baseRebuild = P.rebuildPadMesh;

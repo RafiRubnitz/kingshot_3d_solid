@@ -10,7 +10,7 @@ export function play(g, opt = {}) {
   if (hpMult !== null) { X('MapRegistry').get(e.selectedMapId).hpMult = hpMult; if (WL.hpMult) WL.hpMult = hpMult; }
   const road = e.worldMap.roadSamples, power = (p, L) => padPower(p.type, L, p.x, p.z, road, e.worldMap.totalLen);
   // tower paths (js/78): one path is worth about 45% more power; WAYS says which one the bot takes per tower type
-  const TP = X('typeof TowerPaths === "undefined" ? null : TowerPaths'), WAYS = { ballista: 0, cannon: 0, mortar: 0, catapult: 0, magic: 0, frost: 0, ...(opt.ways || {}) };
+  const TP = X('typeof TowerPaths === "undefined" ? null : TowerPaths'), WAYS = { ballista: 0, cannon: 1, mortar: 0, catapult: 0, magic: 0, frost: 0, ...(opt.ways || {}) };
   const ways = () => !TP || !TP.ON || opt.noWays ? [] : e.pads.filter(p => TS[p.type] && TP.open(p) && (!WAYS.only || WAYS.only === p.type)).map(p => { const cost = TP.cost(p); return { p, cost, way: X('PATHS')[p.type][WAYS[p.type]].id, value: power(p, p.level) * 0.45 / cost }; });
   const actions = () => e.pads.filter(p => TS[p.type] && p.level < p.maxLevel).map(p => ({ p, cost: p.costs[p.level], gain: power(p, p.level + 1) - power(p, p.level) })).map(a => ({ ...a, value: a.gain / a.cost })).concat(ways());
   let singlePad = null;
