@@ -63,7 +63,8 @@ const Kingdom = (() => {
   const BASES = ['classic_kingdom', 'map_01_frost_peaks', 'map_02_desert_dunes', 'map_03_volcano_ridge', 'map_04_emerald_valley', 'map_05_crystal_canyon', 'map_06_iron_harbor', 'map_07_autumn_highlands', 'map_08_twin_bridges', 'map_09_shadow_citadel'];
   const curveOf = pts => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x * S3, 0.12, z * S3)), false, 'catmullrom', 0.45), L = c.getLength(), n = Math.max(24, Math.round(L / 2)), P = []; for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n); P.push([p.x, p.z]); } return { c, L, P }; };
   const dRect = (x, z, p) => Math.hypot(Math.max(p.minX - x, 0, x - p.maxX), Math.max(p.minZ - z, 0, z - p.maxZ));
-  function roads(k, R) { let best = null; for (let i = 0; i < 6; i++) { const w = road1(k, R); if (!best || w.more.length > best.more.length) best = w; if (best.more.length >= k.sides - 1) break; } return best; }   // another base road when the gates asked for don't fit
+  // another base road when the gates asked for don't fit, or when slow creatures would walk for too long
+  function roads(k, R, sp) { let best = null, bs = -1e9; for (let i = 0; i < 7; i++) { const w = road1(k, R), v = w.more.length * 100 - Math.max(0, w.M.L / sp - 46); if (v > bs) { bs = v; best = w; } if (v >= Math.min(3, k.sides - 1) * 100 - 1) break; } return best; }
   function road1(k, R) {
     const own = ROAD[k.road], base = MapRegistry.get(own ? 'classic_kingdom' : k.road === 'winding' ? 'map_02_desert_dunes' : k.road === 'bridge' ? 'map_08_twin_bridges' : BASES[Math.floor(R() * BASES.length)]);
     const src = own ? own.concat(TAIL) : base.roadWaypointsBase, n = src.length, hw = base.halfW, hd = base.halfD;
@@ -140,7 +141,7 @@ const Kingdom = (() => {
         t += dt; if (guard % 5 === 0) buy(w); for (const p of P) { if (p.cd > 0) p.cd -= dt; if (p.off > 0) p.off -= dt; } if (met > 0) met -= dt;
         if (t >= 0 && qi < Q.length) { next -= dt; while (next <= 0 && qi < Q.length) { const [T, iv] = Q[qi++]; next += iv; spawn(T, 0, -1); } }
         function spawn(T, d, g0, kid) { const g = g0 >= 0 ? g0 : gate++ % (T.air ? tr.air.length : tr.ground.length), rd = (T.air ? tr.air : tr.ground)[g], hp = T.hp * sc * (kid || 1); E.push({ T, rd, g, d: Math.max(rd.from, d || rd.from), hp, mx: hp, sp: T.speed * (0.94 + R() * 0.12), slow: 0, kid: !!kid, up: T.pw.includes('undead') ? 1 : 0, ox: (R() - 0.5) * 5, oz: (R() - 0.5) * 5, x: 0, z: 0, hid: 0, ph: R() * 5 }); }
-        for (const e of E) { const pw = e.T.pw; let v = e.sp * (e.slow > 0 ? 0.52 : 1); if (e.slow > 0) e.slow -= dt; if (pw.includes('blink')) v *= 1.22; if (pw.includes('hop')) v *= 1.02; if (e.loot) v = -0.8 * e.sp; if (pw.includes('charge') && e.hp < e.mx * 0.5) v *= 1.6; e.d += v * dt; e.ph += dt; e.hid = (pw.includes('burrow') && e.ph % 6 > 3.6) || (pw.includes('phase') && e.ph % 5 > 3.4) ? 1 : 0; const i = Math.min(e.rd.pts.length / 2 - 1, Math.max(0, Math.floor(e.d - e.rd.from))); e.x = e.rd.pts[i * 2] + e.ox * 0.5; e.z = e.rd.pts[i * 2 + 1] + e.oz * 0.5;
+        for (const e of E) { const pw = e.T.pw; let v = e.sp * (e.slow > 0 ? 0.52 : 1); if (e.slow > 0) e.slow -= dt; if (pw.includes('blink')) v *= 1.22; if (pw.includes('roar')) v *= 1.14; if (pw.includes('pack')) v *= 1.08; if (pw.includes('hop')) v *= 1.02; if (e.loot) v = -0.8 * e.sp; if (pw.includes('charge') && e.hp < e.mx * 0.5) v *= 1.6; e.d += v * dt; e.ph += dt; e.hid = (pw.includes('burrow') && e.ph % 6 > 3.6) || (pw.includes('phase') && e.ph % 5 > 3.4) ? 1 : 0; const i = Math.min(e.rd.pts.length / 2 - 1, Math.max(0, Math.floor(e.d - e.rd.from))); e.x = e.rd.pts[i * 2] + e.ox * 0.5; e.z = e.rd.pts[i * 2 + 1] + e.oz * 0.5;
           if (pw.includes('heal') && guard % 10 === 0) for (const o of E) if (o !== e && o.hp < o.mx && Math.hypot(o.x - e.x, o.z - e.z) < 8) o.hp = Math.min(o.mx, o.hp + o.mx * 0.03); if ((pw.includes('fire') || pw.includes('chill') || pw.includes('web') || pw.includes('ink')) && guard % 20 === 0) for (const p of P) if (p.l && p.off <= 0 && Math.hypot(p.x - e.x, p.z - e.z) < 13 && R() < (e.T.boss ? 0.5 : 0.07)) { p.off = 2; break; }
           if (e.loot) { if (e.d <= e.rd.from + 2.5) { const p = e.loot; e.loot = null; p.off = 0; p.l = Math.max(0, p.l - 1); thieves--; if (!e.T.boss) { e.hp = 0; e.in = 1; } } } else if (pw.includes('steal') && !e.kid && thieves < 2 && guard % 20 === 7 && e.d > e.rd.from + 8 && (e.stole || 0) < (e.T.boss ? 3 : 1) && R() < (e.T.boss ? 0.7 : 0.35)) { let b = null, bd = e.T.air ? 9.5 : 11.5; for (const p of P) if (p.l && p.off < 50) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < bd) { bd = d; b = p; } } if (b) { e.loot = b; b.off = 9999; e.stole = (e.stole || 0) + 1; thieves++; } }
           if (e.d >= L * 0.99) { castle -= e.T.dmg * D.DMG_MULT; e.hp = 0; e.in = 1; } }
@@ -156,29 +157,37 @@ const Kingdom = (() => {
         let dead = 0; for (const e of E) if (e.hp <= 0) { dead = 1; if (e.loot) { e.loot.off = 0; e.loot = null; thieves--; } if (e.in) continue; if (e.up) { e.up = 0; e.hp = e.mx * 0.35; continue; } coins += e.kid ? 0 : Economy.killReward(e.T.reward); if (e.T.pw.includes('split') && !e.kid) for (let i = 0; i < (e.T.boss ? 6 : 2); i++) spawn(e.T, e.d - i * 1.2, e.g, e.T.boss ? 0.06 : 0.28); } if (dead) E = E.filter(e => e.hp > 0);
         if (castle <= 0) return -(WN - w) / WN; if (qi >= Q.length && !E.length) break;
       }
+      if (K.log) K.log.push([Math.round(castle), P.map(p => p.l).join(''), Math.round(t), Math.round(coins)]);
       coins += Economy.bonus(25 + (w + 1) * 8, GameConfig.ECONOMY.WAVE_CLEAR_BONUS_MULT);
     }
     return castle / GameConfig.CASTLE_BASE_HP;
   }
-  const WN = 6, AIM = { easy: 0.95, hard: 0.3, insane: 0.05 }, FIT = { a: 1 };
-  function weigh(K) { const aim = AIM[K.k.level] || 0.6, avg = h => (battle(K, h, 11) + battle(K, h, 29)) / 2; let lo = 0.12, hi = 16; for (let i = 0; i < 8; i++) { const m = Math.sqrt(lo * hi); if (avg(m) > aim) lo = m; else hi = m; } return Math.round(Math.sqrt(lo * hi) * FIT.a * (K.k.level === 'easy' ? 0.8 : K.k.level === 'insane' ? 1.12 : 1) * 100) / 100; }
+  const WN = 6, AIM = { easy: 0.97, hard: 0.3, insane: 0.05 }, FIT = { a: 1.06, air: 1.12 };
+  const thin = K => { for (const w of K.plan.waves) for (const g of w.groups) if (g.type !== 'kb') { g.count = Math.max(1, Math.round(g.count * 0.66)); g.interval = +(g.interval * 1.4).toFixed(2); } };
+  function weigh(K) {
+    const aim = AIM[K.k.level] || 0.72, avg = (h, n) => { let a = 0; for (let i = 0; i < n; i++) a += battle(K, h, 11 + i * 18); return a / n; }, tune = FIT.a * (K.W.airK === 1 && K.T.boss.air ? FIT.air : 1) * (K.k.level === 'easy' ? 0.8 : K.k.level === 'insane' ? 1.12 : 1);
+    for (let round = 0; ; round++) {
+      let lo = 0.12, hi = 16; for (let i = 0; i < 9; i++) { const m = Math.sqrt(lo * hi); if (avg(m, i < 5 ? 1 : 3) > aim) lo = m; else hi = m; } const h = Math.sqrt(lo * hi); if (h > 0.4 || round > 2) return Math.round(h * tune * 100) / 100;
+      thin(K); K.cut = round + 1;      // too many bodies for any number of towers: fewer, stronger ones
+    }
+  }
 
   // ---- put it together ----
-  function make(recipe, hp) {
-    const k = KW.parse(recipe); if (!k) return null; k.name = KW.name(k); const R = KW.rng(KW.hash(recipe) ^ 0x6b1d), T = types(k), W = roads(k, R); W.airK = T.units.filter(t => t.air).length / T.units.length; W.tr = track(W, T);
+  function make(recipe, hp, cut = 0) {
+    const k = KW.parse(recipe); if (!k) return null; k.name = KW.name(k); const R = KW.rng(KW.hash(recipe) ^ 0x6b1d), T = types(k), W = roads(k, R, Math.min(...T.units.filter(t => !t.air).concat(T.units.every(t => t.air) ? [{ speed: 9 }] : []).map(t => t.speed))); W.airK = T.units.filter(t => t.air).length / T.units.length; W.tr = track(W, T);
     const land = typeof KLand !== 'undefined' ? KLand.theme(k) : null, b = W.base, K = { recipe, k, T, W, WN };
     K.def = { id: 'kingdom', name: k.name, description: '', difficulty: { easy: 'קל', hard: 'קשה', insane: 'סיוט' }[k.level] || 'רגיל', hpMult: 1, theme: land, halfW: b.halfW, halfD: b.halfD, plateau: { ...b.plateau }, ramp: { ...b.ramp }, castle: { ...b.castle }, roadWaypointsBase: W.main, initialPads: [] };
-    K.def.initialPads = pads(k, T, W, R); K.plan = plan(k, T, R); K.def.hpMult = hp > 0 ? hp : weigh(K); return K;
+    K.def.initialPads = pads(k, T, W, R); K.plan = plan(k, T, R); K.cut = cut; for (let i = 0; i < cut; i++) thin(K); K.def.hpMult = hp > 0 ? hp : weigh(K); return K;
   }
 
   const api = { on: false, WN, enc, dec, make, weigh, battle, power, airPts, FIT, cur: null, text: '', from: null };
   // Called by the engine when it picks the map. Returns the map id, or null for the daily battle.
   api.boot = function () {
-    const raw = q.get('k'); if (!raw) return null; const recipe = dec(raw), hp = parseInt(q.get('h') || '', 36) / 100, K = make(recipe, hp >= 0.1 && hp <= 20 ? hp : 0); if (!K) return null;
+    const raw = q.get('k'); if (!raw) return null; const recipe = dec(raw), h = parseInt(q.get('h') || '', 36) || 0, hp = h % 1e4 / 100, K = make(recipe, hp >= 0.1 && hp <= 20 ? hp : 0, hp >= 0.1 ? Math.min(3, Math.floor(h / 1e4)) : 0); if (!K) return null;
     api.on = true; api.cur = K; const t = dec(q.get('w') || '').slice(0, 140); api.text = t && !KW.rude(t) ? t : '';
     const s = /^(\d{1,5})(?:\.(.{0,40}))?$/.exec(q.get('s') || ''); if (s && +s[1] <= 12000) api.from = { score: +s[1], name: (s[2] || '').replace(/[<>&]/g, '').trim().slice(0, 14) }; if (api.from && KW.rude(api.from.name)) api.from.name = '';
     MapRegistry.register('kingdom', K.def); WAVE_PLANS.kingdom = K.plan; if (api.onMake) api.onMake(K); return 'kingdom';
   };
-  api.link = function (K, text, score, name) { const u = new URL(location.href); u.search = ''; u.hash = ''; return `${u.href}?k=${enc(K.recipe)}&h=${Math.round(K.def.hpMult * 100).toString(36)}${text ? '&w=' + enc(text) : ''}${score ? '&s=' + score + (name ? '.' + encodeURIComponent(name) : '') : ''}`; };
+  api.link = function (K, text, score, name) { const u = new URL(location.href); u.search = ''; u.hash = ''; return `${u.href}?k=${enc(K.recipe)}&h=${(Math.round(K.def.hpMult * 100) + K.cut * 1e4).toString(36)}${text ? '&w=' + enc(text) : ''}${score ? '&s=' + score + (name ? '.' + encodeURIComponent(name) : '') : ''}`; };
   return api;
 })();

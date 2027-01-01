@@ -192,7 +192,7 @@ class GameEngine {
 
     // Title enemy portraits row
     const titleRow = document.getElementById('title-enemies');
-    titleRow.innerHTML = EnemyRegistry.all().map(def => `
+    titleRow.innerHTML = EnemyRegistry.all().filter(d => !!d.clay === (typeof Kingdom !== 'undefined' && Kingdom.on)).map(def => `
       <div class="enemy-chip">
         <img src="${def.portrait}" alt="${def.name}" />
         <span>${def.name}</span>
@@ -201,7 +201,7 @@ class GameEngine {
 
     // Bestiary modal generated directly from EnemyRegistry (SOLID!)
     const bGrid = document.getElementById('bestiary-grid');
-    bGrid.innerHTML = EnemyRegistry.all().map(def => `
+    bGrid.innerHTML = EnemyRegistry.all().filter(d => !!d.clay === (typeof Kingdom !== 'undefined' && Kingdom.on)).map(def => `
       <div class="b-card">
         <img src="${def.portrait}" alt="${def.name}" />
         <div>

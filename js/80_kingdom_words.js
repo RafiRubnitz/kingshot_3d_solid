@@ -18,7 +18,7 @@ const KW = (() => {
   A('eagle', '🦅', 'נשר נשרימ עיט עיטימ =בז =בזימ נצימ ינשופ', 'eagle hawk falcon vulture owl', 'נשרים', 'eagles', 'm', 1.45, 'fly', { p: 'bird', a: '#6b4526', b: '#f2e9d8', c: '#f0a92b', wing: 'big' });
   A('crow', '🐦‍⬛', 'עורב ציפור ציפורימ יונ יונימ', 'crow raven bird pigeon seagull', 'עורבים', 'crows', 's', 1.45, 'fly', { p: 'bird', a: '#23232e', b: '#3a3a4a', c: '#e8a33d' });
   A('parrot', '🦜', 'תוכי תוכימ', 'parrot', 'תוכים', 'parrots', 's', 1.4, 'fly', { p: 'bird', a: '#27ae60', b: '#f1c40f', c: '#e74c3c' });
-  A('bee', '🐝', 'דבור דבורימ צרע צרעות יתוש זבוב', 'bee wasp hornet mosquito fly flies', 'דבורים', 'bees', 't', 1.6, 'fly', { p: 'bug', a: '#f4c430', b: '#2b2118', c: '#eaf6ff' });
+  A('bee', '🐝', 'דבור דבורימ צרע צרעות יתוש זבוב כוורת', 'bee wasp hornet mosquito fly flies', 'דבורים', 'bees', 't', 1.6, 'fly', { p: 'bug', a: '#f4c430', b: '#2b2118', c: '#eaf6ff' });
   A('butterfly', '🦋', 'פרפר', 'butterfly butterflies moth', 'פרפרים', 'butterflies', 's', 1.25, 'fly', { p: 'bird', a: '#3d2b56', b: '#3d2b56', c: '#ff7ac8', wing: 'fan', beak: 0 });
   A('fairy', '🧚', 'פיה פיות פיית פיו', 'fairy fairies pixie', 'פיות', 'fairies', 's', 1.35, 'fly heal', { p: 'biped', a: '#ff9ad5', b: '#ffe3c8', c: '#fff2a8', wing: 'fan', glow: 1, hat: 'none' });
   A('angel', '👼', 'מלאכימ מלאך', 'angel cherub', 'מלאכים', 'angels', 'm', 1.05, 'fly heal', { p: 'biped', a: '#f7f4ea', b: '#f3cfa8', c: '#ffd54a', wing: 'big', hat: 'halo' });
@@ -71,12 +71,14 @@ const KW = (() => {
   A('mermaid', '🧜', 'בת_ימ בתולת_ימ בתולות_ימ סירנ', 'mermaid siren', 'בתולות ים', 'mermaids', 'm', 1.1, 'heal', { p: 'biped', a: '#2fb5a5', b: '#f3cfa8', c: '#e0603a', fishtail: 1, hat: 'hair' });
   // people
   A('knight', '🛡️', 'אביר אבירימ שומר צלבנ', 'knight paladin guard crusader', 'אבירים', 'knights', 'm', .9, 'armor', { p: 'biped', a: '#8c97a8', b: '#c3ccd8', c: '#b3261e', hat: 'helm', weapon: 'sword', shield: 1 });
-  A('soldier', '⚔️', 'חייל לוחמ צבא_של_חיילימ חיילת קומנדו גלדיאטור לגיונ', 'soldier warrior trooper army legion gladiator fighter', 'חיילים', 'soldiers', 's', 1.05, 'many', { p: 'biped', a: '#7a2b25', b: '#e8b98f', c: '#9aa4b2', hat: 'helm', weapon: 'sword' });
+  A('soldier', '⚔️', 'חייל לוחמ שוטר שוטרימ צבא_של_חיילימ חיילת קומנדו גלדיאטור לגיונ', 'soldier police cop warrior trooper army legion gladiator fighter', 'חיילים', 'soldiers', 's', 1.05, 'many', { p: 'biped', a: '#7a2b25', b: '#e8b98f', c: '#9aa4b2', hat: 'helm', weapon: 'sword' });
   A('ninja', '🥷', 'נינג\'ה נינגה נינגות סמוראי מתנקש', 'ninja samurai assassin', 'נינג\'ות', 'ninjas', 's', 1.6, 'blink', { p: 'biped', a: '#22242e', b: '#e8b98f', c: '#c0392b', hat: 'mask', weapon: 'katana' });
   A('pirate', '🏴‍☠️', 'פיראט שודד_ימ שודדי_ימ', 'pirate buccaneer', 'פיראטים', 'pirates', 'm', 1.1, 'loot', { p: 'biped', a: '#7b2d26', b: '#e8b98f', c: '#1f1a17', hat: 'pirate', weapon: 'sword' });
   A('thief', '🦝', 'גנב גנבימ שודד שודדימ בנדיט ליסטימ דביבונ', 'thief thieves robber bandit burglar raccoon', 'גנבים', 'thieves', 's', 1.45, 'steal', { p: 'biped', a: '#3c4450', b: '#e8b98f', c: '#d8b04a', hat: 'mask', weapon: 'sack' });
-  A('goblin', '👺', 'גובלינ גמד גמדימ שדונ טרול_קטנ', 'goblin gnome dwarf kobold gremlin', 'גובלינים', 'goblins', 't', 1.3, 'loot many', { p: 'biped', a: '#7a5a33', b: '#6fae3f', c: '#c9a227', ear: 2, hat: 'none', weapon: 'club', skin: 1 });
-  A('orc', '👹', 'אורק אורקימ אוגר_ענק ברברי ויקינג', 'orc ogre barbarian viking berserker', 'אורקים', 'orcs', 'l', .95, 'charge', { p: 'biped', a: '#5b3b22', b: '#6d9a4a', c: '#8f969f', hat: 'horned', weapon: 'axe', skin: 1, fists: 1 });
+  A('goblin', '👺', 'גובלינ שדונ טרול_קטנ', 'goblin kobold gremlin', 'גובלינים', 'goblins', 't', 1.3, 'loot many', { p: 'biped', a: '#7a5a33', b: '#6fae3f', c: '#c9a227', ear: 2, hat: 'none', weapon: 'club', skin: 1 });
+  A('dwarf', '🧔', 'גמד גמדימ ננס ננסימ', 'dwarf dwarves gnome gnomes', 'גמדים', 'dwarves', 's', .9, 'armor', { p: 'biped', a: '#8a3b2a', b: '#e3b48c', c: '#aeb8c4', hat: 'helm', weapon: 'axe', beard: 1, fat: 1.25 });
+  A('viking', '🪓', 'ויקינג ויקינגי ברברי', 'viking barbarian berserker', 'ויקינגים', 'vikings', 'm', 1, 'charge', { p: 'biped', a: '#3f5f86', b: '#e3b48c', c: '#d8d2bc', hat: 'horned', weapon: 'axe', shield: 1, beard: 1 });
+  A('orc', '👹', 'אורק אורקימ אוגר_ענק', 'orc ogre', 'אורקים', 'orcs', 'l', .95, 'charge', { p: 'biped', a: '#5b3b22', b: '#6d9a4a', c: '#8f969f', hat: 'horned', weapon: 'axe', skin: 1, fists: 1 });
   A('giant', '🗿', 'ענק טיטאנ טיטנ טרול קיקלופ', 'giant titan troll cyclops colossus', 'ענקים', 'giants', 'h', .65, 'stomp', { p: 'biped', a: '#7d6a4f', b: '#c49a6c', c: '#4a3b2a', hat: 'none', weapon: 'club', skin: 1, fists: 1, bulky: 1 });
   A('golem', '🪨', 'גולמ גולמימ סלעימ אבנימ', 'golem rock stone boulder', 'גולמים', 'golems', 'l', .65, 'armor split', { p: 'golem', a: '#8a8378', b: '#a59d8f', c: '#ffb347' });
   A('wizard', '🧙', 'קוסמ קוסמימ מכשפ מכשפות אשפ מגיקנ שמאנ', 'wizard witch mage sorcerer warlock magician', 'קוסמים', 'wizards', 's', .95, 'heal', { p: 'biped', a: '#4b3aa0', b: '#f0cfa8', c: '#ffd54a', hat: 'wizard', weapon: 'staff', robe: 1 });
@@ -110,7 +112,7 @@ const KW = (() => {
   A('snowman', '⛄', 'איש_שלג אנשי_שלג בובת_שלג בובות_שלג', 'snowman snowmen', 'אנשי שלג', 'snowmen', 'm', .8, 'chill', { p: 'thing', s: 'snowman', a: '#ffffff', b: '#f58a2a', c: '#22262e', legs: 0 });
   A('cactus', '🌵', 'קקטוס', 'cactus cacti', 'קקטוסים', 'cacti', 'm', .8, 'armor', { p: 'thing', s: 'cactus', a: '#4f9a4a', b: '#a7d67f', c: '#ff8ac4' });
   A('tree', '🌳', 'עצימ עצ_ענק עצ_מהלכ אילנ', 'tree ent', 'עצים מהלכים', 'walking trees', 'l', .65, 'armor heal', { p: 'thing', s: 'tree', a: '#4f8a3a', b: '#6b4526', c: '#2f5a24' });
-  A('flower', '🌻', 'פרח פרחימ חמניי חמניות שושנ', 'flower sunflower rose tulip', 'פרחים', 'flowers', 's', 1, 'heal', { p: 'thing', s: 'flower', a: '#ffcf33', b: '#3f9a3a', c: '#6b3d12' });
+  A('flower', '🌻', 'פרח פרחימ חמניי חמניות שושנ צמח צמחימ', 'flower plant sunflower rose tulip', 'פרחים', 'flowers', 's', 1, 'heal', { p: 'thing', s: 'flower', a: '#ffcf33', b: '#3f9a3a', c: '#6b3d12' });
   A('fire1', '🔥', 'להב להבה להבות לפיד', 'flame fireball elemental', 'להבות', 'flames', 's', 1.3, 'fire', { p: 'thing', s: 'flame', a: '#ff6a1f', b: '#ffd23f', c: '#fff3b0', glow: 1, legs: 0 });
   A('bomb', '💣', 'פצצ פצצה פצצות חבלנ טיל מוקש', 'bomb rocket missile sapper', 'פצצות', 'bombs', 's', 1.2, 'boom', { p: 'thing', s: 'bomb', a: '#23252d', b: '#ff8a2a', c: '#d8dbe2' });
   A('cube', '🧊', 'קובי קוביה קוביות לגו', 'cube block lego', 'קוביות', 'cubes', 's', 1, 'split', { p: 'thing', s: 'cube', a: '#5aa9ff', b: '#cfe6ff', c: '#1d3f6e' });
@@ -138,7 +140,7 @@ const KW = (() => {
   L('desert', '🏜️', 'מדבר מדברי חול חולות דיונ דיונות פירמיד מצרימ נגב סהרה', 'desert sand sandy dune dunes sahara pyramid egypt', 'המדבר', 'Desert', 'scorpion mummy !snake');
   L('sea', '🌊', 'ימ =הים =ים אוקיינוס אי איימ =אי חופ נמל גלימ_בימ מצולות אטלנטיס תת_ימי אגמ', 'sea ocean island islands beach underwater atlantis lake harbor', 'הים', 'Sea', 'crab shark !octopus');
   L('forest', '🌲', 'יער יערות חורש חורשה ג\'ונגל גונגל', 'forest woods jungle woodland', 'היער', 'Forest', 'wolf spider !tree');
-  L('swamp', '🐸', 'ביצה_טובענית ביצות בוצ בוצי רעל רעיל', 'swamp marsh bog mud muddy toxic', 'הביצות', 'Swamp', 'frog slime !crocodile');
+  L('swamp', '🐸', 'ביצה_טובענית =בביצה ביצות בוצ בוצי רעל רעיל', 'swamp marsh bog mud muddy toxic', 'הביצות', 'Swamp', 'frog slime !crocodile');
   L('grave', '🪦', 'קבר קברות בית_קברות רדופ רדופה מתימ_חיימ =אימה ליל_כל_הקדושימ האלווינ', 'graveyard cemetery haunted tomb halloween spooky horror', 'הצללים', 'Shadows', 'skeleton ghost !necro');
   L('candy', '🍬', 'ממתקימ_ממלכה ארצ_הממתקימ מתוק מתוקה סוכר קצפת עוגה_ענקית', 'candyland sugar candy_land sugary', 'הממתקים', 'Sweets', 'donut candyman !egg');
   L('space', '🪐', 'חלל ירח כוכב כוכבימ גלקסי גלקסיה מאדימ אסטרואיד', 'space moon star stars galaxy mars planet cosmic asteroid', 'החלל', 'Space', 'alien robot !ufo');
@@ -163,7 +165,7 @@ const KW = (() => {
   W('boom', '💥', 'מתפוצצ מתפוצצימ מתפוצצות נפצ נפיצ', 'explode explodes exploding explosive kamikaze', 'מתפוצצים', 'explode');
   W('armor', '🛡️', 'משוריינ שריונ ממוגנ מגנ מגינ קשוח חסינ חסינימ', 'armored armoured armor shielded tough ironclad', 'משוריינים', 'armored');
   W('fire', '🔥', 'יורק יורקימ נושפ נושפימ נושפות שורפ שורפימ יורה_אש לוהט', 'breathe breathing breathes spit spits spitting burn burns', 'יורקים אש', 'breathe fire');
-  W('chill', '🧊', 'מקפיא מקפיאימ מקפיאות', 'freeze freezes freezing', 'מקפיאים מגדלים', 'freeze towers');
+  W('chill', '🧊', 'מקפיא מקפיאה מקפיאימ מקפיאות קופא קופאימ קופאות', 'freeze freezes freezing', 'מקפיאים מגדלים', 'freeze towers');
   W('lay', '🥚', 'מטיל מטילה מטילות מוליד משריצ שולח_מיניונימ', 'lay lays laying spawn spawns spawning', 'מטילים ביצים', 'lay eggs');
   W('eat', '😋', 'אוכל אוכלימ אוכלות בולע רעב רעבימ טורפ זולל', 'eat eats eating devour devouring hungry swallow', 'אוכלים חברים', 'eat friends');
   W('grow', '📈', 'גדל גדלימ גדלות מתנפח', 'grow grows growing', 'גדלים בדרך', 'grow');
@@ -178,13 +180,13 @@ const KW = (() => {
   W('strong', '💪', 'חזק חזקימ בלתי_מנוצח אכזרי אימתני', 'strong mighty powerful fierce', 'חזקים', 'mighty');
 
   const ROADS = { bridge: ['גשר גשרימ', 'bridge bridges'], maze: ['מבוכ לבירינת ספירלה מסתובב', 'maze labyrinth spiral'], river: ['נהר נחל', 'river stream'], straight: ['ישר קצר', 'straight short'], winding: ['מתפתל ארוכ נחש_דרכ', 'winding long twisty'] };
-  const SKY = { night: ['🌙', 'לילה ליל חושכ חשוכ אפל אפלה חצות', 'night dark darkness midnight', 'לילה', 'night'], dusk: ['🌇', 'שקיעה זריחה בינ_ערביימ', 'sunset sunrise dusk dawn', 'שקיעה', 'sunset'], storm: ['⛈️', 'סערה סופה ברקימ ברק רעמימ', 'storm stormy thunder lightning tempest', 'סערה', 'storm'], rain: ['🌧️', 'גשמ גשומ מבול', 'rain rainy', 'גשם', 'rain'], fog: ['🌫️', 'ערפל ערפילי', 'fog foggy mist misty', 'ערפל', 'fog'], rainbow: ['🌈', 'קשת_בעננ צבעוני צבעונית', 'rainbow colorful colourful', 'קשת בענן', 'rainbow'] };
+  const SKY = { night: ['🌙', 'לילה ליל חושכ חשוכ אפל אפלה חצות', 'night dark darkness midnight', 'לילה', 'night'], dusk: ['🌇', 'שקיעה זריחה בינ_ערביימ', 'sunset sunrise dusk dawn', 'שקיעה', 'sunset'], storm: ['⛈️', 'סערה סערת סופה סופת ברקימ ברק רעמימ', 'storm stormy thunder lightning tempest', 'סערה', 'storm'], rain: ['🌧️', 'גשמ גשומ מבול', 'rain rainy', 'גשם', 'rain'], fog: ['🌫️', 'ערפל ערפילי', 'fog foggy mist misty', 'ערפל', 'fog'], rainbow: ['🌈', 'קשת_בעננ צבעוני צבעונית', 'rainbow colorful colourful', 'קשת בענן', 'rainbow'] };
   const HUES = { red: ['אדומ אדומה', 'red', '#d8322b'], blue: ['כחול כחולה', 'blue', '#2f6fe0'], green: ['ירוק ירוקה', 'green', '#3fae49'], purple: ['סגול סגולה', 'purple violet', '#8b45d6'], pink: ['ורוד ורודה', 'pink', '#ff7ac0'], gold: ['זהב זהוב מוזהב', 'gold golden', '#f2b92c'], black: ['שחור שחורה', 'black', '#26262e'], white: ['לבנ לבנה', 'white', '#f4f4f0'], orange: ['כתומ כתומה', 'orange_', '#f5862a'], silver: ['כספ כסופ', 'silver', '#b9c4d0'] };
   const LEVEL = { easy: ['קל קלה רגוע', 'easy calm relaxed peaceful'], hard: ['קשה קשוח_קרב', 'hard difficult'], insane: ['סיוט בלתי_אפשרי מטורפ', 'nightmare impossible insane'] };
   const PLACE = { 'ממלכת': ['ממלכה ממלכת', 'kingdom realm', 'Kingdom'], 'טירת': ['טירה טירת ארמונ מבצר מצודה מצודת', 'castle fortress palace citadel', 'Castle'], 'ארץ': ['ארצ', 'land country', 'Land'], 'עולם': ['עולמ', 'world', 'World'], 'מערת': ['מערה מערת', 'cave', 'Cave'], 'מגדל': ['מגדל_בודד', 'towerland', 'Tower'] };
   const SIDES = [[4, /מכל (ה)?(צד|כיוו|עבר)|מכל מקום|(from )?(all|every|four) (sides|directions|direction|side)|everywhere|מארבע/], [3, /משלוש|שלוש(ה)? (צד|כיוו)|three (sides|directions)|3 (sides|צד|כיוו)/], [2, /משני |שני (ה)?(צד|כיוו)|(two|both|2) (sides|directions|roads|gates)|2 (צד|כיוו)|משתי|שתי (דרכ|כניס)/]];
   // words that carry no meaning for a battle: read, and not reported as unknown
-  const SKIP = new Set('עמ של את אל על יש אינ בלי מתוכ תוכ בתוכ ליד כל כול גמ או אבל כי אז הוא היא המ הנ זה זאת אלה שלי שלכ אחד אחת בא באה באימ באות מגיע מגיעימ מגיעה תוקפ תוקפימ תוקפות שמ שמה ש ה ו ב ל מ כ מאוד ממש קצת הרבה וגמ רק עוד כמו לפני אחרי ביניהמ מלא מלאה חי חיימ גרימ גר נמצא שבה שבו שיש בה בו להמ לו לה אני רוצה קרב משחק מגדל מגדלימ המגדלימ צד צדדימ כיוונ כיוונימ מהצד בראשות בהנהגת מנהיג ראש שלטונ שולט מוביל בוס מלכ מלכה מלכת רודפת רודפות אחריי אחרינו אותי אותנו שרודפת שלנו שלהמ כולמ וגמ הולכ הולכימ הולכות רצ רצימ רצות לבושימ רשע רשעימ רשעה מפחיד מפחידה מפחידימ חמוד חמודה חמודימ יפה מפלצ מפלצת מפלצות יצור יצורימ אויב אויבימ דברימ חיה חיות שרודפ רודפ רודפימ נלחמ נלחמימ לוחמת אחרי_ב the a an of with and or in on at to from by is are that which who where it its my me i want there their they them very lots battle game tower towers side sides direction directions attack attacks attacking attacked come comes coming full has have having lives living led leader boss king queen monster monsters creature creatures enemy enemies be into under over near some all every both your our led ruled evil scary cute pretty walking running chasing angry bad wild'.split(' '));
+  const SKIP = new Set('עמ של את אל על יש אינ בלי מתוכ תוכ בתוכ ליד כל כול גמ או אבל כי אז הוא היא המ הנ זה זאת אלה שלי שלכ אחד אחת בא באה באימ באות מגיע מגיעימ מגיעה תוקפ תוקפימ תוקפות שמ שמה ש ה ו ב ל מ כ מאוד ממש קצת הרבה וגמ רק עוד כמו לפני אחרי ביניהמ מלא מלאה חי חיימ גרימ גר נמצא שבה שבו שיש בה בו להמ לו לה אני רוצה קרב משחק מגדל מגדלימ המגדלימ צד צדדימ כיוונ כיוונימ מהצד בראשות בהנהגת מנהיג ראש שלטונ שולט מוביל בוס מלכ מלכה מלכת רודפת רודפות אחריי אחרינו אותי אותנו שרודפת שלנו שלהמ כולמ וגמ הולכ הולכימ הולכות רצ רצימ רצות לבושימ רשע רשעימ רשעה מפחיד מפחידה מפחידימ חמוד חמודה חמודימ יפה מפלצ מפלצת מפלצות יצור יצורימ אויב אויבימ דברימ חיה חיות מלחמה במלחמה מתחת משוגע משוגעימ משוגעת משוגעות אחד_אחד שזורק שזורקימ זורקימ שרודפ רודפ רודפימ נלחמ נלחמימ לוחמת אחרי_ב the a an of with and or in on at to from by is are that which who where it its my me i want there their they them very lots battle game tower towers side sides direction directions attack attacks attacking attacked come comes coming full has have having lives living led leader boss king queen monster monsters creature creatures enemy enemies be into under over near some all every both your our led ruled evil scary cute pretty walking running chasing angry bad wild vs versus other each crazy war headed headedd'.split(' '));
 
   // ---- text -> plain tokens ----
   const FIN = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
@@ -226,7 +228,7 @@ const KW = (() => {
   const skip = w => SKIP.has(w) || (heb(w) && PRE.some(p => p && w.startsWith(p) && w.length - p.length >= 2 && SKIP.has(w.slice(p.length)))) || /^\d+$/.test(w) || NUM[w] !== undefined;
   const near = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; };
   // one wrong letter in a long word is a typo: "דרקונימם", "dragn"
-  function typo(w) { if (w.length < 5) return null; const t = PRE.filter(p => !p || (heb(w) && p.length === 1 && w.startsWith(p))).map(p => w.slice(p.length)).filter(x => x.length >= 5); for (const [k, h] of IDX) if (k.length >= 5 && (h.kind === 'foe' || h.kind === 'land') && t.some(x => x[0] === k[0] && near(x, k))) return { ...h, w, typo: k }; return null; }
+  function typo(w) { if (w.length < 6) return null; const t = PRE.filter(p => !p || (heb(w) && p.length === 1 && w.startsWith(p))).map(p => w.slice(p.length)).filter(x => x.length >= 6); for (const [k, h] of IDX) if (k.length >= 6 && (h.kind === 'foe' || h.kind === 'land') && t.some(x => x[0] === k[0] && near(x, k))) return { ...h, w, typo: k }; return null; }
 
   // ---- the reader ----
   // returns { foes: [{ id, powers: [], hue, n }], boss, lands, sides, sky, road, level, place, unknown: [], known: [] , lang }
@@ -248,14 +250,15 @@ const KW = (() => {
       h.at = m.index; toks.push(h);
     }
     const en = out.lang === 'en'; let neg = false, last = null, pend = { powers: [], hue: null, n: 0 }, kingOf = false;
-    const addFoe = (id, t) => { const f = { id, powers: [], hue: null, n: 0, lead: kingOf || (ledAt >= 0 && t.at >= ledAt) }; out.foes.push(f); f.powers.push(...pend.powers); f.hue = pend.hue; f.n = pend.n; pend = { powers: [], hue: null, n: 0 }; kingOf = false; return f; };
+    const addFoe = (id, t) => { const f = { id, powers: [], hue: null, n: 0, lead: kingOf || (ledAt >= 0 && t.at >= ledAt) }; out.foes.push(f); f.pl = heb(t.w) ? /(ימ|ות|ייכ|ינ)$/.test(t.w) : /^zz/.test(t.w) || /(s|mice|men|sheep|fish|wolves)$/.test(t.w); f.powers.push(...pend.powers); f.hue = pend.hue; f.n = pend.n; pend = { powers: [], hue: null, n: 0 }; kingOf = false; return f; };
     toks.forEach((t, i) => {
       const nx = toks[i + 1], nextFoe = nx && nx.kind === 'foe' || (nx && (nx.kind === 'power' || nx.kind === 'hue' || nx.kind === 'num' || nx.kind === 'land') && toks[i + 2] && toks[i + 2].kind === 'foe');
       if (/^(בלי|ללא|without|no|not|אינ)$/.test(t.w)) { neg = true; return; }
       if (t.kind === 'skip') { if (/^(ה|ו)?(מלכ|מלכת|מלכה|בוס)$/.test(t.w) || /^(king|queen|boss|leader)$/.test(t.w)) { if (nx && (nx.kind === 'foe' || (nx.kind === 'skip' && toks[i + 2] && toks[i + 2].kind === 'foe'))) kingOf = true; else if (en && last && toks[i - 1] === last.t) last.f.lead = true; } return; }
       if (neg && t.kind !== 'unk') { neg = false; return; } neg = false;
       if (t.kind === 'num') { if (t.n > 1) pend.n = t.n; return; }
-      if (t.kind === 'foe' && t.id === 'giant' && !en && last && toks[i - 1] && (toks[i - 1] === last.t || toks[i - 1].kind === 'power' || toks[i - 1].kind === 'hue') && !/^ו/.test(t.w)) { last.f.powers.push('big'); return; }
+      let pv = i - 1; while (pv >= 0 && /^(אחד|אחת|מאוד|ממש|מאד)$/.test(toks[pv].w)) pv--;
+      if (t.kind === 'foe' && t.id === 'giant' && !en && last && toks[pv] && (toks[pv] === last.t || toks[pv].kind === 'power' || toks[pv].kind === 'hue') && !/^ו/.test(t.w)) { last.f.powers.push('big'); return; }
       if (t.kind === 'foe') { const same = out.foes.find(f => f.id === t.id); if (same) { same.again = (same.again || 1) + 1; same.lead = same.lead || kingOf; if (pend.n) same.n = pend.n; same.powers.push(...pend.powers); pend = { powers: [], hue: null, n: 0 }; kingOf = false; last = { f: same, t }; } else { const f = addFoe(t.id, t); last = { f, t }; } }
       else if (t.kind === 'power') {
         if (en) { if (nextFoe) pend.powers.push(t.id); else if (last) last.f.powers.push(t.id); else pend.powers.push(t.id); }
@@ -288,13 +291,13 @@ const KW = (() => {
   function cook(r, text) {
     const rnd = rng(hash(norm(String(text || '')) || 'kingdom')), pick = a => a[Math.floor(rnd() * a.length)], drew = [];
     const lands = r.lands.slice(0, 2); if (!lands.length) { lands.push(home(r.foes, pick)); drew.push('land'); }
-    let foes = r.foes.slice(0, 4).map(f => ({ id: f.id, powers: uniq(f.powers).slice(0, 4), hue: f.hue, n: f.n, lead: f.lead }));
+    let foes = r.foes.slice(0, 4).map(f => ({ id: f.id, powers: uniq(f.powers).slice(0, 4), hue: f.hue, n: f.n, lead: f.lead, pl: f.pl }));
     const by = B[lands[0]].by;
     if (!foes.length) { foes = by.filter(x => x[0] !== '!').map(id => ({ id, powers: [], hue: null, n: 0 })); foes.push({ id: by.find(x => x[0] === '!').slice(1), powers: [], hue: null, n: 0, lead: true }); if (r.loose) foes[0].powers.push(...r.loose); drew.push('foes'); }
     // who leads: the one the player named as leader, else a lone "one big X", else the biggest creature
     const SZ = { t: 0, s: 1, m: 2, l: 3, h: 4 }, w = f => SZ[C[f.id].size] + (f.powers.includes('big') ? 3 : 0) - (f.powers.includes('tiny') ? 3 : 0) - (f.powers.includes('many') ? 2 : 0);
-    let lead = foes.find(f => f.lead) || (foes.length > 1 ? foes.slice().sort((a, b) => w(b) - w(a))[0] : null);
-    const boss = lead ? { ...lead } : { ...foes[0] }, soloBoss = lead && foes.length > 1;
+    const big = a => a.slice().sort((x, y) => w(y) - w(x))[0], ones = foes.filter(f => !f.pl && !(f.n > 1)), lead = foes.find(f => f.lead) || (foes.length > 1 && ones.length && ones.length < foes.length ? big(ones) : null), top = lead || big(foes);   // "skeletons and a witch": the witch leads; "cats and dogs": both march and the bigger one wears the crown
+    const boss = { ...top }, soloBoss = lead && foes.length > 1;
     let units = soloBoss ? foes.filter(f => f !== lead) : foes.slice();
     return { lands, sky: r.sky, sides: r.sides || 1, road: r.road, level: r.level, hue: r.hue, place: r.place, units, boss, v: Math.floor(rnd() * 1296), drew, lang: r.lang };
   }
