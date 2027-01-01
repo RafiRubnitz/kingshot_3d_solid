@@ -54,10 +54,9 @@
   const KMAT = {};
 
   // ---- stealing a tower ----
-  const WORD = ['גונב', 'חטף לך מגדל! להרוג אותו לפני השער'];
   function take(eng, e, p) {
     const def = TowerRegistry.get(p.type), m = def.buildModel(p.level, eng.lib); if (!m) return; p.taken = e; p.max0 = p.maxLevel; p.maxLevel = p.level; p.stunT = 9999; if (p.stunEl) p.stunEl.style.display = 'none'; if (p.structMesh) { p.group.remove(p.structMesh); p.structMesh = null; }
-    const g = new THREE.Group(); g.add(m); g.scale.setScalar(0.72); eng.entityLayer.add(g); e.loot = { p, g, sway: 0 }; eng.spawnParticles(p.x, p.y + 1, p.z, '#d6c29a', 14, 8); if (eng.audio) eng.audio.boom(); eng.sceneMgr.shake = Math.max(eng.sceneMgr.shake || 0, 0.8); eng.showBanner(`${KW.C[e.def.clay.f.id].em} ${KW.one(e.def.clay.f.id)} ${WORD[1]}`, 2.6);
+    const g = new THREE.Group(); g.add(m); g.scale.setScalar(0.72); eng.entityLayer.add(g); e.loot = { p, g, sway: 0 }; eng.spawnParticles(p.x, p.y + 1, p.z, '#d6c29a', 14, 8); if (eng.audio) eng.audio.boom(); eng.sceneMgr.shake = Math.max(eng.sceneMgr.shake || 0, 0.8); eng.showBanner(`${KW.C[e.def.clay.f.id].em} ${KW.one(e.def.clay.f.id)} עם המגדל שלך! תעצור לפני השער`, 2.6);
   }
   function drop(eng, e, back) {                              // back: the tower returns whole; otherwise it loses a level
     const { p, g } = e.loot; e.loot = null; eng.entityLayer.remove(g); p.taken = null; p.maxLevel = p.max0; p.stunT = 0.01; if (!back) p.level = Math.max(0, p.level - 1); eng.rebuildPadMesh(p); eng.spawnParticles(p.x, p.y + 1, p.z, back ? '#fde047' : '#9aa0a8', 14, 8);

@@ -324,11 +324,14 @@ const KW = (() => {
   }
   const powersOf = f => { const own = C[f.id].powers, p = uniq(own.concat(f.powers)); return p.filter(x => !(x === 'many' && (f.n > 0 && f.n < 20)) && !(x === 'slow' && f.powers.includes('fast')) && !(x === 'fire' && ['ice', 'pale'].includes(f.hue)) ).concat(['ice', 'pale'].includes(f.hue) && p.includes('fire') ? ['chill'] : []); };
   function tell(f, lang = 'he') { const c = C[f.id], sh = f.powers.filter(p => T[p] && p !== 'many').slice(0, 2).map(p => lang === 'en' ? T[p].et : FEM.has(f.id) ? fem(T[p].ht) : T[p].ht); return { em: c.em, name: lang === 'en' ? c.ep : c.hp, does: sh.join(lang === 'en' ? ', ' : ', ') }; }
+  // one creature, the boss: "עף", or "עפה" for a banana
+  const ONE_DOES = { fly: ['עף', 'עפה'], steal: ['גונב מגדלים', 'גונבת מגדלים'], split: ['מתפצל', 'מתפצלת'], burrow: ['חופר מתחת לאדמה', 'חופרת מתחת לאדמה'], blink: ['משתגר', 'משתגרת'], phase: ['נעלם', 'נעלמת'], heal: ['מרפא', 'מרפאה'], raise: ['מקים מתים', 'מקימה מתים'], boom: ['מתפוצץ', 'מתפוצצת'], armor: ['משוריין', 'משוריינת'], fire: ['יורק אש', 'יורקת אש'], chill: ['מקפיא מגדלים', 'מקפיאה מגדלים'], lay: ['מטיל ביצים', 'מטילה ביצים'], eat: ['אוכל חברים', 'אוכלת חברים'], grow: ['גדל בדרך', 'גדלה בדרך'], hop: ['קופץ', 'קופצת'], weave: ['מתחמק', 'מתחמקת'], web: ['מאט מגדלים', 'מאטה מגדלים'], fast: ['מהיר', 'מהירה'], slow: ['איטי', 'איטית'], big: ['ענק', 'ענקית'], tiny: ['קטנטן', 'קטנטנה'], strong: ['חזק', 'חזקה'] };
+  function does1(f) { const n = one(f.id), w = n.split(' ')[0], fm = /(ה|ת)$/.test(w) && !/^(אריה|חוזה)$/.test(w) ? 1 : 0; return f.powers.filter(p => ONE_DOES[p]).slice(0, 2).map(p => ONE_DOES[p][fm]).join(', '); }
   // the lines "what I understood", for the writing screen and the intro card
   function chips(k, r) {
     const en = (r && r.lang) === 'en', o = [], drew = k.drew || [];
     k.lands.forEach(l => o.push({ em: B[l].em, t: en ? B[l].en1 : B[l].hn, auto: drew.includes('land') }));
-    const seen = new Set(); k.units.concat([k.boss]).forEach((f, i) => { const d = tell(f, en ? 'en' : 'he'), last = i === k.units.length; if (seen.has(f.id) && !last) return; if (last && seen.has(f.id)) return; seen.add(f.id); o.push({ em: d.em, t: (last ? (en ? 'boss: ' : 'בוס: ') + one(f.id, en ? 'en' : 'he') : d.name) + (d.does ? ` (${d.does})` : ''), boss: last, auto: drew.includes('foes') }); });
+    const seen = new Set(); k.units.concat([k.boss]).forEach((f, i) => { const d = tell(f, en ? 'en' : 'he'), last = i === k.units.length; if (seen.has(f.id) && !last) return; if (last && seen.has(f.id)) return; seen.add(f.id); o.push({ em: d.em, t: (last ? (en ? 'boss: ' : 'בוס: ') + one(f.id, en ? 'en' : 'he') : d.name) + ((last && !en ? does1(f) : d.does) ? ` (${last && !en ? does1(f) : d.does})` : ''), boss: last, auto: drew.includes('foes') }); });
     if (k.sides > 1) o.push({ em: '🚪', t: en ? (k.sides === 4 ? 'from every side' : `${k.sides} gates`) : k.sides === 4 ? 'מכל הצדדים' : k.sides === 3 ? 'משלושה צדדים' : 'משני צדדים' });
     if (k.sky) o.push({ em: SKY[k.sky][0], t: SKY[k.sky][en ? 4 : 3] });
     if (k.road) o.push({ em: '🛤️', t: { bridge: ['גשר', 'bridge'], maze: ['מבוך', 'maze'], river: ['נהר', 'river'], straight: ['דרך קצרה', 'short road'], winding: ['דרך ארוכה', 'long road'] }[k.road][en ? 1 : 0] });
@@ -338,5 +341,5 @@ const KW = (() => {
   // rude words: a friend's link that has one shows only the generated name, never the sentence (the list is short and misses a lot)
   const RUDE = /(זונ|שרמוט|כוס ?אמ|מניאק|בנ ?זונה|הומו|קוקסינל|זינ|לזיינ|חרא|נאצי|היטלר|fuck|shit|bitch|cunt|nigg|fag|whore|slut|dick|porn|sex|סקס|פורנו|hitler|nazi|rape|אונס)/;
   const rude = t => RUDE.test(norm(String(t || '')));
-  return { C, B, T, SKY, HUES, one, read, cook, str, parse, name, chips, tell, powersOf, rude, norm, hash, rng, make(text) { const r = read(text), k = cook(r, text); return { read: r, k, recipe: str(k) }; } };
+  return { C, B, T, SKY, HUES, one, read, cook, str, parse, name, chips, tell, does1, powersOf, rude, norm, hash, rng, make(text) { const r = read(text), k = cook(r, text); return { read: r, k, recipe: str(k) }; } };
 })();
