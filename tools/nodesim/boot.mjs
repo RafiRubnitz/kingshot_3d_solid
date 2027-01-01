@@ -3,15 +3,19 @@
 // Needs (outside the repo, KSTOOLS=/root/kstools): npm i jsdom gl @napi-rs/canvas ; three.min.js r128 (THREE_JS=path).
 // For pictures also Xvfb: `Xvfb :99 -screen 0 1280x1024x24 +extension GLX &` and DISPLAY=:99.
 import fs from 'fs'; import path from 'path'; import vm from 'vm'; import { createRequire } from 'module';
-const KST = process.env.KSTOOLS || '/root/kstools';
+const KST = process.env.KSTOOLS || (fs.existsSync('/root/kstools/node_modules') ? '/root/kstools' : '/root/simkit');
 const req = createRequire(path.join(KST, 'x.js'));
-const { JSDOM } = req('jsdom'); const { createCanvas, loadImage } = req('@napi-rs/canvas');
+let JSDOM = null, HWin = null; try { ({ JSDOM } = req('jsdom')); } catch (_) { ({ Window: HWin } = req('happy-dom')); }      // either page library works
+let nc; try { nc = req('@napi-rs/canvas'); } catch (_) { nc = createRequire('/opt/node-tools/x.js')('@napi-rs/canvas'); }
+const { createCanvas, loadImage } = nc;
 const THREE_JS = process.env.THREE_JS || '/mnt/project-files/kingshot/tools/studio/three.min.js';
 
 export async function boot(repo, { query = '', render = false, width = 390, height = 844, seed = 1, now = null, storage = {}, models = true, touch = true } = {}) {
   repo = path.resolve(repo);
   const html = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
-  const dom = new JSDOM(html.replace(/<script[^>]*>[\s\S]*?<\/script>/g, ''), { url: 'http://localhost/' + query, pretendToBeVisual: false });
+  const page = html.replace(/<script[^>]*>[\s\S]*?<\/script>/g, '');
+  const mk = () => { const w = new HWin({ url: 'http://localhost/' + query, settings: { disableJavaScriptEvaluation: true, disableCSSFileLoading: true, disableJavaScriptFileLoading: true } }); w.document.write(page.replace(/<link[^>]*>/g, '')); return { window: w }; };
+  const dom = JSDOM ? new JSDOM(page, { url: 'http://localhost/' + query, pretendToBeVisual: false }) : mk();
   const W = dom.window, G = globalThis;
   const put = (k, v) => Object.defineProperty(G, k, { value: v, writable: true, configurable: true });
   const errs = []; 
@@ -50,7 +54,9 @@ export async function boot(repo, { query = '', render = false, width = 390, heig
     set src(u) { this._s = u; pend++; readUrl(u).then(b => loadImage(b)).then(i => { this.__img = i; this.width = this.naturalWidth = i.width; this.height = this.naturalHeight = i.height; this.complete = true; this._f('load'); }).catch(() => this._f('error')).finally(() => pend--); } get src() { return this._s; } }
   put('Image', Img); put('HTMLImageElement', Img);
   const ce = W.document.createElement.bind(W.document), ceNS = W.document.createElementNS.bind(W.document);
-  W.document.createElementNS = (ns, t) => t === 'img' ? new Img() : ceNS(ns, t);
+  let parsing = 0;                                          // happy-dom builds its own <img> tags through this call too
+  if (!JSDOM) { const d = Object.getOwnPropertyDescriptor(W.Element.prototype, 'innerHTML'); Object.defineProperty(W.Element.prototype, 'innerHTML', { ...d, set(v) { parsing++; try { d.set.call(this, v); } finally { parsing--; } } }); }
+  W.document.createElementNS = (ns, t, ...a) => t === 'img' && !parsing ? new Img() : ceNS(ns, t, ...a);
   let pend = 0; const blobs = new Map(); let bn = 0;
   put('__pending', () => pend);
   const URL0 = G.URL; URL0.createObjectURL = b => { const k = 'blob:ns/' + (++bn); blobs.set(k, b); return k; }; URL0.revokeObjectURL = () => {};

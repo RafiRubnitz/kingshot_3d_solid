@@ -100,6 +100,7 @@ class GameEngine {
       applyWorldMap(param, q.get('plan'));
       return param;
     }
+    if (typeof Kingdom !== 'undefined') { const id = Kingdom.boot(); if (id) { this.allMapsUnlocked = true; applyWorldMap(id, 'kingdom'); WorldLayout.hpMult = null; return id; } }   // ?k=: a player's kingdom (js/82)
     const today = DayPlan.today();
     let day = typeof Challenge !== 'undefined' && Challenge.day ? Challenge.day(today) : today;
     if (/^\d+$/.test(q.get('day') || '')) day = Math.min(today + 400, +q.get('day'));
@@ -887,7 +888,7 @@ class GameEngine {
       const counts = {};
       for (const g of w.groups) counts[g.type] = (counts[g.type] || 0) + g.count;
       const units = Object.entries(counts).map(([t, n]) => { const d = EnemyRegistry.get(t); return `<span><img src="${d.portrait}" alt="${d.name}" />×${n}</span>`; }).join('');
-      return `<div class="plan-row${counts.boss ? ' boss' : ''}"><span>${w.label}</span><span class="pr-units">${units}</span></div>`;
+      return `<div class="plan-row${Object.keys(counts).some(t => EnemyRegistry.get(t).isBoss) ? ' boss' : ''}"><span>${w.label}</span><span class="pr-units">${units}</span></div>`;
     }).join('');
   }
 
@@ -896,7 +897,7 @@ class GameEngine {
     const key = `${plan.name}-${this.waveIndex}`; if (key === this.planKey) return; this.planKey = key;
     document.getElementById('plan-name').textContent = plan.name;
     document.getElementById('plan-strip').innerHTML = WAVES.map((w, i) => {
-      const boss = w.groups.some(g => g.type === 'boss');
+      const boss = w.groups.some(g => EnemyRegistry.get(g.type).isBoss);
       return `<i class="${boss ? 'boss' : ''}${i < this.waveIndex ? ' done' : ''}${i === this.waveIndex ? ' now' : ''}">${boss ? '💀' : ''}</i>`;
     }).join('');
   }
@@ -1221,7 +1222,7 @@ class GameEngine {
       if (e.def.isBoss && slowMult > 0) this.updateBossStomp(e, dt);
 
       e.dist += e.speed * slowMult * dt;
-      const p = this.worldMap.sampleCurve(e.dist, e.lane);
+      const p = this.worldMap.sampleCurve(e.dist, e.lane, e.road);
       e.x = p.x; e.y = p.y; e.z = p.z;
       e.wobble += dt * e.speed * slowMult * 2.4;
 
@@ -1248,7 +1249,7 @@ class GameEngine {
       }
 
       // Optional barricade pushback
-      if (barricade && Math.hypot(e.x - barricade.x, e.z - barricade.z) < 2.8) {
+      if (barricade && !e.air && Math.hypot(e.x - barricade.x, e.z - barricade.z) < 2.8) {
         e.dist -= e.speed * 0.62 * dt;
       }
 

@@ -122,7 +122,8 @@ class WorldMap {
     }
   }
 
-  sampleCurve(dist, laneOffset = 0) {
+  sampleCurve(dist, laneOffset = 0, road = 0) {
+    if (road && this.roadAt) return this.roadAt(dist, laneOffset, road);     // a kingdom's second gate or flight path (js/83)
     const u = Math.max(0, Math.min(1, dist / this.totalLen));
     const p = this.curve.getPointAt(u);
     const t = this.curve.getTangentAt(u);
@@ -249,6 +250,7 @@ class WorldMap {
     // dense road samples for distance tests
     this.roadDense = [];
     for (let i = 0; i <= 360; i++) this.roadDense.push(this.curve.getPointAt(i / 360));
+    if (this.moreRoads) this.moreRoads();                                    // kingdoms (js/83): roads from other gates
     const roadDist = (x, z) => {
       let m = Infinity;
       for (const r of this.roadDense) { const d = (x - r.x) * (x - r.x) + (z - r.z) * (z - r.z); if (d < m) m = d; }
@@ -284,6 +286,7 @@ class WorldMap {
         this.rh[j * this.rg.nx + i] = Math.max(-2.6, amp * (n * 0.85 + edge * 0.6)) * this.keepOut(x, z);
       }
     }
+    if (this.shapeLand) this.shapeLand();                                    // kingdoms (js/83): seas, islands, high mountains
   }
 
   reliefAt(x, z) {
@@ -309,6 +312,7 @@ class WorldMap {
     const onPlateau = (x, z, pad = 0) => x >= p.minX - pad && x <= p.maxX + pad && z >= p.minZ - pad && z <= p.maxZ + pad;
     const nearRoad = (x, z, d) => this.roadDense.some(r => (x - r.x) * (x - r.x) + (z - r.z) * (z - r.z) < d * d);
     const nearPad = (x, z, d) => WorldLayout.initialPads.some(pd => Math.hypot(x - pd.bx * SCALE, z - pd.bz * SCALE) < d);
+    const wet = (x, z) => !!(theme && (theme.noBush || theme.liquid && this.reliefAt(x, z) < theme.liquid.y));
     const sp = this.curve.getPointAt(0);
     const c = WorldLayout.castle;
     const dummy = new THREE.Object3D();
@@ -354,7 +358,7 @@ class WorldMap {
     const bushes = [];
     for (let t = 0; t < 900 && bushes.length < 70; t++) {
       const x = (rnd() * 2 - 1) * hw, z = (rnd() * 2 - 1) * hd;
-      if (onPlateau(x, z, 3) || nearRoad(x, z, 7) || nearPad(x, z, 5) || Math.hypot(x - sp.x, z - sp.z) < 10) continue;
+      if (wet(x, z) || onPlateau(x, z, 3) || nearRoad(x, z, 7) || nearPad(x, z, 5) || Math.hypot(x - sp.x, z - sp.z) < 10) continue;
       const s = 0.7 + rnd() * 0.8;
       bushes.push({ x, y: this.getHeightAt(x, z) + s * 0.25, z, ry: rnd() * 6.3, sx: s * (1 + rnd() * 0.5), sy: s * 0.75, sz: s * (1 + rnd() * 0.4) });
     }
@@ -383,7 +387,7 @@ class WorldMap {
         if (rnd() > 0.2) continue;
         y = p.y + 0.05;
       } else {
-        if (onPlateau(x, z, 1.5) || nearRoad(x, z, 5.4) || nearPad(x, z, 3.5)) continue;
+        if (wet(x, z) || onPlateau(x, z, 1.5) || nearRoad(x, z, 5.4) || nearPad(x, z, 3.5)) continue;
         y = this.getHeightAt(x, z);
       }
       const s = 0.6 + rnd() * 0.6;
@@ -808,6 +812,7 @@ class WorldMap {
     const out = {};
     for (const k in orig) out[k] = new THREE.Color(orig[k]);
     const kind = WorldMap.themeKind(theme);
+    if (theme && theme.foliage) { ['deep', 'mid', 'top'].forEach((k, i) => out[k].set(theme.foliage[i])); return { ...out, kind }; }
     const v = new THREE.Color(theme && theme.valleyColor ? theme.valleyColor : '#267f3b');
     if (kind === 'green') {
       // golden-hour olive: dark olive pines, warmer olive-gold crowns (art direction palette)
@@ -951,6 +956,8 @@ class WorldMap {
     this.group.add(gateGroup); this.spawnGate = gateGroup;
 
     const isClearForTree = (x, z) => {
+      if (theme && (theme.noTrees || theme.liquid && this.reliefAt(x, z) < theme.liquid.y)) return false;
+      if (this.nearMore && this.nearMore(x, z, 7.2)) return false;
       if (x >= p.minX - 2.4 && x <= p.maxX + 2.4 && z >= p.minZ - 2.4 && z <= p.maxZ + 2.4) return false;
       if (Math.hypot(x - sp.x, z - sp.z) < 9) return false;
       for (let i = 0; i < this.roadSamples.length; i += 2) {

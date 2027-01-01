@@ -52,7 +52,7 @@ class MinimapRenderer {
     const rs = this.worldMap.roadSamples;
     for (let idx = 0; idx < rs.length; idx++) {
       const m = this.toMap(rs[idx].x, rs[idx].z);
-      if (idx === 0) ctx.moveTo(m.mx, m.my); else ctx.lineTo(m.mx, m.my);
+      if (idx === 0 || rs[idx].brk) ctx.moveTo(m.mx, m.my); else ctx.lineTo(m.mx, m.my);
     }
     ctx.stroke();
 
@@ -66,9 +66,9 @@ class MinimapRenderer {
     // Enemies
     for (const e of enemies) {
       const m = this.toMap(e.x, e.z);
-      ctx.fillStyle = e.type === 'boss' ? '#fde047' : e.type === 'sapper' ? '#fb923c' : '#ef4444';
+      ctx.fillStyle = e.def.isBoss ? '#fde047' : e.type === 'sapper' ? '#fb923c' : '#ef4444';
       ctx.beginPath();
-      ctx.arc(m.mx, m.my, e.type === 'boss' ? 5.5 : 3.2, 0, Math.PI * 2);
+      ctx.arc(m.mx, m.my, e.def.isBoss ? 5.5 : 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
 

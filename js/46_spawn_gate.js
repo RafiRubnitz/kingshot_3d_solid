@@ -313,6 +313,7 @@
     if (w && w.spawnGate && (!this.sgGate || this.sgGate.src !== w.spawnGate)) {
       if (this.sgGate && this.sgGate.g.parent) this.sgGate.g.parent.remove(this.sgGate.g);
       this.sgGate = buildGate(w, w.spawnGate); this.sgGate.src = w.spawnGate;
+      this.sgMore = (w.moreGates || []).map(g => buildGate(w, g));             // kingdoms: one more gate per side
     }
     const s = this.sgGate;
     if (s) {
@@ -323,6 +324,7 @@
         f.m.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
         f.m.position.y = f.base + (k - 1) * 0.6;
       });
+      if (this.sgMore) for (const m of this.sgMore) { m.flames.forEach(f => { const k = 1 + 0.18 * Math.sin(t * 13 + f.ph); f.m.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k)); }); m.burst = Math.max(0, m.burst - (dt || 0) * 2.5); const k = 1 + m.burst * 0.12; m.portal.scale.set(4.35 * k, 4.6 * k, 1); }
       if (PHYS) bannerPhys(this, s, dt || 0, t);
       else s.banners.forEach(b => { b.p.rotation.x = 0.12 + Math.sin(t * 1.6 + b.ph) * 0.1; b.p.rotation.z = Math.sin(t * 1.1 + b.ph) * 0.05; });
       s.burst = Math.max(0, s.burst - (dt || 0) * 2.5);

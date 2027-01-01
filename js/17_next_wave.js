@@ -44,11 +44,11 @@
     if (!w) return false;
     const counts = {};
     for (const g of w.groups) counts[g.type] = (counts[g.type] || 0) + g.count;
-    const bosses = counts.boss || 0;
+    let bosses = 0; for (const t in counts) if ((EnemyRegistry.get(t) || {}).isBoss) bosses += counts[t];
     q('.nw-label').textContent = w.label;
     q('.nw-units').innerHTML = Object.entries(counts).map(([t, n]) => {
       const d = EnemyRegistry.get(t) || {};
-      return `<span class="${t === 'boss' ? 'b' : ''}">${d.portrait ? `<img src="${d.portrait}" alt="${d.name || t}" />` : (d.name || t)}×${n}</span>`;
+      return `<span class="${d.isBoss ? 'b' : ''}">${d.portrait ? `<img src="${d.portrait}" alt="${d.name || t}" />` : (d.name || t)}×${n}</span>`;
     }).join('');
     q('.nw-warn').textContent = bosses > 1 ? `💀 ${bosses} ענקים בגל הזה: שמור את ההקפאה בשבילם` : '💀 ענק בגל הזה: שמור את ההקפאה בשבילו';
     card.classList.toggle('boss', bosses > 0);
