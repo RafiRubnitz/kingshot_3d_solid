@@ -292,6 +292,7 @@ const KW = (() => {
     const rnd = rng(hash(norm(String(text || '')) || 'kingdom')), pick = a => a[Math.floor(rnd() * a.length)], drew = [];
     const lands = r.lands.slice(0, 2); if (!lands.length) { lands.push(home(r.foes, pick)); drew.push('land'); }
     let foes = r.foes.slice(0, 4).map(f => ({ id: f.id, powers: uniq(f.powers).slice(0, 4), hue: f.hue, n: f.n, lead: f.lead, pl: f.pl }));
+    for (const f of foes) if (f.id === 'dragon' && !f.hue) f.hue = { ice: 'ice', crystal: 'gem', space: 'cosmic', swamp: 'toxic', grave: 'pale', candy: 'pink' }[lands[0]] || null;   // a dragon takes after its land
     const by = B[lands[0]].by;
     if (!foes.length) { foes = by.filter(x => x[0] !== '!').map(id => ({ id, powers: [], hue: null, n: 0 })); foes.push({ id: by.find(x => x[0] === '!').slice(1), powers: [], hue: null, n: 0, lead: true }); if (r.loose) foes[0].powers.push(...r.loose); drew.push('foes'); }
     // who leads: the one the player named as leader, else a lone "one big X", else the biggest creature

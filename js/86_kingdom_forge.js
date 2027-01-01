@@ -7,6 +7,7 @@
 // =========================================================================
 const Forge = (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), F = n => Math.round(n).toLocaleString('en-US'), $ = id => document.getElementById(id);
+  const SHOWN = Kingdom.on || /[?&]forge=1\b/.test(location.search);          // the door: closed on the daily battle until checked on a phone
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, KEY = 'ks_kingdoms', api = { open: false };
   const mine = { load() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }, save(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 30))); } catch (_) {} },
     put(o) { const a = this.load(), i = a.findIndex(x => x.r === o.r), old = i >= 0 ? a.splice(i, 1)[0] : {}; a.unshift({ ...old, ...o, best: Math.max(old.best || 0, o.best || 0), at: Date.now() }); this.save(a); } };
@@ -137,7 +138,7 @@ const Forge = (() => {
   if (typeof GameEngine !== 'undefined') {
     const P = GameEngine.prototype, up0 = P.update, show0 = DailyResult.show, bank0 = P.bankedScore, tgt0 = P.scoreTarget, plan0 = P.renderPlan, pause0 = P.togglePause;
     // the battle waits while the player writes or reads the card
-    P.update = function (dt) { if (api.open || api.card) return; if (!this._kfBtn) hud(this); const r = up0.apply(this, arguments), b = this._kfBtn; if (b && b !== true) { const s = this.waveIndex > 0 || this.waveState !== 'prep'; if (s !== b._s) { b._s = s; b.classList.toggle('small', s); } } return r; };
+    P.update = function (dt) { if (api.open || api.card) return; if (!this._kfBtn && SHOWN) hud(this); const r = up0.apply(this, arguments), b = this._kfBtn; if (b && b !== true) { const s = this.waveIndex > 0 || this.waveState !== 'prep'; if (s !== b._s) { b._s = s; b.classList.toggle('small', s); } } return r; };
     DailyResult.show = function (eng, win) { if (Kingdom.on) return end(eng, win); return show0.apply(this, arguments); };
     P.bankedScore = function () { if (!Kingdom.on) return bank0.apply(this, arguments); const R = this.run, c = Math.min(Kingdom.WN, this.waveIndex); let n = c * WAVE; for (let i = 0; i < c; i++) if (!(R.lost[i] > 0)) n += CLEAN; return n; };
     P.scoreTarget = function () { if (!Kingdom.on) return tgt0.apply(this, arguments); return Kingdom.from ? { name: Kingdom.from.name || 'חבר', score: Kingdom.from.score } : null; };

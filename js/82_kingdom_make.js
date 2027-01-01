@@ -102,7 +102,8 @@ const Kingdom = (() => {
     }
     const add = (t, bx, bz, zone, i) => { placed.push([bx * S3, bz * S3]); const r = range(t); road.forEach((p, q2) => { if (Math.hypot(p[0] - bx * S3, p[1] - bz * S3) <= r) cov[q2]++; }); list.push({ id: `k_${t}_${i}`, bx, bz, zone, type: t, level: 0, costs: [...COSTS[t]] }); };
     // one arrow and one magic tower stay by the castle: they see the last stretch and everything that flies in
-    const top = b.initialPads.filter(p => p.zone === 'plateau' && (TOWER_STATS[p.type] || p.type === 'barracks')); top.slice(0, 2).forEach((p, i) => { const t = set.indexOf(i ? 'magic' : 'ballista'); add(set.splice(t, 1)[0], p.bx, p.bz, 'plateau', i); });
+    const hill = []; for (let x = W.pl.minX + 5; x <= W.pl.maxX - 5; x += 1.5) for (let z = W.pl.minZ + 5; z <= W.pl.maxZ - 5; z += 1.5) if (Math.hypot(x - b.castle.x * S3, z - b.castle.z * S3) > (b.castle.collisionRadius || 6) + 4 && Math.hypot(x - rp.xCenter * S3, z - rp.zTop * S3) > 8) hill.push([Math.round(x / S3 * 4) / 4, Math.round(z / S3 * 4) / 4]);
+    ['ballista', 'magic'].forEach((t, i) => { const r = range(t); let best = null, bn = 27; for (const [bx, bz] of hill) { const x = bx * S3, z = bz * S3; if (placed.some(p => Math.hypot(p[0] - x, p[1] - z) < 8.4)) continue; let n = 0; for (const p of road) if (Math.hypot(p[0] - x, p[1] - z) <= r) n += 2; n -= Math.hypot(x - b.castle.x * S3, z - b.castle.z * S3) * 0.25; if (n > bn) { bn = n; best = [bx, bz]; } } if (best) { set.splice(set.indexOf(t), 1); add(t, best[0], best[1], 'plateau', i); } });
     set.sort((a, c) => range(c) - range(a)).forEach((t, i) => {
       let best = null, bs = -1; const r = range(t); for (const [bx, bz] of cand) { const x = bx * S3, z = bz * S3; if (placed.some(p => Math.hypot(p[0] - x, p[1] - z) < 8.4)) continue; let s = 0, n = 0; for (let j = 0; j < road.length; j++) if (Math.hypot(road[j][0] - x, road[j][1] - z) <= r) { s += 1 / (1 + 2 * cov[j]); n++; } if (n * 2 < 26) continue; s += R() * 0.6; if (s > bs) { bs = s; best = [bx, bz]; } }
       if (best) add(t, best[0], best[1], 'valley', i + 2);
@@ -162,10 +163,10 @@ const Kingdom = (() => {
     }
     return castle / GameConfig.CASTLE_BASE_HP;
   }
-  const WN = 6, AIM = { easy: 0.97, hard: 0.3, insane: 0.05 }, FIT = { a: 1.06, air: 1.12 };
+  const WN = 6, AIM = { easy: 0.97, hard: 0.3, insane: 0.05 }, FIT = { a: 1.06, air: 1.1, bigAir: 0.86 };
   const thin = K => { for (const w of K.plan.waves) for (const g of w.groups) if (g.type !== 'kb') { g.count = Math.max(1, Math.round(g.count * 0.66)); g.interval = +(g.interval * 1.4).toFixed(2); } };
   function weigh(K) {
-    const aim = AIM[K.k.level] || 0.72, avg = (h, n) => { let a = 0; for (let i = 0; i < n; i++) a += battle(K, h, 11 + i * 18); return a / n; }, tune = FIT.a * (K.W.airK === 1 && K.T.boss.air ? FIT.air : 1) * (K.k.level === 'easy' ? 0.8 : K.k.level === 'insane' ? 1.12 : 1);
+    const aim = AIM[K.k.level] || 0.72, avg = (h, n) => { let a = 0; for (let i = 0; i < n; i++) a += battle(K, h, 11 + i * 18); return a / n; }, tune = FIT.a * (K.W.airK === 1 && K.T.boss.air ? (K.T.units[K.T.units.length - 1].hp > 90 ? FIT.bigAir : FIT.air) : 1) * (K.k.level === 'easy' ? 0.8 : K.k.level === 'insane' ? 1.12 : 1);
     for (let round = 0; ; round++) {
       let lo = 0.12, hi = 16; for (let i = 0; i < 9; i++) { const m = Math.sqrt(lo * hi); if (avg(m, i < 5 ? 1 : 3) > aim) lo = m; else hi = m; } const h = Math.sqrt(lo * hi); if (h > 0.4 || round > 2) return Math.round(h * tune * 100) / 100;
       thin(K); K.cut = round + 1;      // too many bodies for any number of towers: fewer, stronger ones

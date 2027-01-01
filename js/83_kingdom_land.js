@@ -10,7 +10,7 @@ const KLand = (() => {
   const rgb = h => new THREE.Color(h), mixHex = (a, b, k) => '#' + rgb(a).lerp(rgb(b), k).getHexString();
   // valley, plateau, road, fog, sky, kind (which of the five old moods lights it), weather, leaves, liquid {y,color,...}, shape
   const L = {
-    ice:     { c: ['#e4eef6', '#eef4f8', '#a9bfd0', '#cfe4f4', '#9cc8ea'], kind: 'snow', w: 'snow', liq: { y: -0.75, c: '#6fb4d6', rough: 0.12, op: 0.96, still: 1 }, sh: { bias: -0.9 } },
+    ice:     { c: ['#e4eef6', '#eef4f8', '#a9bfd0', '#cfe4f4', '#9cc8ea'], kind: 'snow', w: 'snow', liq: { y: -0.75, c: '#6fb4d6', rough: 0.12, op: 0.96, still: 1 }, sh: { bias: -0.9 }, light: { sun: '#e6efff', sunI: 1.08, hemi: '#cfe4ff', ground: '#7f9bb8', hemiI: 0.58 } },
     lava:    { c: ['#3b2b2c', '#4a3634', '#7d6157', '#5a2016', '#2c0d12'], kind: 'dark', w: 'embers', noTrees: 1, noBush: 1, liq: { y: -0.7, c: '#6a1a06', glow: '#ff4a0a', op: 1 }, sh: { bias: -1.3, amp: 1.35 }, light: { sun: '#ffb38a', sunI: 1.15, hemi: '#ff9a70', ground: '#7a2a12', hemiI: 0.85 } },
     desert:  { c: ['#e3b869', '#e8c684', '#b98d50', '#f5d8a0', '#e8b070'], kind: 'dry', w: 'sand', noTrees: 1, sh: { amp: 1.15 } },
     sea:     { c: ['#ecd7a0', '#8fbf6a', '#c9a66b', '#a8e0ef', '#58b4e0'], kind: 'muted', w: 'sparkle', noTrees: 1, noBush: 1, liq: { y: -0.45, c: '#1583ab', rough: 0.25, op: 0.86 }, sh: { isle: 3.2, hill: 0.45 }, light: { sun: '#fff1d0', sunI: 1.35, hemi: '#d8f3ff', ground: '#3f8f9c', hemiI: 0.62 } },
