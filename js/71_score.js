@@ -200,7 +200,7 @@ const Score = {
     const key = show ? `${eng.run.official}|${n}|${g ? g.name + g.score : ''}` : ''; if (key === last) return;
     pill.style.display = show ? '' : 'none';
     if (show) {
-      pill.querySelector('.sp-kind').textContent = eng.run.official ? '🏆' : 'אימון';
+      pill.querySelector('.sp-kind').textContent = eng.run.official || (typeof Kingdom !== 'undefined' && Kingdom.on) ? '🏆' : 'אימון';
       pill.querySelector('.sp-n').textContent = Score.fmt(n);
       const [t, who, num] = pill.querySelector('.sp-goal').children;               // a phone shows the number without the name
       t.textContent = g ? ' 🎯 ' : ''; who.textContent = g ? `${g.name}: ` : ''; num.textContent = g ? Score.fmt(g.score) : '';
