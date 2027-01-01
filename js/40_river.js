@@ -143,6 +143,7 @@
   P.buildRelief = function () {
     origRelief.call(this);
     this.river = null;
+    if (WorldLayout.theme && WorldLayout.theme.noRiver) return;               // kingdoms (js/83)
     try { this.river = pickRiver(this); } catch (e) { this.river = null; }
     if (!this.river) return;
     const rd = riverDistFn(this.river.pts);

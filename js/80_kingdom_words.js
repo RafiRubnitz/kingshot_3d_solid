@@ -195,13 +195,14 @@ const KW = (() => {
   // index: normalized word -> [kind, id, weight]; stems are expanded with their endings once
   let IDX = null, PHR = null;
   function index() {
-    if (IDX) return; IDX = new Map(); PHR = [];
+    if (IDX) return; IDX = new Map(); PHR = []; let pass = 0;
     const put = (w, kind, id) => { if (!IDX.has(w)) IDX.set(w, { kind, id }); };
     const add = (kind, id, he, en) => {
-      for (let s of he) { if (!s) continue; if (s.endsWith('_')) s = s.slice(0, -1); const exact = s[0] === '='; s = norm(s.replace('=', '').replace(/_/g, ' ')); if (s.includes(' ')) { PHR.push([s, kind, id]); continue; }
-        put(s, kind, id); if (!exact) { const st = s.replace(/(ימ|ות)$/, ''); for (const x of SUF) { put(s + x, kind, id); if (st.length > 2) put(st + x, kind, id); } if (/ה$/.test(s) && s.length > 4) for (const x of SUF) put(s.slice(0, -1) + x, kind, id); } }
-      for (let s of en) { if (!s) continue; s = s.replace(/_$/, '').replace(/_/g, ' '); if (s.includes(' ')) { PHR.push([s, kind, id]); continue; } for (const x of SUFE) put(s + x, kind, id); }
+      for (let s of he) { if (!s) continue; if (s.endsWith('_')) s = s.slice(0, -1); const exact = s[0] === '='; s = norm(s.replace('=', '').replace(/_/g, ' ')); if (s.includes(' ')) { if (pass) PHR.push([s, kind, id]); continue; }
+        if (!pass) { put(s, kind, id); continue; } if (!exact) { const st = s.replace(/(ימ|ות)$/, ''); for (const x of SUF) { put(s + x, kind, id); if (st.length > 2) put(st + x, kind, id); } if (/ה$/.test(s) && s.length > 4) for (const x of SUF) put(s.slice(0, -1) + x, kind, id); } }
+      for (let s of en) { if (!s) continue; s = s.replace(/_$/, '').replace(/_/g, ' '); if (s.includes(' ')) { if (pass) PHR.push([s, kind, id]); continue; } if (!pass) { put(s, kind, id); continue; } for (const x of SUFE) put(s + x, kind, id); }
     };
+    for (pass = 0; pass < 2; pass++) {                       // words exactly as listed first (ביצות = swamps), their endings second (ביצ + ות = eggs)
     for (const k in SKY) add('sky', k, SKY[k][1].split(' '), SKY[k][2].split(' '));
     for (const k in LEVEL) add('level', k, LEVEL[k][0].split(' '), LEVEL[k][1].split(' '));
     for (const k in PLACE) add('place', k, PLACE[k][0].split(' '), PLACE[k][1].split(' '));
@@ -210,6 +211,7 @@ const KW = (() => {
     for (const k in B) add('land', k, B[k].he, B[k].en);
     for (const k in ROADS) add('road', k, ROADS[k][0].split(' '), ROADS[k][1].split(' '));
     for (const k in HUES) add('hue', k, HUES[k][0].split(' '), HUES[k][1].split(' '));
+    }
     PHR.sort((a, b) => b[0].length - a[0].length);
   }
   const EMO = () => { const m = []; for (const k in C) if (k !== 'cube' && k !== 'fire1') m.push([C[k].em, 'foe', k]); for (const k in B) m.push([B[k].em, 'land', k]); for (const k in SKY) m.push([SKY[k][0], 'sky', k]); m.push(['🔥', 'land', 'lava'], ['🧊', 'land', 'ice'], ['🐲', 'foe', 'dragon'], ['🏝️', 'land', 'sea'], ['🌕', 'land', 'space'], ['🐈', 'foe', 'cat'], ['🐕', 'foe', 'dog'], ['💩', 'foe', 'toilet'], ['⚡', 'sky', 'storm']); return m.sort((a, b) => b[0].length - a[0].length); };

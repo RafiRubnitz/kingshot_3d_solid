@@ -8,7 +8,7 @@ export function play(g, opt = {}) {
   const { strategy = 'strong', hpMult = null, trace = false, onStep = null, until = null, maxT = 2000 } = opt;
   const e = g.engine, X = g.x, GC = X('GameConfig'), TS = X('TOWER_STATS'), WL = X('WorldLayout'), WV = X('WAVES'), Rng = X('GameRng'), padPower = X('padPower');
   if (hpMult !== null) { X('MapRegistry').get(e.selectedMapId).hpMult = hpMult; if (WL.hpMult) WL.hpMult = hpMult; }
-  const road = e.worldMap.roadSamples, power = (p, L) => padPower(p.type, L, p.x, p.z, road, e.worldMap.totalLen);
+  const road = e.worldMap.roadSamples, KG = X('typeof Kingdom !== "undefined" && Kingdom.on ? Kingdom : null'), power = (p, L) => KG ? KG.power(p.type, L, p.x, p.z, KG.cur.W) : padPower(p.type, L, p.x, p.z, road, e.worldMap.totalLen);
   // tower paths (js/78): a path is worth about 20% of the tower per coin: a good player tops up every tower first (buying paths early loses) WAYS says which one the bot takes per tower type
   const TP = X('typeof TowerPaths === "undefined" ? null : TowerPaths'), WAYS = { ballista: 0, cannon: 1, mortar: 0, catapult: 0, magic: 0, frost: 0, ...(opt.ways || {}) };
   const ways = () => !TP || !TP.ON || opt.noWays ? [] : e.pads.filter(p => TS[p.type] && TP.open(p) && (!WAYS.only || WAYS.only === p.type)).map(p => { const cost = TP.cost(p); return { p, cost, way: X('PATHS')[p.type][WAYS[p.type]].id, value: power(p, p.level) * (WAYS.k || 0.2) / cost }; });

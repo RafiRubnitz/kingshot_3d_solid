@@ -260,7 +260,7 @@ class WorldMap {
     const sp = this.curve.getPointAt(0);
     const pads = WorldLayout.initialPads.map(pd => [pd.bx * SCALE, pd.bz * SCALE]);
     const pondX = -14 * SCALE, pondZ = 11 * SCALE;
-    this.hasPond = this.roadSamples.reduce((m, rs) => Math.min(m, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity) >= 11.5;
+    this.hasPond = this.roadSamples.reduce((m, rs) => Math.min(m, Math.hypot(pondX - rs.x, pondZ - rs.z)), Infinity) >= 11.5 && !(WorldLayout.theme && WorldLayout.theme.noRiver);
     const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     this.keepOut = (x, z) => {
       let m = ss(6.2, 15, roadDist(x, z));
@@ -741,6 +741,7 @@ class WorldMap {
   // Map mood class from the theme's valley color (shared by foliage and the golden-hour grade)
   static themeKind(theme) {
     if (!theme || theme.isClassic || !theme.valleyColor) return 'green';
+    if (theme.kind) return theme.kind;
     const hsl = {}; new THREE.Color(theme.valleyColor).getHSL(hsl);
     if (hsl.l > 0.7 && hsl.s < 0.5) return 'snow';
     if (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.25) return 'green';

@@ -1,0 +1,5 @@
+// One strong-bot game in a kingdom. usage: node kingdom_game.mjs <repo> <recipe> <seed> [hpScale=1]   prints one JSON line
+import { boot } from './boot.mjs'; import { prepare, play, fast } from './bots.mjs'; console.warn = () => {};
+const [repo, recipe, seed, scale = '1'] = process.argv.slice(2), enc = s => Buffer.from(s).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const g = await boot(repo, { query: '?q=low&k=' + enc(recipe), models: false }); await prepare(g, +seed); fast(g); const d = g.x('Kingdom').cur.def; d.hpMult = Math.round(d.hpMult * scale * 100) / 100; const log = [], r = play(g, { strategy: process.env.STRAT || 'strong', onStep: () => { const e = g.engine; log[e.waveIndex] = [Math.round(e.castleHp), e.pads.map(p => p.level).join('')]; } }), e = g.engine;
+console.log(JSON.stringify({ state: r.state, wave: r.wave, pct: r.state === 'victory' ? Math.round(r.castle / e.castleMaxHp * 100) : -Math.round((7 - r.wave) / 6 * 100), t: r.t, hp: d.hpMult, lost: e._kLost || 0, saved: e._kSaved || 0, leak: e.leak || {}, log: process.env.LOG ? log : undefined, errs: g.errs.slice(0, 2) })); process.exit(0);

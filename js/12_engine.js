@@ -710,7 +710,7 @@ class GameEngine {
       const vel = en => en.freezeTimer > 0 ? 0 : en.speed * (en.slowTimer > 0 ? 0.52 : 1);
       for (let k = 0; k < 2; k++) {
         let sx = 0, sy = 0, sz = 0;
-        for (const en of pack) { const p = this.worldMap.sampleCurve(en.dist + vel(en) * T, en.lane); sx += p.x; sy += p.y; sz += p.z; }
+        for (const en of pack) { const p = this.worldMap.sampleCurve(en.dist + vel(en) * T, en.lane, en.road); sx += p.x; sy += p.y; sz += p.z; }
         spec.targetX = sx / pack.length; spec.targetY = sy / pack.length; spec.targetZ = sz / pack.length;
         T = flight(spec.targetX, spec.targetY, spec.targetZ);
       }

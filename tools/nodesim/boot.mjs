@@ -39,6 +39,7 @@ export async function boot(repo, { query = '', render = false, width = 390, heig
   const c2d = c => { let b = back.get(c); if (!b) { b = createCanvas(c.width || 300, c.height || 150); back.set(c, b); } if (b.width !== c.width || b.height !== c.height) { b.width = c.width; b.height = c.height; } return b; };
   const srcOf = o => (o && o.__img) || (o && back.has(o) ? c2d(o) : null) || (o && o.tagName === 'CANVAS' ? c2d(o) : null);
   let glCtx = null;
+  put('__px', o => { const i = srcOf(o) || o; if (!i || !i.width) return null; const c = createCanvas(i.width, i.height), x = c.getContext('2d'); x.drawImage(i, 0, 0); return { width: i.width, height: i.height, data: x.getImageData(0, 0, i.width, i.height).data }; });   // for raster.mjs
   W.HTMLCanvasElement.prototype.getContext = function (t) {
     if (t === '2d') { const x = c2d(this).getContext('2d'); if (!x.__p) { x.__p = 1; const d = x.drawImage.bind(x); x.drawImage = (im, ...a) => { const s = srcOf(im) || im; try { return d(s, ...a); } catch (e) { return undefined; } }; const cp = x.createPattern.bind(x); x.createPattern = (im, r) => { const s = srcOf(im) || im; return cp(s, r); }; } return x; }
     if (/webgl2/.test(t)) return null;
